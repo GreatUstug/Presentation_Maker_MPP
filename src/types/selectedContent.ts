@@ -1,5 +1,5 @@
 type SelectedContent = {
-    slideIds: string[];
-    elementIds: string[];
-    activeSlideId: string | null;
+  slideIds: string[];
+  elementIds: string[];
+  activeSlideId: string | null;
 };

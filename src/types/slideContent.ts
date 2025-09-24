@@ -1,0 +1,50 @@
+type BackgroundColor = {
+  type: "color";
+  value: string;
+};
+
+type BackgroundImage = {
+  type: "image";
+  url: string;
+  source: "local" | "external";
+};
+
+type BackgroundGradient = {
+  type: "gradient";
+  colors: string[];
+  direction: "horizontal" | "vertical" | "radial";
+};
+
+type Background = BackgroundColor | BackgroundImage | BackgroundGradient | null;
+
+type TextElement = {
+  id: string;
+  type: "text";
+  content: string;
+  fontFamily: string;
+  fontSize: number;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  date_created: number;
+  date_updated: number;
+};
+
+type ImageElement = {
+  id: string;
+  type: "image";
+  url: string;
+  source: "local" | "external";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  date_created: number;
+  date_updated: number;
+};
+
+type SlideElement = { x: number } & (TextElement | ImageElement);
+
+export { SlideElement, Background, TextElement, ImageElement };
