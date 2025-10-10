@@ -1,6 +1,6 @@
-import { Slide } from "@/types/slides";
-import { TextElement } from "@/types/slideContent";
-import { Command } from "@/types/commandHistory";
+import { Slide } from "src/types/slides.ts";
+import { TextElement } from "src/types/slideContent.ts";
+import { Command } from "src/types/commandHistory.ts";
 
 // Обновляем ТОЛЬКО текстовые свойства — content, fontFamily, fontSize, color
 export const updateTextElement = (
@@ -141,10 +141,21 @@ const createMaximalSlide = (): Slide => ({
   const { updatedSlide, command } = result!;
 
   // Проверяем, что элемент обновился
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-min") as TextElement;
-  assert(updatedElement.content === updates.content, "content должен быть обновлён");
-  assert(updatedElement.fontFamily === updates.fontFamily, "fontFamily должен быть обновлён");
-  assert(updatedElement.fontSize === updates.fontSize, "fontSize должен быть обновлён");
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-min",
+  ) as TextElement;
+  assert(
+    updatedElement.content === updates.content,
+    "content должен быть обновлён",
+  );
+  assert(
+    updatedElement.fontFamily === updates.fontFamily,
+    "fontFamily должен быть обновлён",
+  );
+  assert(
+    updatedElement.fontSize === updates.fontSize,
+    "fontSize должен быть обновлён",
+  );
   assert(updatedElement.color === updates.color, "color должен быть обновлён");
 
   // Проверяем, что неизменяемые поля остались
@@ -155,23 +166,62 @@ const createMaximalSlide = (): Slide => ({
   assert(updatedElement.date_created === 0, "date_created не должен меняться");
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "UpdateTextElement", "тип команды должен быть 'UpdateTextElement'");
-  assert(command.payload.elementId === "txt-min", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "UpdateTextElement",
+    "тип команды должен быть 'UpdateTextElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-min",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
 
-  assert(command.payload.oldValues.content === "", "oldValues.content должен быть пустым");
-  assert(command.payload.oldValues.fontFamily === "", "oldValues.fontFamily должен быть пустым");
-  assert(command.payload.oldValues.fontSize === 0, "oldValues.fontSize должен быть 0");
-  assert(command.payload.oldValues.color === "", "oldValues.color должен быть пустым");
+  assert(
+    command.payload.oldValues.content === "",
+    "oldValues.content должен быть пустым",
+  );
+  assert(
+    command.payload.oldValues.fontFamily === "",
+    "oldValues.fontFamily должен быть пустым",
+  );
+  assert(
+    command.payload.oldValues.fontSize === 0,
+    "oldValues.fontSize должен быть 0",
+  );
+  assert(
+    command.payload.oldValues.color === "",
+    "oldValues.color должен быть пустым",
+  );
 
-  assert(command.payload.newValues.content === updates.content, "newValues.content должен совпадать");
-  assert(command.payload.newValues.fontFamily === updates.fontFamily, "newValues.fontFamily должен совпадать");
-  assert(command.payload.newValues.fontSize === updates.fontSize, "newValues.fontSize должен совпадать");
-  assert(command.payload.newValues.color === updates.color, "newValues.color должен совпадать");
+  assert(
+    command.payload.newValues.content === updates.content,
+    "newValues.content должен совпадать",
+  );
+  assert(
+    command.payload.newValues.fontFamily === updates.fontFamily,
+    "newValues.fontFamily должен совпадать",
+  );
+  assert(
+    command.payload.newValues.fontSize === updates.fontSize,
+    "newValues.fontSize должен совпадать",
+  );
+  assert(
+    command.payload.newValues.color === updates.color,
+    "newValues.color должен совпадать",
+  );
 
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 }
@@ -191,12 +241,23 @@ const createMaximalSlide = (): Slide => ({
 
   const { updatedSlide, command } = result!;
 
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   // Проверяем обновление
-  assert(updatedElement.content === updates.content, "content должен быть обновлён");
-  assert(updatedElement.fontFamily === updates.fontFamily, "fontFamily должен быть обновлён");
-  assert(updatedElement.fontSize === updates.fontSize, "fontSize должен быть обновлён");
+  assert(
+    updatedElement.content === updates.content,
+    "content должен быть обновлён",
+  );
+  assert(
+    updatedElement.fontFamily === updates.fontFamily,
+    "fontFamily должен быть обновлён",
+  );
+  assert(
+    updatedElement.fontSize === updates.fontSize,
+    "fontSize должен быть обновлён",
+  );
   assert(updatedElement.color === updates.color, "color должен быть обновлён");
 
   // Проверяем, что неизменяемые поля остались
@@ -204,32 +265,78 @@ const createMaximalSlide = (): Slide => ({
   assert(updatedElement.y === 100, "y не должен меняться");
   assert(updatedElement.width === 400, "width не должен меняться");
   assert(updatedElement.height === 60, "height не должен меняться");
-  assert(updatedElement.date_created === 1000, "date_created не должен меняться");
+  assert(
+    updatedElement.date_created === 1000,
+    "date_created не должен меняться",
+  );
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "UpdateTextElement", "тип команды должен быть 'UpdateTextElement'");
-  assert(command.payload.elementId === "txt-max", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "UpdateTextElement",
+    "тип команды должен быть 'UpdateTextElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-max",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
 
-  assert(command.payload.oldValues.content === "Hello, World! This is a long text for testing.", "oldValues.content должен быть старым");
-  assert(command.payload.oldValues.fontFamily === "Georgia, serif", "oldValues.fontFamily должен быть старым");
-  assert(command.payload.oldValues.fontSize === 24, "oldValues.fontSize должен быть старым");
-  assert(command.payload.oldValues.color === "#333333", "oldValues.color должен быть старым");
+  assert(
+    command.payload.oldValues.content ===
+      "Hello, World! This is a long text for testing.",
+    "oldValues.content должен быть старым",
+  );
+  assert(
+    command.payload.oldValues.fontFamily === "Georgia, serif",
+    "oldValues.fontFamily должен быть старым",
+  );
+  assert(
+    command.payload.oldValues.fontSize === 24,
+    "oldValues.fontSize должен быть старым",
+  );
+  assert(
+    command.payload.oldValues.color === "#333333",
+    "oldValues.color должен быть старым",
+  );
 
-  assert(command.payload.newValues.content === updates.content, "newValues.content должен совпадать");
-  assert(command.payload.newValues.fontFamily === updates.fontFamily, "newValues.fontFamily должен совпадать");
-  assert(command.payload.newValues.fontSize === updates.fontSize, "newValues.fontSize должен совпадать");
-  assert(command.payload.newValues.color === updates.color, "newValues.color должен совпадать");
+  assert(
+    command.payload.newValues.content === updates.content,
+    "newValues.content должен совпадать",
+  );
+  assert(
+    command.payload.newValues.fontFamily === updates.fontFamily,
+    "newValues.fontFamily должен совпадать",
+  );
+  assert(
+    command.payload.newValues.fontSize === updates.fontSize,
+    "newValues.fontSize должен совпадать",
+  );
+  assert(
+    command.payload.newValues.color === updates.color,
+    "newValues.color должен совпадать",
+  );
 
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 
   // Проверяем, что изображение не затронуто
-  const imageElement = updatedSlide.elements.find(e => e.id === "img-1");
-  assert(imageElement?.type === "image", "изображение должно остаться неизменным");
+  const imageElement = updatedSlide.elements.find((e) => e.id === "img-1");
+  assert(
+    imageElement?.type === "image",
+    "изображение должно остаться неизменным",
+  );
 }
 
 {
@@ -238,7 +345,10 @@ const createMaximalSlide = (): Slide => ({
 
   const result = updateTextElement(slide, "non-existent-id", updates);
 
-  assert(result === null, "Функция должна вернуть null, если элемент не найден");
+  assert(
+    result === null,
+    "Функция должна вернуть null, если элемент не найден",
+  );
 }
 
 {
@@ -247,7 +357,10 @@ const createMaximalSlide = (): Slide => ({
 
   const result = updateTextElement(slide, "img-1", updates); // пытаемся обновить изображение как текст
 
-  assert(result === null, "Функция должна вернуть null, если элемент не является текстом");
+  assert(
+    result === null,
+    "Функция должна вернуть null, если элемент не является текстом",
+  );
 }
 
 {
@@ -261,10 +374,22 @@ const createMaximalSlide = (): Slide => ({
   const { updatedSlide } = result!;
   const updatedElement = updatedSlide.elements[0] as TextElement;
 
-  assert(updatedElement.content === "Only content changed", "content должен быть обновлён");
-  assert(updatedElement.fontFamily === "", "fontFamily должен остаться пустым (не трогался)");
-  assert(updatedElement.fontSize === 0, "fontSize должен остаться 0 (не трогался)");
-  assert(updatedElement.color === "", "color должен остаться пустым (не трогался)");
+  assert(
+    updatedElement.content === "Only content changed",
+    "content должен быть обновлён",
+  );
+  assert(
+    updatedElement.fontFamily === "",
+    "fontFamily должен остаться пустым (не трогался)",
+  );
+  assert(
+    updatedElement.fontSize === 0,
+    "fontSize должен остаться 0 (не трогался)",
+  );
+  assert(
+    updatedElement.color === "",
+    "color должен остаться пустым (не трогался)",
+  );
 }
 
 console.log("Все тесты для updateTextElement пройдены успешно!");

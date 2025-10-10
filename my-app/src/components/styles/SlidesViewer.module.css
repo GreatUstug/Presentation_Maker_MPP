@@ -1,0 +1,9 @@
+.SlidesViewer {
+    display: flex;
+    flex-direction: column;
+    width : 20%;
+    height: 100%;
+    border-right: #f3e4f5 solid 2px;
+    justify-content: flex-start;
+    align-items: center;
+}

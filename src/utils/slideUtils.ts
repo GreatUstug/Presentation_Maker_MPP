@@ -1,7 +1,7 @@
-import { Presentation } from "@/types/presentation";
-import { Slide } from "@/types/slides";
-import { Command } from "@/types/commandHistory";
-import { generateId } from "./generateId";
+import { Presentation } from "src/types/presentation.ts";
+import { Slide } from "src/types/slides.ts";
+import { Command } from "src/types/commandHistory.ts";
+import { generateId } from "./generateId.ts";
 
 const createEmptySlide = (): Slide => ({
   id: generateId,
@@ -39,8 +39,8 @@ const addSlide = (
 };
 
 const deleteSlide = (
-    presentation: Presentation,
-    slideId: string,
+  presentation: Presentation,
+  slideId: string,
 ): { updatedPresentation: Presentation; command: Command } | null => {
   const slideIndex = presentation.slides.findIndex((s) => s.id === slideId);
   if (slideIndex === -1) return null;
@@ -54,7 +54,8 @@ const deleteSlide = (
     // Удаляем текущий слайд
     // Если это был последний слайд — перейти на предыдущий
     // Иначе — остаться на том же индексе (там теперь следующий слайд)
-    newIndex = slideIndex === presentation.slides.length - 1
+    newIndex =
+      slideIndex === presentation.slides.length - 1
         ? slideIndex - 1
         : slideIndex;
   } else if (presentation.currentIndex > slideIndex) {
@@ -176,14 +177,22 @@ const createMaximalPresentation = (): Presentation => ({
     },
     {
       id: "s2",
-      background: { type: "image", url: "https://example.com/bg.jpg", source: "external" },
+      background: {
+        type: "image",
+        url: "https://example.com/bg.jpg",
+        source: "external",
+      },
       elements: [],
       date_created: 1001,
       date_updated: 1001,
     },
     {
       id: "s3",
-      background: { type: "gradient", colors: ["#ff0000", "#00ff00"], direction: "horizontal" },
+      background: {
+        type: "gradient",
+        colors: ["#ff0000", "#00ff00"],
+        direction: "horizontal",
+      },
       elements: [],
       date_created: 1002,
       date_updated: 1002,
@@ -200,23 +209,41 @@ const createMaximalPresentation = (): Presentation => ({
   const { updatedPresentation, command } = addSlide(p);
 
   // Проверяем, что слайд добавлен
-  assert(updatedPresentation.slides.length === 1, "должен быть 1 слайд после добавления");
+  assert(
+    updatedPresentation.slides.length === 1,
+    "должен быть 1 слайд после добавления",
+  );
   const newSlide = updatedPresentation.slides[0];
-  assert(newSlide.id.length > 0, "id слайда должен быть сгенерирован (не пустой)");
+  assert(
+    newSlide.id.length > 0,
+    "id слайда должен быть сгенерирован (не пустой)",
+  );
   assert(newSlide.background === null, "background должен быть null");
   assert(newSlide.elements.length === 0, "elements должен быть пустым");
-  assert(typeof newSlide.date_created === "number", "date_created должен быть числом");
-  assert(newSlide.date_created === newSlide.date_updated, "date_created === date_updated");
+  assert(
+    typeof newSlide.date_created === "number",
+    "date_created должен быть числом",
+  );
+  assert(
+    newSlide.date_created === newSlide.date_updated,
+    "date_created === date_updated",
+  );
 
   // Проверяем currentIndex
-  assert(updatedPresentation.currentIndex === 0, "currentIndex должен быть 0 (первый слайд)");
+  assert(
+    updatedPresentation.currentIndex === 0,
+    "currentIndex должен быть 0 (первый слайд)",
+  );
 
   // Проверяем, что оригинальная презентация не изменилась
   assert(p.slides.length === 0, "оригинальная презентация не должна меняться");
 
   // Проверяем команду
   assert(command.type === "AddSlide", "тип команды должен быть 'AddSlide'");
-  assert(command.payload.slideId === newSlide.id, "payload.slideId должен совпадать");
+  assert(
+    command.payload.slideId === newSlide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.index === 0, "payload.index должен быть 0");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 }
@@ -229,28 +256,56 @@ const createMaximalPresentation = (): Presentation => ({
   const { updatedPresentation, command } = addSlide(p);
 
   // Проверяем, что слайд добавлен
-  assert(updatedPresentation.slides.length === originalSlidesLength + 1, "должно быть +1 слайд");
-  const newSlide = updatedPresentation.slides[updatedPresentation.slides.length - 1];
+  assert(
+    updatedPresentation.slides.length === originalSlidesLength + 1,
+    "должно быть +1 слайд",
+  );
+  const newSlide =
+    updatedPresentation.slides[updatedPresentation.slides.length - 1];
   assert(newSlide.id.length > 0, "id слайда должен быть сгенерирован");
   assert(newSlide.background === null, "background должен быть null");
   assert(newSlide.elements.length === 0, "elements должен быть пустым");
 
   // Проверяем currentIndex — должен указывать на последний слайд
-  assert(updatedPresentation.currentIndex === updatedPresentation.slides.length - 1, "currentIndex должен быть на последнем слайде");
+  assert(
+    updatedPresentation.currentIndex === updatedPresentation.slides.length - 1,
+    "currentIndex должен быть на последнем слайде",
+  );
 
   // Проверяем, что старые слайды не изменились
-  assert(updatedPresentation.slides[0].id === "s1", "первый слайд не должен меняться");
-  assert(updatedPresentation.slides[1].id === "s2", "второй слайд не должен меняться");
-  assert(updatedPresentation.slides[2].id === "s3", "третий слайд не должен меняться");
+  assert(
+    updatedPresentation.slides[0].id === "s1",
+    "первый слайд не должен меняться",
+  );
+  assert(
+    updatedPresentation.slides[1].id === "s2",
+    "второй слайд не должен меняться",
+  );
+  assert(
+    updatedPresentation.slides[2].id === "s3",
+    "третий слайд не должен меняться",
+  );
 
   // Проверяем, что оригинальная презентация не изменилась
-  assert(p.slides.length === originalSlidesLength, "оригинальная презентация не должна меняться");
-  assert(p.currentIndex === originalCurrentIndex, "оригинальный currentIndex не должен меняться");
+  assert(
+    p.slides.length === originalSlidesLength,
+    "оригинальная презентация не должна меняться",
+  );
+  assert(
+    p.currentIndex === originalCurrentIndex,
+    "оригинальный currentIndex не должен меняться",
+  );
 
   // Проверяем команду
   assert(command.type === "AddSlide", "тип команды должен быть 'AddSlide'");
-  assert(command.payload.slideId === newSlide.id, "payload.slideId должен совпадать");
-  assert(command.payload.index === updatedPresentation.slides.length - 1, "payload.index должен быть индексом нового слайда");
+  assert(
+    command.payload.slideId === newSlide.id,
+    "payload.slideId должен совпадать",
+  );
+  assert(
+    command.payload.index === updatedPresentation.slides.length - 1,
+    "payload.index должен быть индексом нового слайда",
+  );
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 }
 
@@ -258,7 +313,10 @@ const createMaximalPresentation = (): Presentation => ({
   const p = createMinimalPresentation();
   const result = deleteSlide(p, "non-existent");
 
-  assert(result === null, "Функция должна вернуть null при попытке удалить из пустого списка");
+  assert(
+    result === null,
+    "Функция должна вернуть null при попытке удалить из пустого списка",
+  );
 }
 
 {
@@ -270,21 +328,36 @@ const createMaximalPresentation = (): Presentation => ({
   const { updatedPresentation, command } = deleteSlide(p, "s2");
 
   // Проверяем, что слайд удалён
-  assert(updatedPresentation.slides.length === originalSlidesLength - 1, "должно быть -1 слайд");
-  assert(!updatedPresentation.slides.find((s) => s.id === "s2"), "s2 должен быть удалён");
+  assert(
+    updatedPresentation.slides.length === originalSlidesLength - 1,
+    "должно быть -1 слайд",
+  );
+  assert(
+    !updatedPresentation.slides.find((s) => s.id === "s2"),
+    "s2 должен быть удалён",
+  );
 
   // Проверяем, что остались s1 и s3
   assert(updatedPresentation.slides[0].id === "s1", "первый слайд — s1");
   assert(updatedPresentation.slides[1].id === "s3", "второй слайд — s3");
 
   // Проверяем currentIndex — был на s2 (индекс 1), удалили его → перейти на s3 (индекс 1)
-  assert(updatedPresentation.currentIndex === 1, "currentIndex должен быть 1 (на s3)");
+  assert(
+    updatedPresentation.currentIndex === 1,
+    "currentIndex должен быть 1 (на s3)",
+  );
 
   // Проверяем, что date_updated слайда не трогался — только презентация
-  assert(updatedPresentation.date_updated > p.date_updated, "date_updated презентации должен обновиться");
+  assert(
+    updatedPresentation.date_updated > p.date_updated,
+    "date_updated презентации должен обновиться",
+  );
 
   // Проверяем команду
-  assert(command.type === "DeleteSlide", "тип команды должен быть 'DeleteSlide'");
+  assert(
+    command.type === "DeleteSlide",
+    "тип команды должен быть 'DeleteSlide'",
+  );
   assert(command.payload.slide.id === "s2", "удалённый слайд должен быть s2");
   assert(command.payload.index === 1, "индекс удалённого слайда должен быть 1");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
@@ -304,13 +377,22 @@ const createMaximalPresentation = (): Presentation => ({
 
   // Проверяем, что слайд удалён
   assert(updatedPresentation.slides.length === 2, "должно быть 2 слайда");
-  assert(!updatedPresentation.slides.find((s) => s.id === "s3"), "s3 должен быть удалён");
+  assert(
+    !updatedPresentation.slides.find((s) => s.id === "s3"),
+    "s3 должен быть удалён",
+  );
 
   // Проверяем currentIndex — был на последнем (2), удалили его → перейти на предыдущий (1)
-  assert(updatedPresentation.currentIndex === 1, "currentIndex должен быть 1 (на s2)");
+  assert(
+    updatedPresentation.currentIndex === 1,
+    "currentIndex должен быть 1 (на s2)",
+  );
 
   // Проверяем команду
-  assert(command.type === "DeleteSlide", "тип команды должен быть 'DeleteSlide'");
+  assert(
+    command.type === "DeleteSlide",
+    "тип команды должен быть 'DeleteSlide'",
+  );
   assert(command.payload.slide.id === "s3", "удалённый слайд должен быть s3");
   assert(command.payload.index === 2, "индекс удалённого слайда должен быть 2");
 }
@@ -323,13 +405,22 @@ const createMaximalPresentation = (): Presentation => ({
 
   // Проверяем, что слайд удалён
   assert(updatedPresentation.slides.length === 2, "должно быть 2 слайда");
-  assert(!updatedPresentation.slides.find((s) => s.id === "s1"), "s1 должен быть удалён");
+  assert(
+    !updatedPresentation.slides.find((s) => s.id === "s1"),
+    "s1 должен быть удалён",
+  );
 
   // Проверяем currentIndex — был на s2 (индекс 1), удалили s1 (индекс 0) → currentIndex остаётся 0 (теперь s2 на индексе 0)
-  assert(updatedPresentation.currentIndex === 0, "currentIndex должен быть 0 (теперь s2 — первый)");
+  assert(
+    updatedPresentation.currentIndex === 0,
+    "currentIndex должен быть 0 (теперь s2 — первый)",
+  );
 
   // Проверяем команду
-  assert(command.type === "DeleteSlide", "тип команды должен быть 'DeleteSlide'");
+  assert(
+    command.type === "DeleteSlide",
+    "тип команды должен быть 'DeleteSlide'",
+  );
   assert(command.payload.slide.id === "s1", "удалённый слайд должен быть s1");
   assert(command.payload.index === 0, "индекс удалённого слайда должен быть 0");
 }
@@ -355,10 +446,16 @@ const createMaximalPresentation = (): Presentation => ({
   assert(updatedPresentation.slides.length === 0, "должно быть 0 слайдов");
 
   // Проверяем currentIndex — должен стать -1
-  assert(updatedPresentation.currentIndex === -1, "currentIndex должен быть -1 при пустой презентации");
+  assert(
+    updatedPresentation.currentIndex === -1,
+    "currentIndex должен быть -1 при пустой презентации",
+  );
 
   // Проверяем команду
-  assert(command.type === "DeleteSlide", "тип команды должен быть 'DeleteSlide'");
+  assert(
+    command.type === "DeleteSlide",
+    "тип команды должен быть 'DeleteSlide'",
+  );
   assert(command.payload.slide.id === "s1", "удалённый слайд должен быть s1");
   assert(command.payload.index === 0, "индекс удалённого слайда должен быть 0");
 }
@@ -388,7 +485,10 @@ const createMaximalPresentation = (): Presentation => ({
   assert(updatedPresentation.slides[2].id === "s1", "третий слайд — s1");
 
   // Проверяем currentIndex — был на s2 (индекс 1), s1 был до него → не изменился
-  assert(updatedPresentation.currentIndex === 0, "currentIndex должен остаться 0 (на s2)");
+  assert(
+    updatedPresentation.currentIndex === 0,
+    "currentIndex должен остаться 0 (на s2)",
+  );
 
   // Проверяем команду
   assert(command.type === "MoveSlide", "тип команды должен быть 'MoveSlide'");
@@ -412,7 +512,10 @@ const createMaximalPresentation = (): Presentation => ({
   assert(updatedPresentation.slides[2].id === "s2", "третий слайд — s2");
 
   // s2 был на индексе 1, сдвинулся вправо на 2 → currentIndex = 2
-  assert(updatedPresentation.currentIndex === 2, "currentIndex должен стать 2 (теперь s2 — последний)");
+  assert(
+    updatedPresentation.currentIndex === 2,
+    "currentIndex должен стать 2 (теперь s2 — последний)",
+  );
 
   // Команда корректна
   assert(command.type === "MoveSlide", "тип команды должен быть 'MoveSlide'");
@@ -420,7 +523,10 @@ const createMaximalPresentation = (): Presentation => ({
   assert(command.payload.fromIndex === 2, "из индекса 2");
   assert(command.payload.toIndex === 0, "в индекс 0");
   assert(command.payload.oldCurrentIndex === 1, "старый currentIndex — 1");
-  assert(command.payload.newCurrentIndex === 2, "новый currentIndex — 2 (s2 теперь последний)");
+  assert(
+    command.payload.newCurrentIndex === 2,
+    "новый currentIndex — 2 (s2 теперь последний)",
+  );
 }
 
 {
@@ -436,7 +542,10 @@ const createMaximalPresentation = (): Presentation => ({
   assert(updatedPresentation.slides[2].id === "s3", "третий слайд — s3");
 
   // Проверяем currentIndex — был на s2 (индекс 1), переместили его на 0 → newIndex = 0
-  assert(updatedPresentation.currentIndex === 0, "currentIndex должен стать 0 (теперь s2 — первый)");
+  assert(
+    updatedPresentation.currentIndex === 0,
+    "currentIndex должен стать 0 (теперь s2 — первый)",
+  );
 
   // Проверяем команду
   assert(command.type === "MoveSlide", "тип команды должен быть 'MoveSlide'");
@@ -460,7 +569,6 @@ const createMaximalPresentation = (): Presentation => ({
   assert(moveSlide(p, 1, 1) === null, "fromIndex === toIndex → null");
 }
 
-
 {
   const p = createMaximalPresentation();
   const originalDateUpdated = p.date_updated;
@@ -468,7 +576,10 @@ const createMaximalPresentation = (): Presentation => ({
   const { updatedPresentation } = moveSlide(p, 0, 1);
 
   // Проверяем, что date_updated презентации обновился
-  assert(updatedPresentation.date_updated > originalDateUpdated, "date_updated презентации должен быть обновлён");
+  assert(
+    updatedPresentation.date_updated > originalDateUpdated,
+    "date_updated презентации должен быть обновлён",
+  );
 
   // // Проверяем, что date_updated слайдов НЕ обновились (только презентация)
   // const slides = updatedPresentation.slides;
@@ -477,4 +588,6 @@ const createMaximalPresentation = (): Presentation => ({
   // assert(slides[2].date_updated === p.slides[2].date_updated, "date_updated слайда не должен меняться");
 }
 
-console.log("Все тесты для addSlide, deleteSlide и moveSlide пройдены успешно!");
+console.log(
+  "Все тесты для addSlide, deleteSlide и moveSlide пройдены успешно!",
+);

@@ -1,7 +1,7 @@
-import { Slide } from "@/types/slides";
-import { Command } from "@/types/commandHistory";
-import { ResizeDirection } from "@/types/resize";
-import { SlideElement } from "@/types/slideContent";
+import { Slide } from "src/types/slides.ts";
+import { Command } from "src/types/commandHistory.ts";
+import { ResizeDirection } from "src/types/resize.ts";
+import { SlideElement } from "src/types/slideContent.ts";
 
 export const moveElement = (
   slide: Slide,
@@ -196,13 +196,28 @@ const createMaximalSlide = (): Slide => ({
   assert(updatedElement.date_created === 0, "date_created не должен меняться");
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "MoveElement", "тип команды должен быть 'MoveElement'");
-  assert(command.payload.elementId === "txt-min", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "MoveElement",
+    "тип команды должен быть 'MoveElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-min",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.oldX === 0, "oldX должен быть 0");
   assert(command.payload.oldY === 0, "oldY должен быть 0");
   assert(command.payload.newX === 10, "newX должен быть 10");
@@ -218,7 +233,9 @@ const createMaximalSlide = (): Slide => ({
 
   const { updatedSlide, command } = result;
 
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   // Проверяем перемещение
   assert(updatedElement.x === 300, "x должен быть обновлён до 300");
@@ -227,16 +244,34 @@ const createMaximalSlide = (): Slide => ({
   // Проверяем, что другие поля не изменились
   assert(updatedElement.width === 200, "width не должен меняться");
   assert(updatedElement.height === 60, "height не должен меняться");
-  assert(updatedElement.date_created === 1000, "date_created не должен меняться");
+  assert(
+    updatedElement.date_created === 1000,
+    "date_created не должен меняться",
+  );
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "MoveElement", "тип команды должен быть 'MoveElement'");
-  assert(command.payload.elementId === "txt-max", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "MoveElement",
+    "тип команды должен быть 'MoveElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-max",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.oldX === 100, "oldX должен быть 100");
   assert(command.payload.oldY === 50, "oldY должен быть 50");
   assert(command.payload.newX === 300, "newX должен быть 300");
@@ -244,14 +279,17 @@ const createMaximalSlide = (): Slide => ({
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 
   // Проверяем, что изображение не тронуто
-  const img = updatedSlide.elements.find(e => e.id === "img-max");
+  const img = updatedSlide.elements.find((e) => e.id === "img-max");
   assert(img?.x === 350 && img?.y === 80, "изображение не должно меняться");
 }
 
 {
   const slide = createMinimalSlide();
   const result = moveElement(slide, "non-existent", 10, 20);
-  assert(result === null, "Функция должна вернуть null, если элемент не найден");
+  assert(
+    result === null,
+    "Функция должна вернуть null, если элемент не найден",
+  );
 }
 
 {
@@ -260,7 +298,10 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "img-max найден — должен вернуться объект");
 
   const result2 = moveElement(slide, "no-such-id", 500, 600);
-  assert(result2 === null, "Функция должна вернуть null, если элемент не существует");
+  assert(
+    result2 === null,
+    "Функция должна вернуть null, если элемент не существует",
+  );
 }
 
 {
@@ -277,22 +318,46 @@ const createMaximalSlide = (): Slide => ({
   assert(updatedElement.height === 80, "height должен быть 80");
 
   // Проверяем, что координаты НЕ меняются (bottom-right — не сдвигает)
-  assert(updatedElement.x === 0, "x должен остаться 0 (bottom-right не сдвигает)");
-  assert(updatedElement.y === 0, "y должен остаться 0 (bottom-right не сдвигает)");
+  assert(
+    updatedElement.x === 0,
+    "x должен остаться 0 (bottom-right не сдвигает)",
+  );
+  assert(
+    updatedElement.y === 0,
+    "y должен остаться 0 (bottom-right не сдвигает)",
+  );
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "ResizeElement", "тип команды должен быть 'ResizeElement'");
-  assert(command.payload.elementId === "txt-min", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "ResizeElement",
+    "тип команды должен быть 'ResizeElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-min",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.oldWidth === 0, "oldWidth должен быть 0");
   assert(command.payload.oldHeight === 0, "oldHeight должен быть 0");
   assert(command.payload.newWidth === 100, "newWidth должен быть 100");
   assert(command.payload.newHeight === 80, "newHeight должен быть 80");
-  assert(command.payload.direction === "bottom-right", "direction должен быть 'bottom-right'");
+  assert(
+    command.payload.direction === "bottom-right",
+    "direction должен быть 'bottom-right'",
+  );
   assert(command.payload.oldX === 0, "oldX должен быть 0");
   assert(command.payload.oldY === 0, "oldY должен быть 0");
   assert(command.payload.newX === 0, "newX должен быть 0 (не сдвигается)");
@@ -307,29 +372,55 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "Функция должна вернуть объект, а не null");
 
   const { updatedSlide, command } = result;
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   // Проверяем изменения размера
   assert(updatedElement.width === 300, "width должен быть 300");
   assert(updatedElement.height === 100, "height должен быть 100");
 
   // Проверяем, что координаты НЕ меняются (bottom-right — не сдвигает)
-  assert(updatedElement.x === 100, "x должен остаться 100 (bottom-right не сдвигает)");
-  assert(updatedElement.y === 50, "y должен остаться 50 (bottom-right не сдвигает)");
+  assert(
+    updatedElement.x === 100,
+    "x должен остаться 100 (bottom-right не сдвигает)",
+  );
+  assert(
+    updatedElement.y === 50,
+    "y должен остаться 50 (bottom-right не сдвигает)",
+  );
 
   // Проверяем, что date_updated обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
-  assert(updatedElement.date_updated > slide.elements[0].date_updated, "date_updated элемента должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
+  assert(
+    updatedElement.date_updated > slide.elements[0].date_updated,
+    "date_updated элемента должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "ResizeElement", "тип команды должен быть 'ResizeElement'");
-  assert(command.payload.elementId === "txt-max", "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "ResizeElement",
+    "тип команды должен быть 'ResizeElement'",
+  );
+  assert(
+    command.payload.elementId === "txt-max",
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.oldWidth === 200, "oldWidth должен быть 200");
   assert(command.payload.oldHeight === 60, "oldHeight должен быть 60");
   assert(command.payload.newWidth === 300, "newWidth должен быть 300");
   assert(command.payload.newHeight === 100, "newHeight должен быть 100");
-  assert(command.payload.direction === "bottom-right", "direction должен быть 'bottom-right'");
+  assert(
+    command.payload.direction === "bottom-right",
+    "direction должен быть 'bottom-right'",
+  );
   assert(command.payload.oldX === 100, "oldX должен быть 100");
   assert(command.payload.oldY === 50, "oldY должен быть 50");
   assert(command.payload.newX === 100, "newX должен быть 100 (не сдвигается)");
@@ -344,14 +435,22 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "Функция должна вернуть объект, а не null");
 
   const { updatedSlide, command } = result;
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   // Проверяем новые размеры
   assert(updatedElement.width === 100, "width должен быть 100");
   assert(updatedElement.height === 30, "height должен быть 30");
 
-  assert(updatedElement.x === 200, "x должен сдвинуться на deltaWidth (100 → 200)");
-  assert(updatedElement.y === 80, "y должен сдвинуться на deltaHeight (50 → 80)");
+  assert(
+    updatedElement.x === 200,
+    "x должен сдвинуться на deltaWidth (100 → 200)",
+  );
+  assert(
+    updatedElement.y === 80,
+    "y должен сдвинуться на deltaHeight (50 → 80)",
+  );
 
   assert(command.payload.oldX === 100, "oldX должен быть 100");
   assert(command.payload.oldY === 50, "oldY должен быть 50");
@@ -366,19 +465,30 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "Функция должна вернуть объект, а не null");
 
   const { updatedSlide, command } = result;
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   assert(updatedElement.width === 100, "width должен быть 100");
   assert(updatedElement.height === 30, "height должен быть 30");
 
-  assert(updatedElement.x === 100, "x должен остаться 100 (только top — сдвигает y)");
-  assert(updatedElement.y === 80, "y должен сдвинуться на deltaHeight (50 → 80)");
+  assert(
+    updatedElement.x === 100,
+    "x должен остаться 100 (только top — сдвигает y)",
+  );
+  assert(
+    updatedElement.y === 80,
+    "y должен сдвинуться на deltaHeight (50 → 80)",
+  );
 }
 
 {
   const slide = createMinimalSlide();
   const result = resizeElement(slide, "non-existent", 100, 80, "bottom-right");
-  assert(result === null, "Функция должна вернуть null, если элемент не найден");
+  assert(
+    result === null,
+    "Функция должна вернуть null, если элемент не найден",
+  );
 }
 
 {
@@ -387,7 +497,10 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "img-max найден — должен вернуться объект");
 
   const result2 = resizeElement(slide, "no-such-id", 200, 150, "bottom-right");
-  assert(result2 === null, "Функция должна вернуть null, если элемент не существует");
+  assert(
+    result2 === null,
+    "Функция должна вернуть null, если элемент не существует",
+  );
 }
 
 {
@@ -397,11 +510,16 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "Функция должна вернуть объект, а не null");
 
   const { updatedSlide, command } = result;
-  const updatedElement = updatedSlide.elements.find(e => e.id === "txt-max") as TextElement;
+  const updatedElement = updatedSlide.elements.find(
+    (e) => e.id === "txt-max",
+  ) as TextElement;
 
   assert(updatedElement.width === 150, "width должен быть 150");
 
-  assert(updatedElement.x === 150, "x должен сдвинуться на deltaWidth (100 → 150)");
+  assert(
+    updatedElement.x === 150,
+    "x должен сдвинуться на deltaWidth (100 → 150)",
+  );
   assert(updatedElement.y === 50, "y должен остаться 50 (нет top)");
 
   assert(command.payload.newX === 150, "newX должен быть 150 (сдвинут вправо)");

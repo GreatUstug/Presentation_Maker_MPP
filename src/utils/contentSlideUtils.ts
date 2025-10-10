@@ -1,8 +1,8 @@
-import { Presentation } from "@/types/presentation";
-import { Slide } from "@/types/slides";
-import { Command } from "@/types/commandHistory";
-import { ImageElement, SlideElement, TextElement } from "@/types/slideContent";
-import { generateId } from "./generateId";
+import { Presentation } from "src/types/presentation.ts";
+import { Slide } from "src/types/slides.ts";
+import { Command } from "src/types/commandHistory.ts";
+import { ImageElement, SlideElement, TextElement } from "src/types/slideContent.ts";
+import { generateId } from "./generateId.ts";
 
 const createTextElement = (x: number, y: number): TextElement => ({
   id: generateId,
@@ -182,12 +182,18 @@ const createMaximalSlide = (): Slide => ({
   const { updatedSlide, command } = addTextElement(slide, 50, 60);
 
   // Проверяем, что элемент добавлен
-  assert(updatedSlide.elements.length === 1, "должен быть 1 элемент после добавления");
+  assert(
+    updatedSlide.elements.length === 1,
+    "должен быть 1 элемент после добавления",
+  );
   const addedElement = updatedSlide.elements[0] as TextElement;
 
   // Проверяем поля текстового элемента
   assert(addedElement.type === "text", "тип должен быть 'text'");
-  assert(addedElement.content === "Новый текст", "content должен быть 'Новый текст'");
+  assert(
+    addedElement.content === "Новый текст",
+    "content должен быть 'Новый текст'",
+  );
   assert(addedElement.fontFamily === "Arial", "fontFamily должен быть 'Arial'");
   assert(addedElement.fontSize === 24, "fontSize должен быть 24");
   assert(addedElement.color === "#000000", "color должен быть #000000");
@@ -196,15 +202,30 @@ const createMaximalSlide = (): Slide => ({
   assert(addedElement.width === 200, "width должен быть 200");
   assert(addedElement.height === 50, "height должен быть 50");
   assert(typeof addedElement.id === "string", "id должен быть строкой");
-  assert(addedElement.date_created === addedElement.date_updated, "date_created === date_updated");
+  assert(
+    addedElement.date_created === addedElement.date_updated,
+    "date_created === date_updated",
+  );
 
   // Проверяем, что date_updated слайда обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "AddTextElement", "тип команды должен быть 'AddTextElement'");
-  assert(command.payload.elementId === addedElement.id, "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "AddTextElement",
+    "тип команды должен быть 'AddTextElement'",
+  );
+  assert(
+    command.payload.elementId === addedElement.id,
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.x === 50, "payload.x должен быть 50");
   assert(command.payload.y === 60, "payload.y должен быть 60");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
@@ -215,7 +236,10 @@ const createMaximalSlide = (): Slide => ({
   const { updatedSlide, command } = addTextElement(slide, 400, 300);
 
   // Проверяем, что элемент добавлен
-  assert(updatedSlide.elements.length === 3, "должно быть 3 элемента после добавления");
+  assert(
+    updatedSlide.elements.length === 3,
+    "должно быть 3 элемента после добавления",
+  );
   const addedElement = updatedSlide.elements[2] as TextElement;
 
   // Проверяем поля
@@ -230,11 +254,20 @@ const createMaximalSlide = (): Slide => ({
   assert(oldImage.id === "img-1", "старое изображение не должно меняться");
 
   // Проверяем, что date_updated слайда обновился
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
 
   // Проверяем команду
-  assert(command.type === "AddTextElement", "тип команды должен быть 'AddTextElement'");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
+  assert(
+    command.type === "AddTextElement",
+    "тип команды должен быть 'AddTextElement'",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
   assert(command.payload.x === 400, "payload.x должен быть 400");
   assert(command.payload.y === 300, "payload.y должен быть 300");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
@@ -242,28 +275,61 @@ const createMaximalSlide = (): Slide => ({
 
 {
   const slide = createMinimalSlide();
-  const { updatedSlide, command } = addImageElement(slide, "https://test.com/img.png", "external", 80, 90);
+  const { updatedSlide, command } = addImageElement(
+    slide,
+    "https://test.com/img.png",
+    "external",
+    80,
+    90,
+  );
 
-  assert(updatedSlide.elements.length === 1, "должен быть 1 элемент после добавления");
+  assert(
+    updatedSlide.elements.length === 1,
+    "должен быть 1 элемент после добавления",
+  );
   const addedElement = updatedSlide.elements[0] as ImageElement;
 
   assert(addedElement.type === "image", "тип должен быть 'image'");
-  assert(addedElement.url === "https://test.com/img.png", "url должен совпадать");
+  assert(
+    addedElement.url === "https://test.com/img.png",
+    "url должен совпадать",
+  );
   assert(addedElement.source === "external", "source должен быть 'external'");
   assert(addedElement.x === 80, "x должен быть 80");
   assert(addedElement.y === 90, "y должен быть 90");
   assert(addedElement.width === 300, "width должен быть 300");
   assert(addedElement.height === 200, "height должен быть 200");
   assert(typeof addedElement.id === "string", "id должен быть строкой");
-  assert(addedElement.date_created === addedElement.date_updated, "date_created === date_updated");
+  assert(
+    addedElement.date_created === addedElement.date_updated,
+    "date_created === date_updated",
+  );
 
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
 
-  assert(command.type === "AddImageElement", "тип команды должен быть 'AddImageElement'");
-  assert(command.payload.elementId === addedElement.id, "payload.elementId должен совпадать");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
-  assert(command.payload.url === "https://test.com/img.png", "payload.url должен совпадать");
-  assert(command.payload.source === "external", "payload.source должен быть 'external'");
+  assert(
+    command.type === "AddImageElement",
+    "тип команды должен быть 'AddImageElement'",
+  );
+  assert(
+    command.payload.elementId === addedElement.id,
+    "payload.elementId должен совпадать",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
+  assert(
+    command.payload.url === "https://test.com/img.png",
+    "payload.url должен совпадать",
+  );
+  assert(
+    command.payload.source === "external",
+    "payload.source должен быть 'external'",
+  );
   assert(command.payload.x === 80, "payload.x должен быть 80");
   assert(command.payload.y === 90, "payload.y должен быть 90");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
@@ -271,13 +337,25 @@ const createMaximalSlide = (): Slide => ({
 
 {
   const slide = createMaximalSlide();
-  const { updatedSlide, command } = addImageElement(slide, "https://example.com/new.jpg", "local", 600, 400);
+  const { updatedSlide, command } = addImageElement(
+    slide,
+    "https://example.com/new.jpg",
+    "local",
+    600,
+    400,
+  );
 
-  assert(updatedSlide.elements.length === 3, "должно быть 3 элемента после добавления");
+  assert(
+    updatedSlide.elements.length === 3,
+    "должно быть 3 элемента после добавления",
+  );
   const addedElement = updatedSlide.elements[2] as ImageElement;
 
   assert(addedElement.type === "image", "тип должен быть 'image'");
-  assert(addedElement.url === "https://example.com/new.jpg", "url должен совпадать");
+  assert(
+    addedElement.url === "https://example.com/new.jpg",
+    "url должен совпадать",
+  );
   assert(addedElement.source === "local", "source должен быть 'local'");
   assert(addedElement.x === 600, "x должен быть 600");
   assert(addedElement.y === 400, "y должен быть 400");
@@ -287,12 +365,27 @@ const createMaximalSlide = (): Slide => ({
   assert(oldText.id === "txt-1", "старый текст не должен меняться");
   assert(oldImage.id === "img-1", "старое изображение не должно меняться");
 
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
 
-  assert(command.type === "AddImageElement", "тип команды должен быть 'AddImageElement'");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
-  assert(command.payload.url === "https://example.com/new.jpg", "payload.url должен совпадать");
-  assert(command.payload.source === "local", "payload.source должен быть 'local'");
+  assert(
+    command.type === "AddImageElement",
+    "тип команды должен быть 'AddImageElement'",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
+  assert(
+    command.payload.url === "https://example.com/new.jpg",
+    "payload.url должен совпадать",
+  );
+  assert(
+    command.payload.source === "local",
+    "payload.source должен быть 'local'",
+  );
   assert(command.payload.x === 600, "payload.x должен быть 600");
   assert(command.payload.y === 400, "payload.y должен быть 400");
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
@@ -300,18 +393,40 @@ const createMaximalSlide = (): Slide => ({
 
 {
   const slide = createMinimalSlide();
-  const { updatedSlide: slideWithText, command: cmd1 } = addTextElement(slide, 10, 10);
-  const { updatedSlide, command } = deleteElement(slideWithText, slideWithText.elements[0].id);
+  const { updatedSlide: slideWithText, command: cmd1 } = addTextElement(
+    slide,
+    10,
+    10,
+  );
+  const { updatedSlide, command } = deleteElement(
+    slideWithText,
+    slideWithText.elements[0].id,
+  );
 
   // Проверяем, что элемент удалён
-  assert(updatedSlide.elements.length === 0, "должно быть 0 элементов после удаления");
+  assert(
+    updatedSlide.elements.length === 0,
+    "должно быть 0 элементов после удаления",
+  );
   // assert(updatedSlide.date_updated !== slideWithText.date_updated, "date_updated слайда должен быть обновлён");
 
   // Проверяем команду
-  assert(command.type === "DeleteElement", "тип команды должен быть 'DeleteElement'");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
-  assert(command.payload.element.id === slideWithText.elements[0].id, "payload.element.id должен совпадать");
-  assert(command.payload.element.type === "text", "удалённый элемент должен быть текстом");
+  assert(
+    command.type === "DeleteElement",
+    "тип команды должен быть 'DeleteElement'",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
+  assert(
+    command.payload.element.id === slideWithText.elements[0].id,
+    "payload.element.id должен совпадать",
+  );
+  assert(
+    command.payload.element.type === "text",
+    "удалённый элемент должен быть текстом",
+  );
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 }
 
@@ -319,23 +434,50 @@ const createMaximalSlide = (): Slide => ({
   const slide = createMaximalSlide();
   const { updatedSlide, command } = deleteElement(slide, "txt-1");
 
-  assert(updatedSlide.elements.length === 1, "должно быть 1 элемент после удаления");
-  assert(updatedSlide.elements[0].id === "img-1", "должен остаться только img-1");
+  assert(
+    updatedSlide.elements.length === 1,
+    "должно быть 1 элемент после удаления",
+  );
+  assert(
+    updatedSlide.elements[0].id === "img-1",
+    "должен остаться только img-1",
+  );
 
-  assert(updatedSlide.date_updated > slide.date_updated, "date_updated слайда должен быть обновлён");
+  assert(
+    updatedSlide.date_updated > slide.date_updated,
+    "date_updated слайда должен быть обновлён",
+  );
 
-  assert(command.type === "DeleteElement", "тип команды должен быть 'DeleteElement'");
-  assert(command.payload.slideId === slide.id, "payload.slideId должен совпадать");
-  assert(command.payload.element.id === "txt-1", "удалённый элемент должен быть txt-1");
-  assert(command.payload.element.type === "text", "удалённый элемент должен быть текстом");
-  assert(command.payload.element.content === "Existing text", "данные элемента должны быть сохранены");
+  assert(
+    command.type === "DeleteElement",
+    "тип команды должен быть 'DeleteElement'",
+  );
+  assert(
+    command.payload.slideId === slide.id,
+    "payload.slideId должен совпадать",
+  );
+  assert(
+    command.payload.element.id === "txt-1",
+    "удалённый элемент должен быть txt-1",
+  );
+  assert(
+    command.payload.element.type === "text",
+    "удалённый элемент должен быть текстом",
+  );
+  assert(
+    command.payload.element.content === "Existing text",
+    "данные элемента должны быть сохранены",
+  );
   assert(typeof command.timestamp === "number", "timestamp должен быть числом");
 }
 
 {
   const slide = createMinimalSlide();
   const result = deleteElement(slide, "non-existent");
-  assert(result === null, "Функция должна вернуть null, если элемент не найден");
+  assert(
+    result === null,
+    "Функция должна вернуть null, если элемент не найден",
+  );
 }
 
 {
@@ -344,7 +486,10 @@ const createMaximalSlide = (): Slide => ({
   assert(result !== null, "img-1 найден — должен вернуться объект");
 
   const result2 = deleteElement(slide, "no-such-id");
-  assert(result2 === null, "Функция должна вернуть null, если элемент не существует");
+  assert(
+    result2 === null,
+    "Функция должна вернуть null, если элемент не существует",
+  );
 }
 
 {
@@ -364,12 +509,20 @@ const createMaximalSlide = (): Slide => ({
 
 {
   const slide = createMinimalSlide();
-  const { updatedSlide, command } = addImageElement(slide, "https://test.com/img.png"); // без source, x, y
+  const { updatedSlide, command } = addImageElement(
+    slide,
+    "https://test.com/img.png",
+  ); // без source, x, y
 
   const addedElement = updatedSlide.elements[0] as ImageElement;
-  assert(addedElement.source === "local", "source по умолчанию должен быть 'local'");
+  assert(
+    addedElement.source === "local",
+    "source по умолчанию должен быть 'local'",
+  );
   assert(addedElement.x === 100, "x по умолчанию должен быть 100");
   assert(addedElement.y === 100, "y по умолчанию должен быть 100");
 }
 
-console.log("\n🎉 Все тесты для addTextElement, addImageElement и deleteElement пройдены успешно!");
+console.log(
+  "\n🎉 Все тесты для addTextElement, addImageElement и deleteElement пройдены успешно!",
+);

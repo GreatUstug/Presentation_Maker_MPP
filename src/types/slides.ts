@@ -1,4 +1,4 @@
-import { SlideElement, Background } from "./slideContent";
+import { SlideElement, Background } from "./slideContent.ts";
 
 // type Slides = Slide[];
 

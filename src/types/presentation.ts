@@ -1,5 +1,5 @@
-import { CommandHistory } from "./commandHistory";
-import { Slide } from "./slides";
+import { CommandHistory } from "./commandHistory.ts";
+import { Slide } from "./slides.ts";
 
 type Presentation = {
   id: string;
