@@ -3,7 +3,21 @@
     width: 100vw;
     height: 5vh;
     align-items: center;
-    justify-content: center;
-    border-top: #f3e4f5 solid 2px;
-    border-bottom: #f3e4f5 solid 2px;
+    justify-content: flex-start;
+    background-color: #b22ecb;
+    border-radius: 15px;
+}
+
+.toolButton {
+    background: none;
+    cursor: pointer;
+    border-radius: 15px;
+    border: none;
+    margin: 15px;
+}
+
+.icon{
+    display: block;
+    height: 16px;
+    width: 16px;
 }

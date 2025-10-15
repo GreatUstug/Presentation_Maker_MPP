@@ -4,5 +4,16 @@
     width: 100vw;
     align-items: center;
     justify-content: center;
+}
 
+.headerOfPresentation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: #b22ecb 1px dashed;
+    flex-flow: row wrap;
+    height: 50%;
+    max-width: 40%;
+    font-weight: bold;
+    background-color: #f5f5f5;
 }

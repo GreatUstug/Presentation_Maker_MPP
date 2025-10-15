@@ -1,15 +1,21 @@
-import styles from './styles/CurrentSlide.module.css'
-import SlideShow from './SlideShow.tsx'
-import Low from './Low'
+// CurrentSlide.tsx
+import styles from './styles/CurrentSlide.module.css';
+import type { Slide } from '../types/slides.ts';
+import SlideShow from './SlideShow.tsx';
+import Low from './Low';
 
-function CurrentSlide() {
-  return (
-    <div className={styles.currSlide}>
-      <SlideShow />
-      <Low />
-    </div>
-  )
+interface CurrSlideProps {
+  slide: Slide;
 }
 
 
-export default CurrentSlide
+function CurrentSlide({ slide }: CurrSlideProps) {
+  return (
+    <div className={styles.currSlide}>
+      <SlideShow slide={slide} />
+      <Low />
+    </div>
+  );
+}
+
+export default CurrentSlide;

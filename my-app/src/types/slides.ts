@@ -1,6 +1,6 @@
-import { SlideElement, Background } from "./slideContent.ts";
+import type { SlideElement, Background} from "../types/slideContent.ts";
 
-// type Slides = Slide[];
+type Slides = Slide[];
 
 type Slide = {
   id: string;
@@ -10,4 +10,4 @@ type Slide = {
   date_updated: number;
 };
 
-export type { Slide };
+export type {Slides, Slide}

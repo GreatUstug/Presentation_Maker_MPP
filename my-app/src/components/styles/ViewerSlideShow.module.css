@@ -1,7 +1,15 @@
 .viewerSlideShow {
     width: 90%;
     height: 30%;
-    border: #f3e4f5 solid 2px;
+    border: #b22ecb solid 2px;
     border-radius: 15px;
     margin: 1.5%;
+}
+
+.viewerSlideShowNum {
+    width: 100%;
+    height: 5%;
+    color: #000000;
+    font-size: 5px;
+    z-index: 2;
 }

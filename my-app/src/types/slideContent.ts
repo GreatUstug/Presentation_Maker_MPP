@@ -47,4 +47,4 @@ type ImageElement = {
 
 type SlideElement = { x: number } & (TextElement | ImageElement);
 
-export { SlideElement, Background, TextElement, ImageElement };
+export type {SlideElement, Background};

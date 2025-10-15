@@ -1,7 +1,7 @@
-import { CommandHistory } from "./commandHistory.ts";
-import { Slide } from "./slides.ts";
+import type { CommandHistory } from "./commandHistory.ts";
+import type { Slide } from "./slides.ts";
 
-type Presentation = {
+export type Presentation = {
   id: string;
   title: string;
   slides: Slide[];
@@ -10,5 +10,3 @@ type Presentation = {
   date_created: number;
   date_updated: number;
 };
-
-export { Presentation };
