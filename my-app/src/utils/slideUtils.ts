@@ -1,10 +1,10 @@
 import type { Presentation } from "../types/presentation.ts";
 import type { Slide } from "../types/slides.ts";
 import type { Command } from "../types/commandHistory.ts";
-import { generateId } from "./generateId.ts";
+import generateId from "./generateId.ts";
 
 const createEmptySlide = (): Slide => ({
-  id: generateId,
+  id: generateId(),
   background: null,
   elements: [],
   date_created: Date.now(),
@@ -43,7 +43,7 @@ const deleteSlide = (
   slideId: string,
 ): { updatedPresentation: Presentation; command: Command } | null => {
   const slideIndex = presentation.slides.findIndex((s) => s.id === slideId);
-  if (slideIndex === -1) return null;
+  if (presentation.slides.length == 1) return null;
 
   const slideToDelete = presentation.slides[slideIndex];
   const updatedSlides = presentation.slides.filter((s) => s.id !== slideId);

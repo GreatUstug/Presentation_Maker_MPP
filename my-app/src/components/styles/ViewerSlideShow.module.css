@@ -1,4 +1,6 @@
+
 .viewerSlideShow {
+    display: flex;
     width: 90%;
     height: 30%;
     border: #b22ecb solid 2px;
@@ -11,5 +13,9 @@
     height: 5%;
     color: #000000;
     font-size: 5px;
-    z-index: 2;
+    z-index: 1;
+}
+
+.slideElement {
+
 }

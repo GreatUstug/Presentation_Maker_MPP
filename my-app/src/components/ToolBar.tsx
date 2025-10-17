@@ -6,8 +6,21 @@ import deleteIcon from '../assets/icons/delete.png'
 import undoIcon from '../assets/icons/undo.png'
 import redoIcon from '../assets/icons/redo.png'
 import editBackgroundIcon from '../assets/icons/editBackground.png'
+import addTextIcon from '../assets/icons/addText.png'
+import addImageIcon from '../assets/icons/addImage.png'
+import deleteElementIcon from '../assets/icons/deleteElement.png'
 
-type ToolAction = 'settings' | 'safe' | 'delete' | 'add' | 'undo' | 'redo'  | 'editBackground';
+type ToolAction =
+  | 'settings'
+  | 'safe'
+  | 'delete'
+  | 'add'
+  | 'undo'
+  | 'redo'
+  | 'editBackground'
+  | 'addText'
+  | 'addImage'
+  | 'deleteElement';
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
@@ -21,6 +34,9 @@ const actions: { id: ToolAction; label: string; icon: string }[] = [
   { id: 'add', label: 'Добавить слайд', icon: addIcon },
   { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
   { id: 'editBackground', label: 'Изменить задний фон слайда', icon: editBackgroundIcon},
+  { id: 'addText', label: 'Добавить текстовый элемент на слайд', icon: addTextIcon},
+  { id: 'addImage', label: 'Добавить изображение на слайд', icon: addImageIcon},
+  { id: 'deleteElement', label: 'Удалить элемент со слайда', icon: deleteElementIcon},
 ];
 
 function ToolBar({ onAction }: ToolBarProps) {

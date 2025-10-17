@@ -4,9 +4,11 @@ import type {Slide, Slides} from "../types/slides.ts";
 
 interface SlidesViewerProps {
   slides: Slides;
+  currentIndex: number;
+  onSelectSlide: (index: number) => void;
 }
 
-function SlidesViewer({ slides }: SlidesViewerProps) {
+function SlidesViewer({ slides , currentIndex, onSelectSlide}: SlidesViewerProps) {
   return (
     <div className={styles.SlidesViewer}>
       {slides.map((slide: Slide, index) => (
@@ -14,6 +16,8 @@ function SlidesViewer({ slides }: SlidesViewerProps) {
         key = {slide.id}
         slide ={slide}
         index = {index}
+        currentIndex={currentIndex}
+        onSelectSlide = {onSelectSlide}
       />
       ))}
     </div>

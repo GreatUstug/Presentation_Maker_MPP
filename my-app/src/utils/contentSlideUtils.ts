@@ -1,11 +1,11 @@
-import type { Presentation } from "src/components/types/presentation.ts";
-import { Slide } from "src/components/types/slides.ts";
-import { Command } from "src/components/types/commandHistory.ts";
-import { ImageElement, SlideElement, TextElement } from "src/components/types/slideContent.ts";
-import { generateId } from "./generateId.ts";
+import type { Presentation } from "../types/presentation.ts";
+import type { Slide } from "../types/slides.ts";
+import type { Command } from "../types/commandHistory.ts";
+import type { ImageElement, SlideElement, TextElement } from "../types/slideContent.ts";
+import generateId from "./generateId.ts";
 
 const createTextElement = (x: number, y: number): TextElement => ({
-  id: generateId,
+  id: generateId(),
   type: "text",
   content: "Новый текст",
   fontFamily: "Arial",

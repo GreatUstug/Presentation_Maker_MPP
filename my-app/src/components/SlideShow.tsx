@@ -38,7 +38,7 @@ const getSlideStyle = (bg: Background | null) => {
 };
 
 // Функция для вывода фона в консоль
-const getSlideBackgroundVal = (bg: Background | null) => {
+const getSlideBackgroundVal = (bg: Background) => {
   if (!bg) return "none";
   if (bg.type === "gradient") return `gradient (${bg.direction})`;
   if (bg.type === "image") return `image (${bg.source})`;
