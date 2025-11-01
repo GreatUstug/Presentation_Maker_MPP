@@ -6,13 +6,14 @@ import SlideShow from './SlideShow.tsx';
 
 interface CurrSlideProps {
   slide: Slide;
+  onElementSelect: (elementId: string) => void;
 }
 
 
-function CurrentSlide({ slide }: CurrSlideProps) {
+function CurrentSlide({ slide, onElementSelect }: CurrSlideProps) {
   return (
     <div className={styles.currSlide}>
-      <SlideShow slide={slide} />
+      <SlideShow slide={slide}  onElementSelect={onElementSelect}/>
       {/*<Low />*/}
     </div>
   );

@@ -1,6 +1,6 @@
 type Command = {
   type: string;
-  payload: string;
+  payload: string[];
   timestamp: number;
 };
 

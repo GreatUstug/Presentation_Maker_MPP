@@ -2,4 +2,8 @@
     display: flex;
     width: 100vw;
     height: 90vh;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+    align-items: center;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }

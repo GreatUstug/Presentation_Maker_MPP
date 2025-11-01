@@ -48,12 +48,15 @@ const getSlideBackgroundVal = (bg: Background) => {
 
 interface SlideShowProps {
   slide: Slide;
+  onElementSelect: (elementId: string) => void;
 }
 
-function SlideShow({ slide }: SlideShowProps) {
+function SlideShow({ slide, onElementSelect }: SlideShowProps) {
   const slideBackgroundValue = getSlideBackgroundVal(slide.background);
 
-  const handleElementClick = (element: SlideElement) => {
+  const handleElementClick = (e: React.MouseEvent, element: SlideElement) => {
+    e.stopPropagation();
+    onElementSelect(element.id);
     console.log(`ID элемента: ${element.id}, Фон слайда: ${slideBackgroundValue}`);
   };
 
@@ -74,7 +77,7 @@ function SlideShow({ slide }: SlideShowProps) {
               height: el.height,
               cursor: "pointer",
             }}
-            onClick={() => handleElementClick(el)}
+            onClick={(e) => handleElementClick(e, el)}
           >
             {el.type === "text" ? (
               <div

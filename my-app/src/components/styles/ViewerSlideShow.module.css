@@ -1,21 +1,45 @@
-
 .viewerSlideShow {
     display: flex;
     width: 90%;
-    height: 30%;
-    border: #b22ecb solid 2px;
-    border-radius: 15px;
-    margin: 1.5%;
+    height: 20%;
+    border: 1px solid #b22ecb;
+    border-radius: 4px;
+    margin-top: 5%;
+    background-color: #ffffff;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+}
+
+.viewerSlideShow:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
 .viewerSlideShowNum {
-    width: 100%;
-    height: 5%;
-    color: #000000;
-    font-size: 5px;
-    z-index: 1;
+    color: #b22ecb;
+    font-size: 0.7em;
+    position: absolute;
+    top: 2px;
+    right: 5px;
+    background-color: rgba(255, 255, 255, 0.7);
+    padding: 1px 3px;
+    border-radius: 2px;
+    z-index: 2;
 }
 
-.slideElement {
+.viewerSlideShow.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+    transition: none;
+}
 
+.currSlide {
+    border: 2px solid #b22ecb;
+    box-shadow: 0 0 0 2px rgba(178, 46, 203, 0.3),
+    0 4px 8px rgba(0, 0, 0, 0.2);
+    transform: scale(1.03);
+    z-index: 2;
 }

@@ -1,4 +1,5 @@
-import  { useState, ChangeEvent, KeyboardEvent, FocusEvent} from 'react';
+import  { useState} from 'react';
+import type { ChangeEvent, KeyboardEvent} from 'react';
 import styles from './styles/Header.module.css'
 
 interface HeaderProps {

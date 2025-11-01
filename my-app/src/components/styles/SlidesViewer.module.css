@@ -1,9 +1,55 @@
 .SlidesViewer {
     display: flex;
+    position: relative;
     flex-direction: column;
-    width : 20%;
+    width: 25%;
     height: 100%;
-    border-right: #b22ecb solid 2px;
+    border-right: 1px solid #b22ecb;
     justify-content: flex-start;
     align-items: center;
+    background-color: #f9f1ff;
+    padding: 10px 5px;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+.placeholder {
+    width: 90%; /* Ширина как у слайда */
+    height: 10px; /* Высота заполнителя */
+    background-color: #b22ecb; /* Цвет фона */
+    border: 1px dashed #8a2be2; /* Пунктирная граница */
+    margin: 1.5% 5%; /* Отступы как у слайда */
+    border-radius: 4px; /* Скругление */
+}
+
+.viewerSlideShow.dragging {
+    opacity: 0.8; /* Слегка прозрачный */
+    z-index: 1000; /* Выше других элементов */
+    position: absolute; /* Позиционирование для "призрака" */
+    /* Убираем display: ghost, используем стиль */
+    /* display: block; */
+    /* transform: translateX(-50%); */ /* Центрируем при позиционировании */
+    /* top: ... ; */ /* Устанавливается через inline style */
+    /* left: 50%; */ /* Устанавливается через inline style */
+    /* pointer-events: none; */ /* Убираем, чтобы можно было определять элемент при drop */
+}
+
+.SlidesViewer::-webkit-scrollbar-track {
+    background: #f1e6f5; /* Цвет фона трека, например, светло-лиловый */
+    border-radius: 10px; /* Скругление углов трека */
+}
+
+.SlidesViewer::-webkit-scrollbar-thumb {
+    background: #b22ecb; /* Цвет бегунка, например, фиолетовый */
+    border-radius: 10px; /* Скругление углов бегунка */
+}
+
+/* Бегунок при наведении */
+.SlidesViewer::-webkit-scrollbar-thumb:hover {
+    background: #8a2be2; /* Более темный фиолетовый при наведении */
+}
+
+/* Опционально: Ширина полосы прокрутки */
+.SlidesViewer::-webkit-scrollbar {
+    width: 12px;
 }

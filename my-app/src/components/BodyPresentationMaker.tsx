@@ -8,14 +8,15 @@ interface BodyProps{
   Slides: Slide[];
   CurrentIndex: number;
   onSelectSlide: (index: number) => void;
+  onElementSelect: (elementId: string) => void;
 }
 
-function BodyPresentationMaker({Slides, CurrentIndex, onSelectSlide}: BodyProps) {
+function BodyPresentationMaker({Slides, CurrentIndex, onSelectSlide, onElementSelect}: BodyProps) {
   const currentSlide = Slides[CurrentIndex];
   return (
     <div className={styles.body}>
-      <SlidesViewer slides={Slides} currentIndex={CurrentIndex} onSelectSlide={onSelectSlide} />
-      <CurrentSlide slide={currentSlide} />
+      <SlidesViewer slides={Slides} currentIndex={CurrentIndex} onSelectSlide={onSelectSlide} onSlideOrderChange={onElementSelect} />
+      <CurrentSlide slide={currentSlide} onElementSelect = {onElementSelect} />
     </div>
   )
 }
