@@ -1,0 +1,41 @@
+.slideContainer {
+    position: relative;
+    background-color: #f3e4f5;
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    /* Убедитесь, что нет лишних отступов */
+}
+
+.slideElement {
+    position: absolute;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+}
+
+.slideElement.interactive {
+    user-select: none;
+    cursor: grab;
+}
+
+.slideElement.interactive:active {
+    cursor: grabbing;
+}
+
+.slideElement.selectedElement {
+    border: 2px dashed #007bff;
+    box-shadow: 0 0 0 1px #007bff;
+}
+
+.slideNumber {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+    z-index: 10;
+}

@@ -3,14 +3,13 @@ import { useState } from 'react';
 import Header from './components/Header.tsx';
 import ToolBar from './components/ToolBar.tsx';
 import BodyPresentationMaker from './components/BodyPresentationMaker.tsx';
-// import BackgroundEditorModal  from "./components/BackgroundEditorModal.tsx";
 import styles from './components/styles/App.module.css';
 import type { Presentation } from "./types/presentation.ts";
 import type { ToolAction } from './components/ToolBar.tsx';
+import type { Slides } from "./types/slides.ts";
 import { updatePresentationTitle } from "./utils/presentationUtils.ts";
 import { handlePresentationAction } from "./utils/presentationMakerUtils.ts";
 import {initPresentation} from "./tests/presentationTest.ts";
-// import { moveSlide } from "./utils/slideUtils.ts"; // Импортируем moveSlide
 
 function App() {
   const [presentation, setPresentation] = useState<Presentation>(initPresentation);
@@ -46,24 +45,22 @@ function App() {
     }));
   };
 
-  // --- ОБНОВЛЁННАЯ ФУНКЦИЯ ДЛЯ ОБНОВЛЕНИЯ ПОРЯДКА СЛАЙДОВ ---
-  // const handleSlideOrderChange = (fromIndex: number, toIndex: number) => {
-  //   const result = moveSlide(presentation, fromIndex, toIndex);
-  //   if (result) {
-  //     setPresentation(result.updatedPresentation);
-  //     // Если нужно, можно обработать команду result.command
-  //     console.log('Slide moved, command:', result.command);
-  //   }
-  // };
-  // // --- /ОБНОВЛЁННАЯ ФУНКЦИЯ ---
+  // ДОБАВЛЕНА ФУНКЦИЯ ДЛЯ ИЗМЕНЕНИЯ ПОРЯДКА СЛАЙДОВ
+  const handleSlideOrderChange = (newSlides: Slides) => {
+    setPresentation(prev => {
+      // Сохраняем ID текущего слайда
+      const currentSlideId = prev.slides[prev.currentIndex].id;
 
-  // const handleApplyBackground = (newBackgroundData: BackgroundData) => {
-  //   const updatedPresentation = applyBackground(newBackgroundData, presentation, presentation.currentIndex);
-  //   setPresentation(updatedPresentation);
-  //   closeModal();
-  // };
-  //
-  // const { isModalOpen, openModal, closeModal, applyBackground } = useBackgroundEditor();
+      // Находим новый индекс текущего слайда
+      const newCurrentIndex = newSlides.findIndex(slide => slide.id === currentSlideId);
+
+      return {
+        ...prev,
+        slides: newSlides,
+        currentIndex: newCurrentIndex !== -1 ? newCurrentIndex : prev.currentIndex
+      };
+    });
+  };
 
   return (
     <div className={styles.app}>
@@ -74,15 +71,8 @@ function App() {
         CurrentIndex={presentation.currentIndex}
         onSelectSlide={handleSelectSlide}
         onElementSelect={handleElementSelect}
-        // onSlideOrderChange={handleSlideOrderChange} // Передаем обновленную функцию
+        onSlideOrderChange={handleSlideOrderChange} // РАСКОММЕНТИРОВАНО
       />
-      {/*{isModalOpen && (*/}
-      {/*  <BackgroundEditorModal*/}
-      {/*    initialBackground={presentation.slides[presentation.currentIndex]?.background}*/}
-      {/*    onApply={handleApplyBackground}*/}
-      {/*    onClose={closeModal}*/}
-      {/*  />*/}
-      {/*)}*/}
     </div>
   );
 }

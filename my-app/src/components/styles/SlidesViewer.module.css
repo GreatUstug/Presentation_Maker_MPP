@@ -8,9 +8,10 @@
     justify-content: flex-start;
     align-items: center;
     background-color: #f9f1ff;
-    padding: 10px 5px;
+    padding: 8px 5px;
     box-sizing: border-box;
     overflow-y: auto;
+    gap: 5px; /* Равномерные отступы между слайдами */
 }
 
 .placeholder {

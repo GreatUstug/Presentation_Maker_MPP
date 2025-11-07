@@ -1,45 +1,79 @@
+/* ViewerSlideShow.module.css */
 .viewerSlideShow {
-    display: flex;
-    width: 90%;
-    height: 20%;
-    border: 1px solid #b22ecb;
+    position: relative;
+    width: 160px;
+    height: 90px;
+    margin: 8px 0;
+    border: 2px solid transparent;
     border-radius: 4px;
-    margin-top: 5%;
-    background-color: #ffffff;
-    transition: all 0.2s ease;
     cursor: pointer;
     overflow: hidden;
-    position: relative;
-    flex-shrink: 0;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f0f0f0;
+    transition: all 0.2s ease;
+    user-select: none;
 }
 
 .viewerSlideShow:hover {
+    border-color: #d0d0d0;
     transform: scale(1.02);
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
 }
 
-.viewerSlideShowNum {
-    color: #b22ecb;
-    font-size: 0.7em;
-    position: absolute;
-    top: 2px;
-    right: 5px;
-    background-color: rgba(255, 255, 255, 0.7);
-    padding: 1px 3px;
-    border-radius: 2px;
-    z-index: 2;
+.viewerSlideShow.currSlide {
+    border-color: #b22ecb;
+    box-shadow: 0 0 8px rgba(178, 46, 203, 0.5);
 }
 
 .viewerSlideShow.dragging {
     opacity: 0.5;
-    cursor: grabbing;
-    transition: none;
+    border: 2px dashed #b22ecb;
 }
 
-.currSlide {
+.viewerSlideShow.dragOver {
     border: 2px solid #b22ecb;
-    box-shadow: 0 0 0 2px rgba(178, 46, 203, 0.3),
-    0 4px 8px rgba(0, 0, 0, 0.2);
-    transform: scale(1.03);
-    z-index: 2;
+    background-color: rgba(178, 46, 203, 0.1);
+    transform: scale(1.05);
+}
+
+.viewerSlideShowNum {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-size: 10px;
+    z-index: 1;
+}
+
+.dragHandle {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: rgba(0, 0, 0, 0.5);
+    color: white;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-size: 10px;
+    cursor: grab;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.viewerSlideShow:hover .dragHandle {
+    opacity: 1;
+}
+
+.dragHandle:active {
+    cursor: grabbing;
+}
+
+.slideRenderer {
+    width: 100%;
+    height: 100%;
 }

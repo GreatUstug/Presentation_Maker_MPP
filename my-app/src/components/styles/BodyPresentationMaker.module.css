@@ -6,4 +6,7 @@
     align-items: center;
     overflow: hidden;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    gap: 10px;
+    padding: 0 10px;
+    box-sizing: border-box;
 }
