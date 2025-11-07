@@ -2,17 +2,25 @@
 import SlidesViewer from './SlidesViewer.tsx'
 import CurrentSlide from './CurrentSlide.tsx'
 import styles from './styles/BodyPresentationMaker.module.css'
-import type {Slide, Slides} from "../types/slides.ts";
+import type {Slide, Slides, SlideSelection} from "../types/slides.ts";
 
 interface BodyProps{
   Slides: Slides;
   CurrentIndex: number;
-  onSelectSlide: (index: number) => void;
+  onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
   onElementSelect: (elementId: string) => void;
   onSlideOrderChange: (newSlides: Slides) => void;
+  slideSelection: SlideSelection;
 }
 
-function BodyPresentationMaker({Slides, CurrentIndex, onSelectSlide, onElementSelect, onSlideOrderChange}: BodyProps) {
+function BodyPresentationMaker({
+                                 Slides,
+                                 CurrentIndex,
+                                 onSelectSlide,
+                                 onElementSelect,
+                                 onSlideOrderChange,
+                                 slideSelection
+                               }: BodyProps) {
   const currentSlide = Slides[CurrentIndex];
   return (
     <div className={styles.body}>
@@ -21,6 +29,7 @@ function BodyPresentationMaker({Slides, CurrentIndex, onSelectSlide, onElementSe
         currentIndex={CurrentIndex}
         onSelectSlide={onSelectSlide}
         onSlideOrderChange={onSlideOrderChange}
+        slideSelection={slideSelection}
       />
       <CurrentSlide slide={currentSlide} onElementSelect={onElementSelect} />
     </div>

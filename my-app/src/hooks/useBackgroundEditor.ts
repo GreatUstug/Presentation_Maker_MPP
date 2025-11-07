@@ -1,16 +1,15 @@
 // src/hooks/useBackgroundEditor.ts
 
 import { useState } from 'react';
-import type { Presentation } from '../types/presentation'; // Убедитесь, что путь правильный
-import type { Slide } from '../types/slides'; // Убедитесь, что путь правильный
+import type { Presentation } from '../types/presentation';
+import type { Slide } from '../types/slides';
 import {
   updateSlideBackgroundToColor,
   clearSlideBackground,
   updateSlideBackgroundToGradient,
   updateSlideBackgroundToImage,
-} from "../utils/slideBackground.ts"; // Убедитесь, что путь правильный
+} from "../utils/slideBackground.ts";
 
-// Тип для данных фона, которые будут передаваться из модального окна
 export interface BackgroundData {
   type: 'color' | 'image' | 'gradient' | 'clear';
   value?: string; // Для цвета
@@ -63,7 +62,6 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
         break;
       case 'gradient':
         if (newBackgroundData.colors) {
-          // Передаем direction, если он есть, иначе используется значение по умолчанию в utils
           result = updateSlideBackgroundToGradient(currentSlide, newBackgroundData.colors, newBackgroundData.direction);
           updatedSlide = result.updatedSlide;
         }
@@ -81,7 +79,6 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
       return currentPresentation;
     }
 
-    // Создаем новую презентацию с обновленным слайдом
     const updatedSlides = [...currentPresentation.slides];
     updatedSlides[currentSlideIndex] = updatedSlide;
 

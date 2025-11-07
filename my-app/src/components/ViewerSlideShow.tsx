@@ -8,7 +8,7 @@ interface ViewerSlideShowProps {
   slide: Slide;
   index: number;
   currentIndex: number;
-  onSelectSlide: (index: number) => void;
+  onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
   onDragStart: (index: number) => void;
   onDragOver: (e: React.DragEvent, index: number) => void;
   onDragLeave: (e: React.DragEvent) => void;
@@ -17,6 +17,8 @@ interface ViewerSlideShowProps {
   isDragging: boolean;
   isDragOver: boolean;
   isDropAllowed: boolean;
+  isSelected: boolean;
+  selectedSlideIds: string[]; // Добавляем этот пропс
 }
 
 function ViewerSlideShow({
@@ -31,16 +33,19 @@ function ViewerSlideShow({
                            onDragEnd,
                            isDragging,
                            isDragOver,
-                           isDropAllowed
+                           isDropAllowed,
+                           isSelected,
+                           selectedSlideIds // Получаем пропс
                          }: ViewerSlideShowProps) {
   const dragRef = useRef<HTMLDivElement>(null);
 
-  const handleClick = () => {
-    onSelectSlide(index);
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isMultiSelect = e.ctrlKey || e.metaKey;
+    onSelectSlide(index, isMultiSelect);
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    // Начинаем перетаскивание только при зажатой левой кнопке мыши
     if (e.button === 0) {
       onDragStart(index);
     }
@@ -50,14 +55,12 @@ function ViewerSlideShow({
     e.dataTransfer.setData('text/plain', index.toString());
     e.dataTransfer.effectAllowed = 'move';
 
-    // Добавляем визуальную обратную связь
     if (dragRef.current) {
       dragRef.current.style.opacity = '0.5';
     }
   };
 
   const handleDragEnd = (e: React.DragEvent) => {
-    // Восстанавливаем нормальный вид
     if (dragRef.current) {
       dragRef.current.style.opacity = '1';
     }
@@ -67,7 +70,11 @@ function ViewerSlideShow({
   return (
     <div
       ref={dragRef}
-      className={`${styles.viewerSlideShow} ${index === currentIndex ? styles.currSlide : ''} ${isDragging ? styles.dragging : ''} ${isDragOver ? styles.dragOver : ''}`}
+      className={`${styles.viewerSlideShow} 
+        ${index === currentIndex ? styles.currSlide : ''} 
+        ${isDragging ? styles.dragging : ''} 
+        ${isDragOver ? styles.dragOver : ''}
+        ${isSelected ? styles.selected : ''}`}
       onClick={handleClick}
       onMouseDown={handleMouseDown}
       draggable={true}
@@ -79,6 +86,11 @@ function ViewerSlideShow({
     >
       <div className={styles.viewerSlideShowNum}>
         {index + 1}
+        {isSelected && selectedSlideIds.length > 1 && (
+          <span className={styles.selectionBadge}>
+            {selectedSlideIds.indexOf(slide.id) + 1}
+          </span>
+        )}
       </div>
 
       <div className={styles.dragHandle} title="Перетащите для изменения порядка">

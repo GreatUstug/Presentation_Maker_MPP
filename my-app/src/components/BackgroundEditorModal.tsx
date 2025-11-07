@@ -1,9 +1,8 @@
 // BackgroundEditorModal.tsx
 import { useState, useEffect } from 'react';
-import type { Slide } from '../types/slides'; // Убедитесь, что путь правильный
-import styles from './styles/BackgroundEditorModal.module.css'; // Создайте соответствующий CSS файл
+import type { Slide } from '../types/slides';
+import styles from './styles/BackgroundEditorModal.module.css';
 
-// Тип для данных фона, которые будут передаваться из модального окна
 interface BackgroundData {
   type: 'color' | 'image' | 'gradient' | 'clear';
   value?: string; // Для цвета
@@ -29,14 +28,13 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
   const [gradientColors, setGradientColors] = useState<string[]>(initialBackground?.type === 'gradient' ? initialBackground.colors || ['#ff0000', '#00ff00'] : ['#ff0000', '#00ff00']);
   const [gradientDirection, setGradientDirection] = useState<'horizontal' | 'vertical' | 'radial'>(initialBackground?.type === 'gradient' ? initialBackground.direction || 'horizontal' : 'horizontal');
 
-  // Устанавливаем начальное состояние при открытии
   useEffect(() => {
     if (initialBackground) {
       setBgType(initialBackground.type);
       if (initialBackground.type === 'color') setColor(initialBackground.value);
       if (initialBackground.type === 'image') setImageUrl(initialBackground.url);
       if (initialBackground.type === 'gradient') {
-        setGradientColors(initialBackground.colors || ['#ff0000', '#00ff00']); // Значение по умолчанию, если colors не определены
+        setGradientColors(initialBackground.colors || ['#ff0000', '#00ff00']);
         setGradientDirection(initialBackground.direction || 'horizontal');
       }
     }
@@ -58,9 +56,9 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
         newBackground = { type: 'clear' };
         break;
       default:
-        return; // Не должно произойти
+        return;
     }
-    onApply(newBackground); // Вызываем функцию из App.tsx для применения изменений
+    onApply(newBackground);
   };
 
   return (
@@ -146,7 +144,6 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
                 <select value={gradientDirection} onChange={(e) => setGradientDirection(e.target.value as any)}>
                   <option value="horizontal">Горизонтальный</option>
                   <option value="vertical">Вертикальный</option>
-                  <option value="radial">Радиальный</option>
                 </select>
               </div>
             </>

@@ -15,6 +15,7 @@
     background-color: #f0f0f0;
     transition: all 0.2s ease;
     user-select: none;
+    flex-shrink: 0;
 }
 
 .viewerSlideShow:hover {
@@ -27,6 +28,11 @@
     box-shadow: 0 0 8px rgba(178, 46, 203, 0.5);
 }
 
+.viewerSlideShow.selected {
+    border-color: #b22ecb;
+    box-shadow: 0 0 8px rgba(178, 46, 203, 0.5);
+}
+
 .viewerSlideShow.dragging {
     opacity: 0.5;
     border: 2px dashed #b22ecb;
@@ -34,7 +40,7 @@
 
 .viewerSlideShow.dragOver {
     border: 2px solid #b22ecb;
-    background-color: rgba(178, 46, 203, 0.1);
+    background-color: rgba(0, 123, 255, 0.1);
     transform: scale(1.05);
 }
 
@@ -48,6 +54,21 @@
     border-radius: 2px;
     font-size: 10px;
     z-index: 1;
+    display: flex;
+    align-items: center;
+}
+
+.selectionBadge {
+    background: #b22ecb;
+    color: white;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    margin-left: 4px;
 }
 
 .dragHandle {

@@ -10,4 +10,9 @@ type Slide = {
   date_updated: number;
 };
 
+export interface SlideSelection {
+  slideIds: string[];
+  startIndex: number;
+}
+
 export type {Slides, Slide}
