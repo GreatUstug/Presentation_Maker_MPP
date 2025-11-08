@@ -1,5 +1,5 @@
 // ViewerSlideShow.tsx
-import { useRef } from 'react';
+import { React, useRef } from 'react';
 import styles from "./styles/ViewerSlideShow.module.css";
 import type { Slide } from "../types/slides.ts";
 import SlideRenderer from './SlideRenderer';

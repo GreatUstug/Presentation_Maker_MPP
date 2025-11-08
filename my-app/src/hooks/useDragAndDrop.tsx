@@ -19,21 +19,17 @@ export function useDragAndDrop({ onDragStart, onDragEnd, onDrop }: UseDragAndDro
     const element = event.currentTarget as HTMLElement;
     dragElementRef.current = element;
 
-    // Получаем координаты элемента относительно документа
     const rect = element.getBoundingClientRect();
 
-    // Вычисляем сдвиг курсора относительно элемента
     const shiftX = event.clientX - rect.left;
     const shiftY = event.clientY - rect.top;
 
     setDragOffset({ x: shiftX, y: shiftY });
     startCoordsRef.current = { x: event.pageX, y: event.pageY };
 
-    // Подготавливаем элемент к перемещению
     element.style.position = 'absolute';
     element.style.zIndex = '1000';
 
-    // Если элемент уже в body, не добавляем его снова
     if (element.parentElement !== document.body) {
       document.body.appendChild(element);
     }
@@ -55,7 +51,6 @@ export function useDragAndDrop({ onDragStart, onDragEnd, onDrop }: UseDragAndDro
 
       moveAt(event.pageX, event.pageY);
 
-      // Скрываем перемещаемый элемент для определения элемента под ним
       if (dragElementRef.current) {
         dragElementRef.current.hidden = true;
       }
@@ -71,7 +66,6 @@ export function useDragAndDrop({ onDragStart, onDragEnd, onDrop }: UseDragAndDro
         return;
       }
 
-      // Ищем ближайший droppable элемент
       const droppableElem = elemBelow.closest('[data-droppable]') as HTMLElement;
       const droppableId = droppableElem?.dataset.droppableId || null;
 
@@ -91,7 +85,6 @@ export function useDragAndDrop({ onDragStart, onDragEnd, onDrop }: UseDragAndDro
         onDrop(currentDroppable);
       }
 
-      // Возвращаем элемент на место или обрабатываем окончание переноса
       if (dragElementRef.current) {
         dragElementRef.current.style.position = '';
         dragElementRef.current.style.zIndex = '';
@@ -107,10 +100,8 @@ export function useDragAndDrop({ onDragStart, onDragEnd, onDrop }: UseDragAndDro
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp, { once: true });
 
-    // Предотвращаем браузерный Drag and Drop
     event.preventDefault();
 
-    // Отключаем браузерный Drag and Drop для изображений
     const img = event.target as HTMLImageElement;
     if (img && img.tagName === 'IMG') {
       img.ondragstart = () => false;

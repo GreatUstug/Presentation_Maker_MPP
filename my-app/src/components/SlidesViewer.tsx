@@ -46,11 +46,9 @@ function SlidesViewer({
       return;
     }
 
-    // Если есть выделенные слайды, перемещаем их все
     if (slideSelection.slideIds.length > 1) {
       moveMultipleSlides(toIndex);
     } else {
-      // Иначе перемещаем один слайд
       moveSingleSlide(draggingIndex, toIndex);
     }
 
@@ -64,7 +62,6 @@ function SlidesViewer({
     const newSlides = [...slides];
     const [movedSlide] = newSlides.splice(fromIndex, 1);
 
-    // Корректируем целевой индекс
     let adjustedToIndex = toIndex;
     if (fromIndex < toIndex) {
       adjustedToIndex = toIndex;
@@ -83,7 +80,6 @@ function SlidesViewer({
 
     const newSlides = [...slides];
 
-    // Извлекаем все выделенные слайды
     const movedSlides = [];
     let offset = 0;
     for (const index of selectedIndexes) {
@@ -92,7 +88,6 @@ function SlidesViewer({
       offset++;
     }
 
-    // Корректируем целевую позицию с учетом удаленных слайдов
     let adjustedToIndex = toIndex;
     for (const index of selectedIndexes) {
       if (index < toIndex) {
@@ -100,7 +95,6 @@ function SlidesViewer({
       }
     }
 
-    // Вставляем слайды в новую позицию
     newSlides.splice(adjustedToIndex, 0, ...movedSlides);
     onSlideOrderChange(newSlides);
   };
@@ -129,7 +123,7 @@ function SlidesViewer({
           isDragOver={dragOverIndex === index}
           isDropAllowed={draggingIndex !== null}
           isSelected={slideSelection.slideIds.includes(slide.id)}
-          selectedSlideIds={slideSelection.slideIds} // Передаем массив ID выделенных слайдов
+          selectedSlideIds={slideSelection.slideIds}
         />
       ))}
     </div>

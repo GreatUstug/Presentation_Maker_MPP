@@ -66,7 +66,6 @@ function SlideRenderer({
     }
   };
 
-  // Функция для проверки границ
   const checkBoundaries = (element: SlideElement, newX: number, newY: number) => {
     if (!containerRef.current) return { x: newX, y: newY };
 
@@ -83,16 +82,13 @@ function SlideRenderer({
     return { x: boundedX, y: boundedY };
   };
 
-  // Обработчик нажатия мыши на элемент
   const handleElementMouseDown = (e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
 
     if (!interactive || !onElementMove) return;
 
-    // Выделяем элемент при клике
     onElementClick?.(element.id);
 
-    // Начинаем перетаскивание
     setDraggingElementId(element.id);
 
     dragStateRef.current = {
@@ -103,49 +99,39 @@ function SlideRenderer({
       elementStartY: element.y,
     };
 
-    // Добавляем обработчики на document
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   };
 
-  // Обработчик движения мыши
   const handleMouseMove = (e: MouseEvent) => {
     if (!dragStateRef.current || !onElementMove) return;
 
     const { elementId, startX, startY, elementStartX, elementStartY } = dragStateRef.current;
 
-    // Находим текущий элемент
     const currentElement = slide.elements.find(el => el.id === elementId);
     if (!currentElement) return;
 
-    // Вычисляем смещение с учетом масштаба
     const deltaX = (e.clientX - startX) / scale;
     const deltaY = (e.clientY - startY) / scale;
 
-    // Новые координаты элемента
     let newX = elementStartX + deltaX;
     let newY = elementStartY + deltaY;
 
-    // Проверяем границы и корректируем координаты
     const boundedCoords = checkBoundaries(currentElement, newX, newY);
     newX = boundedCoords.x;
     newY = boundedCoords.y;
 
-    // Обновляем позицию элемента
     onElementMove(elementId, newX, newY);
   };
 
-  // Обработчик отпускания мыши
   const handleMouseUp = () => {
     setDraggingElementId(null);
     dragStateRef.current = null;
 
-    // Убираем обработчики
     document.removeEventListener('mousemove', handleMouseMove);
     document.removeEventListener('mouseup', handleMouseUp);
   };
 
-  // Очищаем обработчики при размонтировании
   useEffect(() => {
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
@@ -166,7 +152,7 @@ function SlideRenderer({
         ...getSlideStyle(slide.background),
         transform: `scale(${scale})`,
         transformOrigin: 'center center',
-        overflow: 'hidden', // Добавляем скрытие выходящих за пределы элементов
+        overflow: 'hidden',
       }}
     >
       {showSlideNumber && (

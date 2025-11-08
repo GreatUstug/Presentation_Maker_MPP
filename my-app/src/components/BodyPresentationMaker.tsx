@@ -2,7 +2,7 @@
 import SlidesViewer from './SlidesViewer.tsx'
 import CurrentSlide from './CurrentSlide.tsx'
 import styles from './styles/BodyPresentationMaker.module.css'
-import type {Slide, Slides, SlideSelection} from "../types/slides.ts";
+import type {Slides, SlideSelection} from "../types/slides.ts";
 
 interface BodyProps{
   Slides: Slides;

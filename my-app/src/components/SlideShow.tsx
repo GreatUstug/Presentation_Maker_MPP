@@ -6,7 +6,7 @@ import SlideRenderer from './SlideRenderer';
 interface SlideShowProps {
   slide: Slide;
   onElementSelect: (elementId: string) => void;
-  onElementMove: (elementId: string, newX: number, newY: number) => void; // Добавьте этот пропс
+  onElementMove: (elementId: string, newX: number, newY: number) => void;
 }
 
 function SlideShow({ slide, onElementSelect, onElementMove }: SlideShowProps) {
@@ -17,7 +17,7 @@ function SlideShow({ slide, onElementSelect, onElementMove }: SlideShowProps) {
         scale={1}
         interactive={true}
         onElementClick={onElementSelect}
-        onElementMove={onElementMove} // Передаем обработчик
+        onElementMove={onElementMove}
         className={styles.SlideShow}
       />
     </div>
