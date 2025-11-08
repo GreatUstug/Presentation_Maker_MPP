@@ -172,4 +172,5 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
   );
 };
 
+export type {BackgroundData};
 export default BackgroundEditorModal;

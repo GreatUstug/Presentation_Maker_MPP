@@ -1,14 +1,14 @@
 // App.tsx
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Header from './components/Header.tsx';
 import ToolBar from './components/ToolBar.tsx';
 import BodyPresentationMaker from './components/BodyPresentationMaker.tsx';
-import BackgroundEditorModal from "./components/BackgroundEditorModal.tsx"; // РАСКОММЕНТИРОВАТЬ
+import BackgroundEditorModal from "./components/BackgroundEditorModal.tsx";
 import styles from './components/styles/App.module.css';
 import type { Presentation } from "./types/presentation.ts";
 import type { ToolAction } from './components/ToolBar.tsx';
 import type { Slides } from "./types/slides.ts";
-import type { BackgroundData } from './components/BackgroundEditorModal.tsx'; // Добавить импорт типа
+import type { BackgroundData } from './components/BackgroundEditorModal.tsx';
 import { updatePresentationTitle } from "./utils/presentationUtils.ts";
 import { handlePresentationAction } from "./utils/presentationMakerUtils.ts";
 import {initPresentation} from "./tests/presentationTest.ts";
@@ -19,9 +19,9 @@ function App() {
     slideIds: [],
     startIndex: -1
   });
-  const [isBackgroundModalOpen, setIsBackgroundModalOpen] = useState(false); // Состояние модального окна
+  const [isBackgroundModalOpen, setIsBackgroundModalOpen] = useState(false);
 
-  const handleSelectSlide = (index: number, isMultiSelect: boolean = false) => {
+  const handleSelectSlide = useCallback((index: number, isMultiSelect: boolean = false) => {
     if (isMultiSelect) {
       const slideId = presentation.slides[index].id;
       setSlideSelection(prev => {
@@ -47,16 +47,16 @@ function App() {
       });
       setPresentation(prev => ({ ...prev, currentIndex: index }));
     }
-  };
+  }, [presentation.slides]);
 
-  const handleTitleChange = (newTitle: string) => {
+  const handleTitleChange = useCallback((newTitle: string) => {
     const newPresentation = updatePresentationTitle(presentation, newTitle);
     setPresentation(newPresentation);
-  };
+  }, [presentation]);
 
-  const handleAction = (action: ToolAction) => {
+  const handleAction = useCallback((action: ToolAction) => {
     if (action === "editBackground") {
-      openBackgroundModal(); // ОТКРЫВАЕМ МОДАЛЬНОЕ ОКНО
+      openBackgroundModal();
       return;
     }
 
@@ -64,19 +64,49 @@ function App() {
     if (newPresentation && newPresentation !== presentation) {
       setPresentation(newPresentation);
     }
-  };
+  }, [presentation]);
 
-  const handleElementSelect = (elementId: string) => {
+  // УЛУЧШЕННАЯ ФУНКЦИЯ ДЛЯ ВЫДЕЛЕНИЯ ЭЛЕМЕНТОВ
+  const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
+    setPresentation(prev => {
+      const currentElementIds = prev.selectedContent?.elementIds || [];
+
+      let newElementIds: string[];
+
+      if (isMultiSelect) {
+        // Множественное выделение - добавляем/убираем элемент
+        if (currentElementIds.includes(elementId)) {
+          newElementIds = currentElementIds.filter(id => id !== elementId);
+        } else {
+          newElementIds = [...currentElementIds, elementId];
+        }
+      } else {
+        // Одиночное выделение - заменяем выделение
+        newElementIds = [elementId];
+      }
+
+      return {
+        ...prev,
+        selectedContent: {
+          ...prev.selectedContent,
+          elementIds: newElementIds
+        }
+      };
+    });
+  }, []);
+
+  // ФУНКЦИЯ ДЛЯ СНЯТИЯ ВЫДЕЛЕНИЯ С ЭЛЕМЕНТОВ
+  const handleClearElementSelection = useCallback(() => {
     setPresentation(prev => ({
       ...prev,
       selectedContent: {
         ...prev.selectedContent,
-        elementIds: [elementId],
+        elementIds: []
       }
     }));
-  };
+  }, []);
 
-  const handleSlideOrderChange = (newSlides: Slides) => {
+  const handleSlideOrderChange = useCallback((newSlides: Slides) => {
     setPresentation(prev => {
       const currentSlideId = prev.slides[prev.currentIndex].id;
       const newCurrentIndex = newSlides.findIndex(slide => slide.id === currentSlideId);
@@ -87,23 +117,65 @@ function App() {
         currentIndex: newCurrentIndex !== -1 ? newCurrentIndex : prev.currentIndex
       };
     });
-  };
+  }, []);
 
-  // ФУНКЦИИ ДЛЯ РАБОТЫ С МОДАЛЬНЫМ ОКНОМ ФОНА
-  const openBackgroundModal = () => {
+  // УЛУЧШЕННАЯ ФУНКЦИЯ ДЛЯ ПЕРЕМЕЩЕНИЯ ЭЛЕМЕНТОВ
+  const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
+    setPresentation(prev => {
+      const selectedElementIds = prev.selectedContent?.elementIds || [];
+      const currentSlide = prev.slides[prev.currentIndex];
+
+      // Находим элемент, за который тащим
+      const draggedElement = currentSlide.elements.find(el => el.id === elementId);
+      if (!draggedElement) return prev;
+
+      // Вычисляем смещение для перетаскиваемого элемента
+      const deltaX = newX - draggedElement.x;
+      const deltaY = newY - draggedElement.y;
+
+      // Если перемещаемый элемент выделен, перемещаем все выделенные элементы
+      const elementsToMove = selectedElementIds.includes(elementId)
+        ? selectedElementIds
+        : [elementId];
+
+      const updatedSlides = prev.slides.map((slide, index) => {
+        if (index === prev.currentIndex) {
+          return {
+            ...slide,
+            elements: slide.elements.map(element => {
+              if (elementsToMove.includes(element.id)) {
+                return {
+                  ...element,
+                  x: element.x + deltaX,
+                  y: element.y + deltaY
+                };
+              }
+              return element;
+            })
+          };
+        }
+        return slide;
+      });
+
+      return {
+        ...prev,
+        slides: updatedSlides
+      };
+    });
+  }, []);
+
+  const openBackgroundModal = useCallback(() => {
     setIsBackgroundModalOpen(true);
-  };
+  }, []);
 
-  const closeBackgroundModal = () => {
+  const closeBackgroundModal = useCallback(() => {
     setIsBackgroundModalOpen(false);
-  };
+  }, []);
 
-  // ФУНКЦИЯ ДЛЯ ПРИМЕНЕНИЯ ФОНА
-  const handleApplyBackground = (newBackgroundData: BackgroundData) => {
+  const handleApplyBackground = useCallback((newBackgroundData: BackgroundData) => {
     const updatedSlides = [...presentation.slides];
     const currentSlideIndex = presentation.currentIndex;
 
-    // Обновляем фон текущего слайда
     const updatedSlide = { ...updatedSlides[currentSlideIndex] };
 
     switch (newBackgroundData.type) {
@@ -141,14 +213,17 @@ function App() {
     }));
 
     closeBackgroundModal();
-  };
+  }, [presentation.slides, presentation.currentIndex, closeBackgroundModal]);
 
-  const clearSlideSelection = () => {
+  const clearSlideSelection = useCallback(() => {
     setSlideSelection({ slideIds: [], startIndex: -1 });
-  };
+  }, []);
 
   return (
-    <div className={styles.app} onClick={clearSlideSelection}>
+    <div className={styles.app} onClick={() => {
+      clearSlideSelection();
+      handleClearElementSelection();
+    }}>
       <Header title={presentation.title} onTitleChange={handleTitleChange} />
       <ToolBar onAction={handleAction} />
       <BodyPresentationMaker
@@ -156,11 +231,11 @@ function App() {
         CurrentIndex={presentation.currentIndex}
         onSelectSlide={handleSelectSlide}
         onElementSelect={handleElementSelect}
+        onElementMove={handleElementMove} // Добавьте эту строку
         onSlideOrderChange={handleSlideOrderChange}
         slideSelection={slideSelection}
       />
 
-      {/* РАСКОММЕНТИРОВАТЬ МОДАЛЬНОЕ ОКНО */}
       {isBackgroundModalOpen && (
         <BackgroundEditorModal
           initialBackground={presentation.slides[presentation.currentIndex]?.background}

@@ -9,6 +9,7 @@ interface BodyProps{
   CurrentIndex: number;
   onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
   onElementSelect: (elementId: string) => void;
+  onElementMove: (elementId: string, newX: number, newY: number) => void; // Добавьте этот пропс
   onSlideOrderChange: (newSlides: Slides) => void;
   slideSelection: SlideSelection;
 }
@@ -18,6 +19,7 @@ function BodyPresentationMaker({
                                  CurrentIndex,
                                  onSelectSlide,
                                  onElementSelect,
+                                 onElementMove, // Получаем пропс
                                  onSlideOrderChange,
                                  slideSelection
                                }: BodyProps) {
@@ -31,7 +33,11 @@ function BodyPresentationMaker({
         onSlideOrderChange={onSlideOrderChange}
         slideSelection={slideSelection}
       />
-      <CurrentSlide slide={currentSlide} onElementSelect={onElementSelect} />
+      <CurrentSlide
+        slide={currentSlide}
+        onElementSelect={onElementSelect}
+        onElementMove={onElementMove} // Передаем обработчик
+      />
     </div>
   )
 }
