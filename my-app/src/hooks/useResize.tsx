@@ -8,7 +8,10 @@ interface UseResizeProps {
   slideHeight: number;
 }
 
-type ResizeDirection = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+type ResizeDirection =
+  | 'top-left' | 'top' | 'top-right'
+  | 'left' | 'right'
+  | 'bottom-left' | 'bottom' | 'bottom-right';
 
 interface ResizeState {
   elementId: string;
@@ -20,10 +23,6 @@ interface ResizeState {
   elementStartWidth: number;
   elementStartHeight: number;
   aspectRatio: number;
-  minWidthReached: boolean;
-  minHeightReached: boolean;
-  isFlippedX: boolean;
-  isFlippedY: boolean;
 }
 
 export function useResize({ onElementResize, slideWidth, slideHeight }: UseResizeProps) {
@@ -37,25 +36,46 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
   const getCursorForDirection = useCallback((direction: ResizeDirection): string => {
     switch (direction) {
       case 'top-left': return 'nw-resize';
+      case 'top': return 'n-resize';
       case 'top-right': return 'ne-resize';
+      case 'left': return 'w-resize';
+      case 'right': return 'e-resize';
       case 'bottom-left': return 'sw-resize';
+      case 'bottom': return 's-resize';
       case 'bottom-right': return 'se-resize';
       default: return 'auto';
     }
   }, []);
 
+  // Исправленная функция проверки границ
   const checkBoundaries = useCallback((
     x: number,
     y: number,
     width: number,
     height: number,
-    minWidth: number = 10,
-    minHeight: number = 10
+    minWidth: number = 20,
+    minHeight: number = 20
   ) => {
-    let newX = Math.max(0, x);
-    let newY = Math.max(0, y);
-    let newWidth = Math.max(minWidth, width);
-    let newHeight = Math.max(minHeight, height);
+    let newX = x;
+    let newY = y;
+    let newWidth = width;
+    let newHeight = height;
+
+    // Гарантируем минимальные размеры
+    newWidth = Math.max(minWidth, newWidth);
+    newHeight = Math.max(minHeight, newHeight);
+
+    // Проверка левой границы
+    if (newX < 0) {
+      newWidth += newX; // Уменьшаем ширину на величину выхода за границу
+      newX = 0;
+    }
+
+    // Проверка верхней границы
+    if (newY < 0) {
+      newHeight += newY;
+      newY = 0;
+    }
 
     // Проверка правой границы
     if (newX + newWidth > slideWidth) {
@@ -67,7 +87,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       newHeight = slideHeight - newY;
     }
 
-    // Проверка минимальных размеров
+    // Повторно проверяем минимальные размеры после коррекции границ
     newWidth = Math.max(minWidth, newWidth);
     newHeight = Math.max(minHeight, newHeight);
 
@@ -98,10 +118,6 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       elementStartWidth: element.width,
       elementStartHeight: element.height,
       aspectRatio,
-      minWidthReached: false,
-      minHeightReached: false,
-      isFlippedX: false,
-      isFlippedY: false
     };
 
     // Устанавливаем курсор для всего документа
@@ -121,214 +137,141 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
         elementStartY,
         elementStartWidth,
         elementStartHeight,
-        aspectRatio,
-        minWidthReached,
-        minHeightReached,
-        isFlippedX,
-        isFlippedY
+        aspectRatio
       } = resizeStateRef.current;
 
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
+
+      // Минимальные размеры
+      let minHeight = 20;
+      let minWidth = 20;
+
+      if (element.type === 'text') {
+        minHeight = Math.max(20, element.fontSize + 10);
+        minWidth = Math.max(20, element.fontSize);
+      }
 
       let newX = elementStartX;
       let newY = elementStartY;
       let newWidth = elementStartWidth;
       let newHeight = elementStartHeight;
 
-      let currentMinWidthReached = minWidthReached;
-      let currentMinHeightReached = minHeightReached;
-      let currentIsFlippedX = isFlippedX;
-      let currentIsFlippedY = isFlippedY;
-
-      // Для текстовых элементов устанавливаем минимальную высоту на основе размера шрифта
-      let minHeight = 10;
-      let minWidth = 10;
-
-      if (element.type === 'text') {
-        minHeight = element.fontSize + 8;
-        minWidth = element.fontSize;
-      }
-
-      // Обработка разных направлений ресайза
+      // УПРОЩЕННАЯ ЛОГИКА: Элемент НЕ двигается, меняется только размер
+      // Противоположная сторона остается на месте
       switch (direction) {
         case 'top-left':
+          // Правый нижний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
-
-          // Проверяем, достигли ли минимального размера
-          if (newWidth <= minWidth && !currentMinWidthReached) {
-            currentMinWidthReached = true;
-            currentIsFlippedX = !currentIsFlippedX;
-          }
-          if (newHeight <= minHeight && !currentMinHeightReached) {
-            currentMinHeightReached = true;
-            currentIsFlippedY = !currentIsFlippedY;
-          }
-
-          // Если отзеркалено, меняем логику перемещения
-          if (currentIsFlippedX) {
-            newX = elementStartX - (newWidth - elementStartWidth);
-          } else {
-            newX = elementStartX + (elementStartWidth - newWidth);
-          }
-
-          if (currentIsFlippedY) {
-            newY = elementStartY - (newHeight - elementStartHeight);
-          } else {
-            newY = elementStartY + (elementStartHeight - newHeight);
-          }
+          newX = elementStartX + (elementStartWidth - newWidth);
+          newY = elementStartY + (elementStartHeight - newHeight);
           break;
-
+        case 'top':
+          // Нижняя грань фиксирована
+          newHeight = Math.max(minHeight, elementStartHeight - deltaY);
+          newY = elementStartY + (elementStartHeight - newHeight);
+          break;
         case 'top-right':
+          // Левый нижний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
-
-          if (newWidth <= minWidth && !currentMinWidthReached) {
-            currentMinWidthReached = true;
-            currentIsFlippedX = !currentIsFlippedX;
-          }
-          if (newHeight <= minHeight && !currentMinHeightReached) {
-            currentMinHeightReached = true;
-            currentIsFlippedY = !currentIsFlippedY;
-          }
-
-          if (currentIsFlippedX) {
-            newX = elementStartX - (newWidth - elementStartWidth);
-          }
-
-          if (currentIsFlippedY) {
-            newY = elementStartY - (newHeight - elementStartHeight);
-          } else {
-            newY = elementStartY + (elementStartHeight - newHeight);
-          }
+          newY = elementStartY + (elementStartHeight - newHeight);
           break;
-
+        case 'left':
+          // Правая грань фиксирована
+          newWidth = Math.max(minWidth, elementStartWidth - deltaX);
+          newX = elementStartX + (elementStartWidth - newWidth);
+          break;
+        case 'right':
+          // Левая грань фиксирована
+          newWidth = Math.max(minWidth, elementStartWidth + deltaX);
+          break;
         case 'bottom-left':
+          // Правый верхний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
-
-          if (newWidth <= minWidth && !currentMinWidthReached) {
-            currentMinWidthReached = true;
-            currentIsFlippedX = !currentIsFlippedX;
-          }
-          if (newHeight <= minHeight && !currentMinHeightReached) {
-            currentMinHeightReached = true;
-            currentIsFlippedY = !currentIsFlippedY;
-          }
-
-          if (currentIsFlippedX) {
-            newX = elementStartX - (newWidth - elementStartWidth);
-          } else {
-            newX = elementStartX + (elementStartWidth - newWidth);
-          }
-
-          if (currentIsFlippedY) {
-            newY = elementStartY - (newHeight - elementStartHeight);
-          }
+          newX = elementStartX + (elementStartWidth - newWidth);
           break;
-
+        case 'bottom':
+          // Верхняя грань фиксирована
+          newHeight = Math.max(minHeight, elementStartHeight + deltaY);
+          break;
         case 'bottom-right':
+          // Левый верхний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
-
-          if (newWidth <= minWidth && !currentMinWidthReached) {
-            currentMinWidthReached = true;
-            currentIsFlippedX = !currentIsFlippedX;
-          }
-          if (newHeight <= minHeight && !currentMinHeightReached) {
-            currentMinHeightReached = true;
-            currentIsFlippedY = !currentIsFlippedY;
-          }
-
-          if (currentIsFlippedX) {
-            newX = elementStartX - (newWidth - elementStartWidth);
-          }
-
-          if (currentIsFlippedY) {
-            newY = elementStartY - (newHeight - elementStartHeight);
-          }
           break;
       }
 
-      // Обновляем состояние ресайза
-      resizeStateRef.current = {
-        ...resizeStateRef.current,
-        minWidthReached: currentMinWidthReached,
-        minHeightReached: currentMinHeightReached,
-        isFlippedX: currentIsFlippedX,
-        isFlippedY: currentIsFlippedY
-      };
+      // Сохранение пропорций для изображений (при зажатом Shift)
+      if (element.type === 'image' && moveEvent.shiftKey) {
+        const targetAspectRatio = aspectRatio;
+
+        // Определяем, какая ось ведущая
+        const widthChange = Math.abs(newWidth - elementStartWidth);
+        const heightChange = Math.abs(newHeight - elementStartHeight);
+
+        if (widthChange > heightChange) {
+          // Ширина - ведущая ось
+          const calculatedHeight = newWidth / targetAspectRatio;
+
+          // Корректируем позицию для направлений, которые двигают элемент
+          if (direction.includes('top') || direction.includes('bottom')) {
+            newHeight = calculatedHeight;
+            if (direction.includes('top')) {
+              newY = elementStartY + (elementStartHeight - newHeight);
+            }
+          }
+        } else {
+          // Высота - ведущая ось
+          const calculatedWidth = newHeight * targetAspectRatio;
+
+          // Корректируем позицию для направлений, которые двигают элемент
+          if (direction.includes('left') || direction.includes('right')) {
+            newWidth = calculatedWidth;
+            if (direction.includes('left')) {
+              newX = elementStartX + (elementStartWidth - newWidth);
+            }
+          }
+        }
+      }
+
+      // Сохранение пропорций для текста (когда Shift НЕ зажат)
+      if (element.type === 'text' && !moveEvent.shiftKey) {
+        const textAspectRatio = elementStartWidth / elementStartHeight;
+        const widthChange = Math.abs(newWidth - elementStartWidth);
+        const heightChange = Math.abs(newHeight - elementStartHeight);
+
+        if (widthChange > heightChange) {
+          // Ширина - ведущая ось
+          const calculatedHeight = newWidth / textAspectRatio;
+
+          // Корректируем позицию для направлений, которые двигают элемент
+          if (direction.includes('top') || direction.includes('bottom')) {
+            newHeight = calculatedHeight;
+            if (direction.includes('top')) {
+              newY = elementStartY + (elementStartHeight - newHeight);
+            }
+          }
+        } else {
+          // Высота - ведущая ось
+          const calculatedWidth = newHeight * textAspectRatio;
+
+          // Корректируем позицию для направлений, которые двигают элемент
+          if (direction.includes('left') || direction.includes('right')) {
+            newWidth = calculatedWidth;
+            if (direction.includes('left')) {
+              newX = elementStartX + (elementStartWidth - newWidth);
+            }
+          }
+        }
+      }
 
       // Применяем проверку границ
       const bounded = checkBoundaries(newX, newY, newWidth, newHeight, minWidth, minHeight);
-      newX = bounded.x;
-      newY = bounded.y;
-      newWidth = bounded.width;
-      newHeight = bounded.height;
 
-      // Для текстовых элементов сохраняем пропорции (Shift для свободного изменения)
-      if (element.type === 'text' && !moveEvent.shiftKey) {
-        const textAspectRatio = elementStartWidth / elementStartHeight;
-        if (direction === 'top-left' || direction === 'bottom-right') {
-          newHeight = newWidth / textAspectRatio;
-          if (direction === 'top-left') {
-            if (!currentIsFlippedY) {
-              newY = elementStartY + (elementStartHeight - newHeight);
-            }
-          }
-        } else if (direction === 'top-right' || direction === 'bottom-left') {
-          newWidth = newHeight * textAspectRatio;
-          if (direction === 'top-right') {
-            if (!currentIsFlippedX) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
-          } else if (direction === 'bottom-left') {
-            if (!currentIsFlippedX) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
-          }
-        }
-
-        // Повторно проверяем границы после изменения пропорций
-        const rebounded = checkBoundaries(newX, newY, newWidth, newHeight, minWidth, minHeight);
-        newX = rebounded.x;
-        newY = rebounded.y;
-        newWidth = rebounded.width;
-        newHeight = rebounded.height;
-      }
-
-      // Для изображений сохраняем пропорции при зажатом Shift
-      if (element.type === 'image' && moveEvent.shiftKey) {
-        if (direction === 'top-left' || direction === 'bottom-right') {
-          newHeight = newWidth / aspectRatio;
-          if (direction === 'top-left') {
-            if (!currentIsFlippedY) {
-              newY = elementStartY + (elementStartHeight - newHeight);
-            }
-          }
-        } else if (direction === 'top-right' || direction === 'bottom-left') {
-          newWidth = newHeight * aspectRatio;
-          if (direction === 'top-right') {
-            if (!currentIsFlippedX) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
-          } else if (direction === 'bottom-left') {
-            if (!currentIsFlippedX) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
-          }
-        }
-
-        // Повторно проверяем границы после изменения пропорций
-        const rebounded = checkBoundaries(newX, newY, newWidth, newHeight, minWidth, minHeight);
-        newX = rebounded.x;
-        newY = rebounded.y;
-        newWidth = rebounded.width;
-        newHeight = rebounded.height;
-      }
-
-      onElementResize(elementId, newX, newY, newWidth, newHeight);
+      onElementResize(elementId, bounded.x, bounded.y, bounded.width, bounded.height);
     };
 
     const handleMouseUp = () => {

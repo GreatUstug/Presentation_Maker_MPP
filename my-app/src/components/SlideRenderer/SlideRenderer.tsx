@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import styles from "./SlideRenderer.module.css";
 import type { Slide } from "../../types/slides.ts";
 import type { SlideElement } from "../../types/slideContent.ts";
@@ -121,19 +121,25 @@ function SlideRenderer({
   };
 
   // Функция для расчета автоматического размера шрифта
+  // В SlideRenderer.tsx обновите функцию calculateFontSize:
   const calculateFontSize = (element: SlideElement, width: number, height: number) => {
     if (element.type !== 'text') return element.fontSize;
 
-    const contentLength = element.content.length;
+    const contentLength = element.content?.length || 1;
     const area = width * height;
 
-    let calculatedSize = Math.sqrt(area / Math.max(contentLength, 1)) * 0.8;
-    calculatedSize = Math.max(8, Math.min(calculatedSize, element.fontSize));
+    // Более консервативный расчет размера шрифта
+    let calculatedSize = Math.sqrt(area / contentLength) * 0.5;
+    calculatedSize = Math.max(12, Math.min(calculatedSize, element.fontSize || 24));
 
     return Math.floor(calculatedSize);
   };
 
-  // Функция для получения стилей элемента
+// И функцию getElementStyle:
+  // В SlideRenderer.tsx добавьте визуальную индикацию отзеркаливания:
+
+// Функция для получения стилей элемента
+  // В SlideRenderer.tsx - УБЕРИТЕ трансформации
   const getElementStyle = (el: SlideElement) => {
     const baseStyle = {
       left: el.x,
@@ -145,13 +151,16 @@ function SlideRenderer({
     };
 
     if (el.type === 'text') {
+      const fontSize = calculateFontSize(el, el.width, el.height);
+
       return {
         ...baseStyle,
         backgroundColor: el.backgroundColor || 'transparent',
         color: el.color || '#000000',
         fontFamily: el.fontFamily || 'Arial, sans-serif',
-        fontSize: `${calculateFontSize(el, el.width, el.height)}px`,
+        fontSize: `${fontSize}px`,
         fontWeight: el.fontWeight || 'normal',
+        // УБРАТЬ трансформацию
       };
     }
 
@@ -159,75 +168,70 @@ function SlideRenderer({
   };
 
   // Функция для получения курсора по направлению
-  const getCursorForDirection = (direction: ResizeDirection): string => {
+  const getCursorForDirection = (direction: string): string => {
     switch (direction) {
       case 'top-left': return 'nw-resize';
+      case 'top': return 'n-resize';
       case 'top-right': return 'ne-resize';
+      case 'left': return 'w-resize';
+      case 'right': return 'e-resize';
       case 'bottom-left': return 'sw-resize';
+      case 'bottom': return 's-resize';
       case 'bottom-right': return 'se-resize';
       default: return 'auto';
     }
   };
 
-  // Функция для рендеринга маркеров ресайза
+  // Функция для рендеринга маркеров ресайза (8 точек)
+  // В SlideRenderer.tsx обновите функцию renderResizeHandles для отображения активных осей:
+
+// Функция для рендеринга маркеров ресайза (8 точек)
   const renderResizeHandles = (element: SlideElement) => {
     if (!interactive || !onElementResize || selectedElementIds.length !== 1 || !selectedElementIds.includes(element.id)) {
       return null;
     }
 
     const handles = [
-      { position: 'top-left', cursor: 'nw-resize' },
-      { position: 'top-right', cursor: 'ne-resize' },
-      { position: 'bottom-left', cursor: 'sw-resize' },
-      { position: 'bottom-right', cursor: 'se-resize' }
+      // Угловые маркеры (обе оси активны)
+      { position: 'top-left', cursor: 'nw-resize', axes: ['x', 'y'] },
+      { position: 'top-right', cursor: 'ne-resize', axes: ['x', 'y'] },
+      { position: 'bottom-left', cursor: 'sw-resize', axes: ['x', 'y'] },
+      { position: 'bottom-right', cursor: 'se-resize', axes: ['x', 'y'] },
+      // Боковые маркеры (только одна ось активна)
+      { position: 'top', cursor: 'n-resize', axes: ['y'] },
+      { position: 'right', cursor: 'e-resize', axes: ['x'] },
+      { position: 'bottom', cursor: 's-resize', axes: ['y'] },
+      { position: 'left', cursor: 'w-resize', axes: ['x'] }
     ];
 
-    return handles.map(handle => (
-      <div
-        key={handle.position}
-        className={`${styles.resizeHandle} ${styles[handle.position]}`}
-        style={{
-          cursor: isResizing && currentResizeDirection === handle.position
-            ? getCursorForDirection(handle.position as ResizeDirection)
-            : handle.cursor
-        }}
-        onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as any)}
-      />
-    ));
-  };
-
-  // Функция для рендеринга содержимого элемента
-  // SlideRenderer.tsx (добавить в существующий код)
-// В функции renderElementContent обновить рендеринг текста для миниатюр:
-
-  const renderElementContent = (el: SlideElement) => {
-    if (el.type === "text") {
-      // Для миниатюр используем уменьшенный шрифт
-      const fontSize = scale < 0.3 ?
-        Math.max(8, calculateFontSize(el, el.width, el.height) * scale * 0.7) :
-        calculateFontSize(el, el.width, el.height);
+    return handles.map(handle => {
+      const isActive = isResizing && currentResizeDirection === handle.position;
 
       return (
         <div
+          key={handle.position}
+          className={`${styles.resizeHandle} ${styles[handle.position]} ${
+            isActive ? styles.active : ''
+          }`}
           style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            userSelect: "none",
-            overflow: "hidden",
-            wordWrap: "break-word",
-            padding: '2px',
-            boxSizing: 'border-box',
-            textAlign: 'center',
-            lineHeight: '1.1',
-            whiteSpace: 'pre-wrap',
-            backgroundColor: 'transparent',
-            fontSize: `${fontSize}px`,
-            fontFamily: el.fontFamily || 'Arial, sans-serif',
-            fontWeight: el.fontWeight || 'normal',
-            color: el.color || '#000000',
+            cursor: isActive ? getCursorForDirection(handle.position as ResizeDirection) : handle.cursor
+          }}
+          onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as any)}
+          title={`Изменение: ${handle.axes.join(' и ')}`}
+        />
+      );
+    });
+  };
+  // Функция для рендеринга содержимого элемента
+  // Функция для рендеринга содержимого элемента
+  const renderElementContent = (el: SlideElement) => {
+    if (el.type === "text") {
+      // ... существующий код ...
+      return (
+        <div
+          style={{
+            // ... другие стили ...
+            // УБРАТЬ трансформацию
           }}
         >
           {el.content}
@@ -242,7 +246,8 @@ function SlideRenderer({
           style={{
             width: "100%",
             height: "100%",
-            objectFit: el.objectFit || "cover"
+            objectFit: el.objectFit || "cover",
+            // УБРАТЬ трансформацию
           }}
         />
       );
@@ -282,7 +287,7 @@ function SlideRenderer({
         >
           {renderElementContent(el)}
 
-          {/* Маркеры ресайза */}
+          {/* Маркеры ресайза (8 точек) */}
           {renderResizeHandles(el)}
         </div>
       ))}

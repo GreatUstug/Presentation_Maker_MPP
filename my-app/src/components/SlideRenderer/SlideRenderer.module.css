@@ -9,6 +9,7 @@
     position: absolute;
     box-sizing: border-box;
     background-color: transparent;
+    transition: transform 0.1s ease; /* Плавная анимация для отзеркаливания */
 }
 
 .slideElement.interactive {
@@ -16,7 +17,7 @@
 }
 
 .slideElement.selectedElement {
-    border: 2px dashed #007bff;
+    border: 2px dashed #b22ecb;
     background-color: rgba(0, 123, 255, 0.05);
 }
 
@@ -26,17 +27,23 @@
 }
 
 .slideElement.resizing {
-    border: 2px solid #007bff;
+    border: 2px solid #b22ecb;
     z-index: 1001;
     background-color: rgba(0, 123, 255, 0.02);
 }
 
-/* Маркеры ресайза */
+@keyframes flipPulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 107, 107, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+}
+
+/* Маркеры ресайза - 8 точек */
 .resizeHandle {
     position: absolute;
     width: 12px;
     height: 12px;
-    background: #007bff;
+    background-color: #b22ecb;
     border: 2px solid white;
     border-radius: 50%;
     z-index: 1010;
@@ -44,6 +51,7 @@
     transition: all 0.1s ease;
 }
 
+/* Угловые маркеры */
 .resizeHandle.top-left {
     top: -6px;
     left: -6px;
@@ -64,14 +72,94 @@
     right: -6px;
 }
 
+/* Боковые маркеры */
+.resizeHandle.top {
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.resizeHandle.right {
+    top: 50%;
+    right: -6px;
+    transform: translateY(-50%);
+}
+
+.resizeHandle.bottom {
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.resizeHandle.left {
+    top: 50%;
+    left: -6px;
+    transform: translateY(-50%);
+}
+
 .resizeHandle:hover {
-    background: #0056b3;
-    transform: scale(1.2);
+    background: #b22ecb;
+    transform: scale(1.3);
 }
 
 .resizeHandle:active {
-    background: #004085;
-    transform: scale(1.3);
+    background: #b22ecb;
+    transform: scale(1.4);
+}
+
+/* Особые трансформации для боковых маркеров при hover */
+.resizeHandle.top:hover,
+.resizeHandle.bottom:hover {
+    transform: translateX(-50%) scale(1.3);
+}
+
+.resizeHandle.left:hover,
+.resizeHandle.right:hover {
+    transform: translateY(-50%) scale(1.3);
+}
+
+.resizeHandle.top:active,
+.resizeHandle.bottom:active {
+    transform: translateX(-50%) scale(1.4);
+}
+
+.resizeHandle.left:active,
+.resizeHandle.right:active {
+    transform: translateY(-50%) scale(1.4);
+}
+
+/* Стили для индикации активного направления ресайза */
+.resizeHandle.active {
+    background: #8a2be2;
+    animation: handlePulse 1s infinite;
+}
+
+@keyframes handlePulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.resizeHandle.top.active,
+.resizeHandle.bottom.active {
+    animation: handlePulseHorizontal 1s infinite;
+}
+
+@keyframes handlePulseHorizontal {
+    0% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.2); }
+    100% { transform: translateX(-50%) scale(1); }
+}
+
+.resizeHandle.left.active,
+.resizeHandle.right.active {
+    animation: handlePulseVertical 1s infinite;
+}
+
+@keyframes handlePulseVertical {
+    0% { transform: translateY(-50%) scale(1); }
+    50% { transform: translateY(-50%) scale(1.2); }
+    100% { transform: translateY(-50%) scale(1); }
 }
 
 .slideNumber {
@@ -86,9 +174,32 @@
     z-index: 1;
 }
 
-body.no-select {
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
+
+/* Анимации для разных состояний */
+@keyframes handlePulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+.resizeHandle.top.active,
+.resizeHandle.bottom.active {
+    animation: handlePulseHorizontal 1s infinite;
+}
+
+@keyframes handlePulseHorizontal {
+    0% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.2); }
+    100% { transform: translateX(-50%) scale(1); }
+}
+
+.resizeHandle.left.active,
+.resizeHandle.right.active {
+    animation: handlePulseVertical 1s infinite;
+}
+
+@keyframes handlePulseVertical {
+    0% { transform: translateY(-50%) scale(1); }
+    50% { transform: translateY(-50%) scale(1.2); }
+    100% { transform: translateY(-50%) scale(1); }
 }
