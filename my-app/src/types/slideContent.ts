@@ -45,6 +45,12 @@ type ImageElement = {
   date_updated: number;
 };
 
+export interface DragState {
+  startX: number;
+  startY: number;
+  elementPositions: Map<string, { startX: number; startY: number }>;
+}
+
 type SlideElement = { x: number } & (TextElement | ImageElement);
 
 export type {SlideElement, Background};

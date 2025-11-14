@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { Presentation } from "../types/presentation";
 import type {Slides} from "../types/slides.ts";
-import type { ToolAction } from '../components/ToolBar';
+import type { ToolAction } from '../components/ToolBar/ToolBar.tsx';
 import { updatePresentationTitle } from "../utils/presentationUtils";
 import { handlePresentationAction } from "../utils/presentationMakerUtils";
 

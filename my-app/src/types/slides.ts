@@ -1,4 +1,4 @@
-import type { SlideElement, Background} from "../types/slideContent.ts";
+import type { SlideElement, Background} from "./slideContent.ts";
 
 type Slides = Slide[];
 
@@ -9,6 +9,11 @@ type Slide = {
   date_created: number;
   date_updated: number;
 };
+
+export interface SlideSelection {
+  slideIds: string[];
+  startIndex: number;
+}
 
 export interface SlideSelection {
   slideIds: string[];

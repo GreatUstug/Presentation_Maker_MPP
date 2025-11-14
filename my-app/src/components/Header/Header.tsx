@@ -1,6 +1,6 @@
 import  { useState} from 'react';
 import type { ChangeEvent, KeyboardEvent} from 'react';
-import styles from './styles/Header.module.css'
+import styles from './Header.module.css'
 
 interface HeaderProps {
   title: string;

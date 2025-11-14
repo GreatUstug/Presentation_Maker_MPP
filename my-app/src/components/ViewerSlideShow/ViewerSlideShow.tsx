@@ -1,8 +1,8 @@
-// ViewerSlideShow.tsx
-import { React, useRef } from 'react';
-import styles from "./styles/ViewerSlideShow.module.css";
-import type { Slide } from "../types/slides.ts";
-import SlideRenderer from './SlideRenderer';
+// ViewerSlideShow.tsx (исправленный)
+import React, { useRef } from 'react';
+import styles from "./ViewerSlideShow.module.css";
+import type { Slide } from "../../types/slides.ts";
+import SlideRenderer from '../SlideRenderer/SlideRenderer';
 
 interface ViewerSlideShowProps {
   slide: Slide;
@@ -18,7 +18,7 @@ interface ViewerSlideShowProps {
   isDragOver: boolean;
   isDropAllowed: boolean;
   isSelected: boolean;
-  selectedSlideIds: string[]; // Добавляем этот пропс
+  selectedSlideIds: string[];
 }
 
 function ViewerSlideShow({
@@ -35,7 +35,7 @@ function ViewerSlideShow({
                            isDragOver,
                            isDropAllowed,
                            isSelected,
-                           selectedSlideIds // Получаем пропс
+                           selectedSlideIds,
                          }: ViewerSlideShowProps) {
   const dragRef = useRef<HTMLDivElement>(null);
 
@@ -45,15 +45,10 @@ function ViewerSlideShow({
     onSelectSlide(index, isMultiSelect);
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button === 0) {
-      onDragStart(index);
-    }
-  };
-
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('text/plain', index.toString());
     e.dataTransfer.effectAllowed = 'move';
+    onDragStart(index);
 
     if (dragRef.current) {
       dragRef.current.style.opacity = '0.5';
@@ -76,7 +71,6 @@ function ViewerSlideShow({
         ${isDragOver ? styles.dragOver : ''}
         ${isSelected ? styles.selected : ''}`}
       onClick={handleClick}
-      onMouseDown={handleMouseDown}
       draggable={true}
       onDragStart={handleDragStart}
       onDragOver={(e) => isDropAllowed && onDragOver(e, index)}
@@ -84,26 +78,30 @@ function ViewerSlideShow({
       onDrop={(e) => isDropAllowed && onDrop(e, index)}
       onDragEnd={handleDragEnd}
     >
-      <div className={styles.viewerSlideShowNum}>
-        {index + 1}
-        {isSelected && selectedSlideIds.length > 1 && (
-          <span className={styles.selectionBadge}>
-            {selectedSlideIds.indexOf(slide.id) + 1}
-          </span>
-        )}
+      <div className={styles.slideHeader}>
+        <div className={styles.viewerSlideShowNum}>
+          {index + 1}
+          {isSelected && selectedSlideIds.length > 1 && (
+            <span className={styles.selectionBadge}>
+              {selectedSlideIds.indexOf(slide.id) + 1}
+            </span>
+          )}
+        </div>
+
+        <div className={styles.dragHandle} title="Перетащите для изменения порядка">
+          ⋮⋮
+        </div>
       </div>
 
-      <div className={styles.dragHandle} title="Перетащите для изменения порядка">
-        ⋮⋮
+      <div className={styles.slidePreview}>
+        <SlideRenderer
+          slide={slide}
+          scale={0.40} // Уменьшенный масштаб для лучшего отображения
+          interactive={false}
+          showSlideNumber={false}
+          className={styles.slideRenderer}
+        />
       </div>
-
-      <SlideRenderer
-        slide={slide}
-        scale={0.2}
-        interactive={false}
-        showSlideNumber={false}
-        className={styles.slideRenderer}
-      />
     </div>
   );
 }

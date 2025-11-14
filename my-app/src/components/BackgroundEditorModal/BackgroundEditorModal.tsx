@@ -1,7 +1,7 @@
 // BackgroundEditorModal.tsx
 import { useState, useEffect } from 'react';
-import type { Slide } from '../types/slides';
-import styles from './styles/BackgroundEditorModal.module.css';
+import type { Slide } from '../../types/slides.ts';
+import styles from './BackgroundEditormodal.module.css';
 
 interface BackgroundData {
   type: 'color' | 'image' | 'gradient' | 'clear';

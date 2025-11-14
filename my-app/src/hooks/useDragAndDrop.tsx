@@ -1,4 +1,3 @@
-// hooks/useDragAndDrop.ts (исправленная версия)
 import { useState, useRef, useCallback } from 'react';
 
 interface UseDragAndDropProps {

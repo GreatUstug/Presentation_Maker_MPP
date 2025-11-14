@@ -1,8 +1,8 @@
 // SlidesViewer.tsx
 import { useState, useRef } from 'react';
-import ViewerSlideShow from './ViewerSlideShow.tsx';
-import styles from './styles/SlidesViewer.module.css';
-import type { Slide, Slides, SlideSelection } from "../types/slides.ts";
+import ViewerSlideShow from '../ViewerSlideShow/ViewerSlideShow.tsx';
+import styles from './SlidesViewer.module.css';
+import type { Slide, Slides, SlideSelection } from "../../types/slides.ts";
 
 interface SlidesViewerProps {
   slides: Slides;
@@ -17,7 +17,7 @@ function SlidesViewer({
                         currentIndex,
                         onSelectSlide,
                         onSlideOrderChange,
-                        slideSelection
+                        slideSelection,
                       }: SlidesViewerProps) {
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
@@ -62,12 +62,10 @@ function SlidesViewer({
     const newSlides = [...slides];
     const [movedSlide] = newSlides.splice(fromIndex, 1);
 
-    let adjustedToIndex = toIndex;
-    if (fromIndex < toIndex) {
-      adjustedToIndex = toIndex;
-    }
-
+    // Корректируем toIndex если удалили слайд перед целевой позицией
+    const adjustedToIndex = fromIndex < toIndex ? toIndex : toIndex;
     newSlides.splice(adjustedToIndex, 0, movedSlide);
+
     onSlideOrderChange(newSlides);
   };
 
@@ -79,22 +77,21 @@ function SlidesViewer({
     if (selectedIndexes.length === 0) return;
 
     const newSlides = [...slides];
-
     const movedSlides = [];
-    let offset = 0;
-    for (const index of selectedIndexes) {
-      const [slide] = newSlides.splice(index - offset, 1);
-      movedSlides.push(slide);
-      offset++;
+
+    // Удаляем выбранные слайды в обратном порядке (чтобы индексы не сбивались)
+    for (let i = selectedIndexes.length - 1; i >= 0; i--) {
+      const index = selectedIndexes[i];
+      const [slide] = newSlides.splice(index, 1);
+      movedSlides.unshift(slide); // Сохраняем в исходном порядке
     }
 
+    // Корректируем целевую позицию с учетом удаленных слайдов
     let adjustedToIndex = toIndex;
-    for (const index of selectedIndexes) {
-      if (index < toIndex) {
-        adjustedToIndex--;
-      }
-    }
+    const slidesBeforeTarget = selectedIndexes.filter(index => index < toIndex).length;
+    adjustedToIndex -= slidesBeforeTarget;
 
+    // Вставляем слайды в скорректированную позицию
     newSlides.splice(adjustedToIndex, 0, ...movedSlides);
     onSlideOrderChange(newSlides);
   };

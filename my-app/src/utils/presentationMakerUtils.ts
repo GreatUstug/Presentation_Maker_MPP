@@ -1,6 +1,6 @@
 import type { Presentation} from "../types/presentation.ts";
 // import type { Slide } from "../types/slides.ts";
-import type { ToolAction } from "../components/ToolBar.tsx";
+import type { ToolAction } from "../components/ToolBar/ToolBar.tsx";
 
 import { addSlide, deleteSlide } from "./slideUtils.ts";
 import {

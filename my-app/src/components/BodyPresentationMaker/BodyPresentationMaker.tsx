@@ -1,17 +1,19 @@
 // BodyPresentationMaker.tsx
-import SlidesViewer from './SlidesViewer.tsx'
-import CurrentSlide from './CurrentSlide.tsx'
-import styles from './styles/BodyPresentationMaker.module.css'
-import type {Slides, SlideSelection} from "../types/slides.ts";
+import SlidesViewer from '../SlidesViewer/SlidesViewer.tsx'
+import CurrentSlide from '../CurrentSlide/CurrentSlide.tsx'
+import styles from './BodyPresentationMaker.module.css'
+import type {Slides, SlideSelection} from "../../types/slides.ts";
 
 interface BodyProps{
   Slides: Slides;
   CurrentIndex: number;
   onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
-  onElementSelect: (elementId: string) => void;
-  onElementMove: (elementId: string, newX: number, newY: number) => void; // Добавьте этот пропс
+  onElementSelect: (elementId: string, isMultiSelect?: boolean) => void;
+  onElementMove: (elementId: string, newX: number, newY: number) => void;
   onSlideOrderChange: (newSlides: Slides) => void;
   slideSelection: SlideSelection;
+  selectedElementIds: string[];
+  onElementResize?: (elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => void;
 }
 
 function BodyPresentationMaker({
@@ -19,11 +21,14 @@ function BodyPresentationMaker({
                                  CurrentIndex,
                                  onSelectSlide,
                                  onElementSelect,
-                                 onElementMove, // Получаем пропс
+                                 onElementMove,
                                  onSlideOrderChange,
-                                 slideSelection
+                                 slideSelection,
+                                 selectedElementIds,
+                                 onElementResize,
                                }: BodyProps) {
   const currentSlide = Slides[CurrentIndex];
+
   return (
     <div className={styles.body}>
       <SlidesViewer
@@ -36,7 +41,9 @@ function BodyPresentationMaker({
       <CurrentSlide
         slide={currentSlide}
         onElementSelect={onElementSelect}
-        onElementMove={onElementMove} // Передаем обработчик
+        onElementMove={onElementMove}
+        selectedElementIds={selectedElementIds}
+        onElementResize={onElementResize}
       />
     </div>
   )

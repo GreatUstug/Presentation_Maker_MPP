@@ -1,8 +1,8 @@
 /* ViewerSlideShow.module.css */
 .viewerSlideShow {
     position: relative;
-    width: 160px;
-    height: 90px;
+    width: 320px;
+    height: 180px;
     margin: 8px 0;
     border: 2px solid transparent;
     border-radius: 4px;
@@ -97,4 +97,34 @@
 .slideRenderer {
     width: 100%;
     height: 100%;
+}
+
+.insertLineBefore {
+    height: 3px;
+    background: #007bff;
+    margin: 2px 0;
+    border-radius: 2px;
+}
+
+.insertLineAfter {
+    height: 3px;
+    background: #007bff;
+    margin: 2px 0;
+    border-radius: 2px;
+}
+
+.insertAfter {
+    border-bottom: 2px dashed #007bff;
+}
+
+.dragOver {
+    background-color: #f0f8ff;
+}
+
+.dragging {
+    opacity: 0.5;
+}
+
+.selected {
+    border: 2px solid #007bff;
 }

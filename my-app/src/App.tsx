@@ -1,9 +1,10 @@
 // App.tsx
 import { useCallback } from 'react';
-import Header from './components/Header.tsx';
-import ToolBar from './components/ToolBar.tsx';
-import BodyPresentationMaker from './components/BodyPresentationMaker.tsx';
-import BackgroundEditorModal from "./components/BackgroundEditorModal.tsx";
+import type {ToolAction} from './components/ToolBar/ToolBar.tsx';
+import Header from './components/Header/Header.tsx';
+import ToolBar from './components/ToolBar/ToolBar.tsx';
+import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker.tsx';
+import BackgroundEditorModal from "./components/BackgroundEditorModal/BackgroundEditorModal.tsx";
 import styles from './components/styles/App.module.css';
 import { usePresentation } from './hooks/usePresentation';
 import { useSelection } from './hooks/useSelection';
@@ -38,15 +39,15 @@ function App() {
     }
   }, [presentation.slides, baseHandleSelectSlide, setPresentation]);
 
+  // В функции App.tsx обновите handleElementMove:
+
   const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
     setPresentation(prev => {
       const currentSlide = prev.slides[prev.currentIndex];
       const draggedElement = currentSlide.elements.find(el => el.id === elementId);
       if (!draggedElement) return prev;
 
-      const deltaX = newX - draggedElement.x;
-      const deltaY = newY - draggedElement.y;
-
+      // Находим все элементы для перемещения
       const elementsToMove = selectedElementIds.includes(elementId)
         ? selectedElementIds
         : [elementId];
@@ -59,8 +60,8 @@ function App() {
             elements: slide.elements.map(element =>
               elementsToMove.includes(element.id) ? {
                 ...element,
-                x: element.x + deltaX,
-                y: element.y + deltaY
+                x: newX,
+                y: newY
               } : element
             )
           } : slide
@@ -108,6 +109,28 @@ function App() {
     }
   }, [handleAction, backgroundModal]);
 
+  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
+    setPresentation(prev => {
+      return {
+        ...prev,
+        slides: prev.slides.map((slide, index) =>
+          index === prev.currentIndex ? {
+            ...slide,
+            elements: slide.elements.map(element =>
+              element.id === elementId ? {
+                ...element,
+                x: newX,
+                y: newY,
+                width: newWidth,
+                height: newHeight
+              } : element
+            )
+          } : slide
+        )
+      };
+    });
+  }, [setPresentation]);
+
   return (
     <div className={styles.app} onClick={clearAllSelections}>
       <Header title={presentation.title} onTitleChange={handleTitleChange} />
@@ -119,8 +142,10 @@ function App() {
         onSelectSlide={handleSelectSlide}
         onElementSelect={handleElementSelect}
         onElementMove={handleElementMove}
+        onElementResize={handleElementResize}
         onSlideOrderChange={handleSlideOrderChange}
         slideSelection={slideSelection}
+        selectedElementIds={selectedElementIds} // Добавляем пропс
       />
 
       {backgroundModal.isOpen && (

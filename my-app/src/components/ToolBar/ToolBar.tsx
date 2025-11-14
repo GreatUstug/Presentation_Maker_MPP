@@ -1,14 +1,14 @@
-import styles from './styles/ToolBar.module.css'; // Убедитесь, что путь к CSS-модулю правильный
-import settingsIcon from '../assets/icons/settings.png';
-import safeIcon from '../assets/icons/safe.png';
-import addIcon from '../assets/icons/add.png';
-import deleteIcon from '../assets/icons/delete.png';
-import undoIcon from '../assets/icons/undo.png';
-import redoIcon from '../assets/icons/redo.png';
-import editBackgroundIcon from '../assets/icons/editBackground.png';
-import addTextIcon from '../assets/icons/addText.png';
-import addImageIcon from '../assets/icons/addImage.png';
-import deleteElementIcon from '../assets/icons/deleteElement.png';
+import styles from './ToolBar.module.css'; // Убедитесь, что путь к CSS-модулю правильный
+import settingsIcon from '../../assets/icons/settings.png';
+import safeIcon from '../../assets/icons/safe.png';
+import addIcon from '../../assets/icons/add.png';
+import deleteIcon from '../../assets/icons/delete.png';
+import undoIcon from '../../assets/icons/undo.png';
+import redoIcon from '../../assets/icons/redo.png';
+import editBackgroundIcon from '../../assets/icons/editBackground.png';
+import addTextIcon from '../../assets/icons/addText.png';
+import addImageIcon from '../../assets/icons/addImage.png';
+import deleteElementIcon from '../../assets/icons/deleteElement.png';
 
 type ToolAction =
   | 'settings'
