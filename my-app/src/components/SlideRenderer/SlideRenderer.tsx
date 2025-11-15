@@ -103,43 +103,63 @@ function SlideRenderer({
     onElementClick?.(element.id, isMultiSelect);
   };
 
+  // В SlideRenderer.tsx обновите handleElementMouseDownEvent:
+  // В SlideRenderer.tsx обновите handleElementMouseDownEvent:
+  // В SlideRenderer.tsx полностью перепишите handleElementMouseDownEvent:
   const handleElementMouseDownEvent = (e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
 
     if (!interactive || !onElementMove || isResizing) return;
 
-    if (!selectedElementIds.includes(element.id) && !(e.ctrlKey || e.metaKey)) {
+    const isMultiSelect = e.ctrlKey || e.metaKey;
+    const isCurrentlySelected = selectedElementIds.includes(element.id);
+
+    let newSelectedIds: string[] = [];
+
+    if (isMultiSelect) {
+      // Мультивыделение - добавляем или убираем элемент
+      if (isCurrentlySelected) {
+        newSelectedIds = selectedElementIds.filter(id => id !== element.id);
+      } else {
+        newSelectedIds = [...selectedElementIds, element.id];
+      }
+      // Сообщаем о изменении выделения
+      onElementClick?.(element.id, true);
+    } else {
+      // Одиночное выделение
+      if (!isCurrentlySelected) {
+        newSelectedIds = [element.id];
+        // Сообщаем о изменении выделения (сброс предыдущего)
+        onElementClick?.(element.id, false);
+      } else {
+        // Элемент уже выделен - оставляем текущее выделение
+        newSelectedIds = [...selectedElementIds];
+      }
+    }
+
+    // Если новое выделение пустое (последний элемент убран при мультивыделении)
+    if (newSelectedIds.length === 0) {
+      newSelectedIds = [element.id];
       onElementClick?.(element.id, false);
     }
 
-    handleElementMouseDown(e, element);
+    console.log('New selection:', newSelectedIds); // Для отладки
+
+    // Всегда передаем актуальные выделенные элементы в хук перетаскивания
+    handleElementMouseDown(e, element, newSelectedIds);
   };
+const calculateFontSize = (element: SlideElement, width: number, height: number) => {
+  if (element.type !== 'text') return element.fontSize;
 
-  const handleResizeHandleMouseDown = (e: React.MouseEvent, element: SlideElement, direction: any) => {
-    e.stopPropagation();
-    handleResizeStart(e, element, direction);
-  };
+  const contentLength = element.content?.length || 1;
+  const area = width * height;
 
-  // Функция для расчета автоматического размера шрифта
-  // В SlideRenderer.tsx обновите функцию calculateFontSize:
-  const calculateFontSize = (element: SlideElement, width: number, height: number) => {
-    if (element.type !== 'text') return element.fontSize;
+  let calculatedSize = Math.sqrt(area / contentLength) * 0.5;
+  calculatedSize = Math.max(12, Math.min(calculatedSize, element.fontSize || 24));
 
-    const contentLength = element.content?.length || 1;
-    const area = width * height;
+  return Math.floor(calculatedSize);
+};
 
-    // Более консервативный расчет размера шрифта
-    let calculatedSize = Math.sqrt(area / contentLength) * 0.5;
-    calculatedSize = Math.max(12, Math.min(calculatedSize, element.fontSize || 24));
-
-    return Math.floor(calculatedSize);
-  };
-
-// И функцию getElementStyle:
-  // В SlideRenderer.tsx добавьте визуальную индикацию отзеркаливания:
-
-// Функция для получения стилей элемента
-  // В SlideRenderer.tsx - УБЕРИТЕ трансформации
   const getElementStyle = (el: SlideElement) => {
     const baseStyle = {
       left: el.x,

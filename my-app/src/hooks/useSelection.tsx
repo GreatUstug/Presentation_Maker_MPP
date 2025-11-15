@@ -35,11 +35,19 @@ export function useSelection() {
 
   const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
     setSelectedElementIds(prev => {
+      console.log('handleElementSelect called:', { elementId, isMultiSelect, prev }); // Добавьте для отладки
+
       if (isMultiSelect) {
-        return prev.includes(elementId)
-          ? prev.filter(id => id !== elementId)
-          : [...prev, elementId];
+        // Мультивыделение - добавляем или убираем элемент
+        const newSelection = prev.includes(elementId)
+          ? prev.filter(id => id !== elementId) // Убираем если уже выделен
+          : [...prev, elementId]; // Добавляем если не выделен
+
+        console.log('Multi-select result:', newSelection); // Для отладки
+        return newSelection;
       } else {
+        // Одиночное выделение - выделяем только этот элемент
+        console.log('Single-select result:', [elementId]); // Для отладки
         return [elementId];
       }
     });

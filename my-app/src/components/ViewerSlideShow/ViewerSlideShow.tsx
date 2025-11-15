@@ -1,4 +1,3 @@
-// ViewerSlideShow.tsx (исправленный)
 import React, { useRef } from 'react';
 import styles from "./ViewerSlideShow.module.css";
 import type { Slide } from "../../types/slides.ts";

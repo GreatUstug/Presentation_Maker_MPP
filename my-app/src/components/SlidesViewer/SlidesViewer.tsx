@@ -1,4 +1,3 @@
-// SlidesViewer.tsx
 import { useState, useRef } from 'react';
 import ViewerSlideShow from '../ViewerSlideShow/ViewerSlideShow.tsx';
 import styles from './SlidesViewer.module.css';
@@ -79,14 +78,12 @@ function SlidesViewer({
     const newSlides = [...slides];
     const movedSlides = [];
 
-    // Удаляем выбранные слайды в обратном порядке (чтобы индексы не сбивались)
     for (let i = selectedIndexes.length - 1; i >= 0; i--) {
       const index = selectedIndexes[i];
       const [slide] = newSlides.splice(index, 1);
       movedSlides.unshift(slide); // Сохраняем в исходном порядке
     }
 
-    // Корректируем целевую позицию с учетом удаленных слайдов
     let adjustedToIndex = toIndex;
     const slidesBeforeTarget = selectedIndexes.filter(index => index < toIndex).length;
     adjustedToIndex -= slidesBeforeTarget;

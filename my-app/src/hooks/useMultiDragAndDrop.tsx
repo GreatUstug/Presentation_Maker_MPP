@@ -44,14 +44,17 @@ export function useMultiDragAndDrop({
 
   const handleElementMouseDown = useCallback((
     e: React.MouseEvent,
-    element: SlideElement
+    element: SlideElement,
+    currentSelectedIds: string[]
   ) => {
     e.stopPropagation();
 
-    // Определяем, какие элементы будут перемещаться
-    const elementsToDrag = selectedElementIds.includes(element.id)
-      ? selectedElementIds
+    // Всегда используем переданные текущие выделенные элементы
+    const elementsToDrag = currentSelectedIds && currentSelectedIds.length > 0
+      ? currentSelectedIds
       : [element.id];
+
+    console.log('Starting drag with elements:', elementsToDrag); // Для отладки
 
     if (elementsToDrag.length === 0) return;
 
@@ -84,7 +87,7 @@ export function useMultiDragAndDrop({
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
 
-      // Перемещаем все выбранные элементы
+      // Перемещаем все выбранные элементы с сохранением относительных позиций
       elementsToDrag.forEach(elementId => {
         const initialPos = elementPositions.get(elementId);
         if (initialPos) {
@@ -118,7 +121,7 @@ export function useMultiDragAndDrop({
     // Предотвращаем выделение текста при перетаскивании
     e.preventDefault();
 
-  }, [selectedElementIds, onElementMove, slideElements, checkBoundaries]);
+  }, [onElementMove, slideElements, checkBoundaries]);
 
   return {
     isDragging,

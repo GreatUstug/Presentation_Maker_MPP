@@ -41,29 +41,48 @@ function App() {
 
   // В функции App.tsx обновите handleElementMove:
 
+  // В App.tsx ЗАМЕНИТЕ функцию handleElementMove:
+
   const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
     setPresentation(prev => {
       const currentSlide = prev.slides[prev.currentIndex];
+
+      // Находим элемент, который инициировал перемещение
       const draggedElement = currentSlide.elements.find(el => el.id === elementId);
       if (!draggedElement) return prev;
 
-      // Находим все элементы для перемещения
+      // Вычисляем смещение для этого элемента
+      const deltaX = newX - draggedElement.x;
+      const deltaY = newY - draggedElement.y;
+
+      // Находим все элементы для перемещения (все выделенные элементы)
       const elementsToMove = selectedElementIds.includes(elementId)
         ? selectedElementIds
         : [elementId];
+
+      console.log('Moving elements:', elementsToMove, 'delta:', deltaX, deltaY); // Для отладки
 
       return {
         ...prev,
         slides: prev.slides.map((slide, index) =>
           index === prev.currentIndex ? {
             ...slide,
-            elements: slide.elements.map(element =>
-              elementsToMove.includes(element.id) ? {
+            elements: slide.elements.map(element => {
+              // Если элемент не входит в перемещаемые - оставляем как есть
+              if (!elementsToMove.includes(element.id)) {
+                return element;
+              }
+
+              // Вычисляем новую позицию для каждого элемента
+              const elementNewX = element.x + deltaX;
+              const elementNewY = element.y + deltaY;
+
+              return {
                 ...element,
-                x: newX,
-                y: newY
-              } : element
-            )
+                x: elementNewX,
+                y: elementNewY
+              };
+            })
           } : slide
         )
       };

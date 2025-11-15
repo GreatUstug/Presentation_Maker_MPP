@@ -1,8 +1,7 @@
-/* ViewerSlideShow.module.css */
 .viewerSlideShow {
     position: relative;
     width: 320px;
-    height: 180px;
+    height: 240px;
     margin: 8px 0;
     border: 2px solid transparent;
     border-radius: 4px;
