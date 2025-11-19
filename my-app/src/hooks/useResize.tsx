@@ -8,7 +8,7 @@ interface UseResizeProps {
   slideHeight: number;
 }
 
-type ResizeDirection =
+export type ResizeDirection =
   | 'top-left' | 'top' | 'top-right'
   | 'left' | 'right'
   | 'bottom-left' | 'bottom' | 'bottom-right';
@@ -32,7 +32,6 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
   const resizeStateRef = useRef<ResizeState | null>(null);
 
-  // Функция для получения курсора по направлению
   const getCursorForDirection = useCallback((direction: ResizeDirection): string => {
     switch (direction) {
       case 'top-left': return 'nw-resize';
@@ -47,7 +46,6 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
     }
   }, []);
 
-  // Исправленная функция проверки границ
   const checkBoundaries = useCallback((
     x: number,
     y: number,
@@ -65,29 +63,24 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
     newWidth = Math.max(minWidth, newWidth);
     newHeight = Math.max(minHeight, newHeight);
 
-    // Проверка левой границы
     if (newX < 0) {
       newWidth += newX; // Уменьшаем ширину на величину выхода за границу
       newX = 0;
     }
 
-    // Проверка верхней границы
     if (newY < 0) {
       newHeight += newY;
       newY = 0;
     }
 
-    // Проверка правой границы
     if (newX + newWidth > slideWidth) {
       newWidth = slideWidth - newX;
     }
 
-    // Проверка нижней границы
     if (newY + newHeight > slideHeight) {
       newHeight = slideHeight - newY;
     }
 
-    // Повторно проверяем минимальные размеры после коррекции границ
     newWidth = Math.max(minWidth, newWidth);
     newHeight = Math.max(minHeight, newHeight);
 
@@ -120,9 +113,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       aspectRatio,
     };
 
-    // Устанавливаем курсор для всего документа
     document.body.style.cursor = getCursorForDirection(direction);
-    // Предотвращаем выделение текста
     document.body.style.userSelect = 'none';
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
@@ -157,55 +148,45 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       let newWidth = elementStartWidth;
       let newHeight = elementStartHeight;
 
-      // УПРОЩЕННАЯ ЛОГИКА: Элемент НЕ двигается, меняется только размер
-      // Противоположная сторона остается на месте
       switch (direction) {
         case 'top-left':
-          // Правый нижний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newX = elementStartX + (elementStartWidth - newWidth);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
         case 'top':
-          // Нижняя грань фиксирована
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
         case 'top-right':
-          // Левый нижний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
         case 'left':
-          // Правая грань фиксирована
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newX = elementStartX + (elementStartWidth - newWidth);
           break;
         case 'right':
-          // Левая грань фиксирована
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           break;
         case 'bottom-left':
-          // Правый верхний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           newX = elementStartX + (elementStartWidth - newWidth);
           break;
         case 'bottom':
-          // Верхняя грань фиксирована
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           break;
         case 'bottom-right':
-          // Левый верхний угол фиксирован
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           break;
       }
 
-      // Сохранение пропорций для изображений (при зажатом Shift)
-      if (element.type === 'image' && moveEvent.shiftKey) {
+      // Унифицированное сохранение пропорций для всех элементов при зажатом Shift
+      if (moveEvent.shiftKey) {
         const targetAspectRatio = aspectRatio;
 
         // Определяем, какая ось ведущая
@@ -226,37 +207,6 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
         } else {
           // Высота - ведущая ось
           const calculatedWidth = newHeight * targetAspectRatio;
-
-          // Корректируем позицию для направлений, которые двигают элемент
-          if (direction.includes('left') || direction.includes('right')) {
-            newWidth = calculatedWidth;
-            if (direction.includes('left')) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
-          }
-        }
-      }
-
-      // Сохранение пропорций для текста (когда Shift НЕ зажат)
-      if (element.type === 'text' && !moveEvent.shiftKey) {
-        const textAspectRatio = elementStartWidth / elementStartHeight;
-        const widthChange = Math.abs(newWidth - elementStartWidth);
-        const heightChange = Math.abs(newHeight - elementStartHeight);
-
-        if (widthChange > heightChange) {
-          // Ширина - ведущая ось
-          const calculatedHeight = newWidth / textAspectRatio;
-
-          // Корректируем позицию для направлений, которые двигают элемент
-          if (direction.includes('top') || direction.includes('bottom')) {
-            newHeight = calculatedHeight;
-            if (direction.includes('top')) {
-              newY = elementStartY + (elementStartHeight - newHeight);
-            }
-          }
-        } else {
-          // Высота - ведущая ось
-          const calculatedWidth = newHeight * textAspectRatio;
 
           // Корректируем позицию для направлений, которые двигают элемент
           if (direction.includes('left') || direction.includes('right')) {

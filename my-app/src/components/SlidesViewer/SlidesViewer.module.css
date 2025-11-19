@@ -11,33 +11,27 @@
     padding: 8px 5px;
     box-sizing: border-box;
     overflow-y: auto;
-    gap: 5px; /* Равномерные отступы между слайдами */
+    gap: 5px;
 }
 
 .placeholder {
-    width: 90%; /* Ширина как у слайда */
-    height: 10px; /* Высота заполнителя */
-    background-color: #b22ecb; /* Цвет фона */
-    border: 1px dashed #8a2be2; /* Пунктирная граница */
-    margin: 1.5% 5%; /* Отступы как у слайда */
-    border-radius: 4px; /* Скругление */
+    width: 90%;
+    height: 10px;
+    background-color: #b22ecb;
+    border: 1px dashed #8a2be2;
+    margin: 1.5% 5%;
+    border-radius: 4px;
 }
 
 .viewerSlideShow.dragging {
-    opacity: 0.8; /* Слегка прозрачный */
-    z-index: 1000; /* Выше других элементов */
-    position: absolute; /* Позиционирование для "призрака" */
-    /* Убираем display: ghost, используем стиль */
-    /* display: block; */
-    /* transform: translateX(-50%); */ /* Центрируем при позиционировании */
-    /* top: ... ; */ /* Устанавливается через inline style */
-    /* left: 50%; */ /* Устанавливается через inline style */
-    /* pointer-events: none; */ /* Убираем, чтобы можно было определять элемент при drop */
+    opacity: 0.8;
+    z-index: 1000;
+    position: absolute;
 }
 
 .SlidesViewer::-webkit-scrollbar-track {
-    background: #f1e6f5; /* Цвет фона трека, например, светло-лиловый */
-    border-radius: 10px; /* Скругление углов трека */
+    background: #f1e6f5;
+    border-radius: 10px;
 }
 
 .SlidesViewer::-webkit-scrollbar-thumb {
@@ -45,12 +39,24 @@
     border-radius: 10px; /* Скругление углов бегунка */
 }
 
-/* Бегунок при наведении */
 .SlidesViewer::-webkit-scrollbar-thumb:hover {
     background: #8a2be2; /* Более темный фиолетовый при наведении */
 }
 
-/* Опционально: Ширина полосы прокрутки */
 .SlidesViewer::-webkit-scrollbar {
     width: 12px;
+}
+
+.placeholder {
+    width: 90%;
+    height: 60px;
+    background-color: rgba(178, 46, 203, 0.1);
+    border: 2px dashed #b22ecb;
+    margin: 8px 5%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b22ecb;
+    font-size: 14px;
 }

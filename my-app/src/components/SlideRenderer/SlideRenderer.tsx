@@ -4,6 +4,7 @@ import type { Slide } from "../../types/slides.ts";
 import type { SlideElement } from "../../types/slideContent.ts";
 import { useMultiDragAndDrop } from '../../hooks/useMultiDragAndDrop';
 import { useResize } from '../../hooks/useResize';
+import type { ResizeDirection } from '../../hooks/useResize';
 
 interface SlideRendererProps {
   slide: Slide;
@@ -103,9 +104,6 @@ function SlideRenderer({
     onElementClick?.(element.id, isMultiSelect);
   };
 
-  // В SlideRenderer.tsx обновите handleElementMouseDownEvent:
-  // В SlideRenderer.tsx обновите handleElementMouseDownEvent:
-  // В SlideRenderer.tsx полностью перепишите handleElementMouseDownEvent:
   const handleElementMouseDownEvent = (e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
 
@@ -117,27 +115,22 @@ function SlideRenderer({
     let newSelectedIds: string[] = [];
 
     if (isMultiSelect) {
-      // Мультивыделение - добавляем или убираем элемент
       if (isCurrentlySelected) {
         newSelectedIds = selectedElementIds.filter(id => id !== element.id);
       } else {
         newSelectedIds = [...selectedElementIds, element.id];
       }
-      // Сообщаем о изменении выделения
       onElementClick?.(element.id, true);
     } else {
       // Одиночное выделение
       if (!isCurrentlySelected) {
         newSelectedIds = [element.id];
-        // Сообщаем о изменении выделения (сброс предыдущего)
         onElementClick?.(element.id, false);
       } else {
-        // Элемент уже выделен - оставляем текущее выделение
         newSelectedIds = [...selectedElementIds];
       }
     }
 
-    // Если новое выделение пустое (последний элемент убран при мультивыделении)
     if (newSelectedIds.length === 0) {
       newSelectedIds = [element.id];
       onElementClick?.(element.id, false);
@@ -145,7 +138,6 @@ function SlideRenderer({
 
     console.log('New selection:', newSelectedIds); // Для отладки
 
-    // Всегда передаем актуальные выделенные элементы в хук перетаскивания
     handleElementMouseDown(e, element, newSelectedIds);
   };
 const calculateFontSize = (element: SlideElement, width: number, height: number) => {
@@ -180,7 +172,6 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
         fontFamily: el.fontFamily || 'Arial, sans-serif',
         fontSize: `${fontSize}px`,
         fontWeight: el.fontWeight || 'normal',
-        // УБРАТЬ трансформацию
       };
     }
 
@@ -202,22 +193,23 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
     }
   };
 
-  // Функция для рендеринга маркеров ресайза (8 точек)
-  // В SlideRenderer.tsx обновите функцию renderResizeHandles для отображения активных осей:
 
-// Функция для рендеринга маркеров ресайза (8 точек)
+  const handleResizeHandleMouseDown = (e: React.MouseEvent, element: SlideElement, direction: ResizeDirection) => {
+    e.stopPropagation();
+    e.preventDefault();
+    handleResizeStart(e, element, direction);
+  };
+
   const renderResizeHandles = (element: SlideElement) => {
     if (!interactive || !onElementResize || selectedElementIds.length !== 1 || !selectedElementIds.includes(element.id)) {
       return null;
     }
 
     const handles = [
-      // Угловые маркеры (обе оси активны)
       { position: 'top-left', cursor: 'nw-resize', axes: ['x', 'y'] },
       { position: 'top-right', cursor: 'ne-resize', axes: ['x', 'y'] },
       { position: 'bottom-left', cursor: 'sw-resize', axes: ['x', 'y'] },
       { position: 'bottom-right', cursor: 'se-resize', axes: ['x', 'y'] },
-      // Боковые маркеры (только одна ось активна)
       { position: 'top', cursor: 'n-resize', axes: ['y'] },
       { position: 'right', cursor: 'e-resize', axes: ['x'] },
       { position: 'bottom', cursor: 's-resize', axes: ['y'] },
@@ -236,22 +228,19 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
           style={{
             cursor: isActive ? getCursorForDirection(handle.position as ResizeDirection) : handle.cursor
           }}
-          onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as any)}
+          onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as ResizeDirection)}
           title={`Изменение: ${handle.axes.join(' и ')}`}
         />
       );
     });
   };
-  // Функция для рендеринга содержимого элемента
-  // Функция для рендеринга содержимого элемента
+
   const renderElementContent = (el: SlideElement) => {
     if (el.type === "text") {
       // ... существующий код ...
       return (
         <div
           style={{
-            // ... другие стили ...
-            // УБРАТЬ трансформацию
           }}
         >
           {el.content}
@@ -267,7 +256,6 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
             width: "100%",
             height: "100%",
             objectFit: el.objectFit || "cover",
-            // УБРАТЬ трансформацию
           }}
         />
       );
@@ -306,8 +294,6 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
           draggable={false}
         >
           {renderElementContent(el)}
-
-          {/* Маркеры ресайза (8 точек) */}
           {renderResizeHandles(el)}
         </div>
       ))}

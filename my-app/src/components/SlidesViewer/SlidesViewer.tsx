@@ -1,3 +1,4 @@
+
 import { useState, useRef } from 'react';
 import ViewerSlideShow from '../ViewerSlideShow/ViewerSlideShow.tsx';
 import styles from './SlidesViewer.module.css';
@@ -61,8 +62,7 @@ function SlidesViewer({
     const newSlides = [...slides];
     const [movedSlide] = newSlides.splice(fromIndex, 1);
 
-    // Корректируем toIndex если удалили слайд перед целевой позицией
-    const adjustedToIndex = fromIndex < toIndex ? toIndex : toIndex;
+    const adjustedToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
     newSlides.splice(adjustedToIndex, 0, movedSlide);
 
     onSlideOrderChange(newSlides);
@@ -78,6 +78,7 @@ function SlidesViewer({
     const newSlides = [...slides];
     const movedSlides = [];
 
+    // Удаляем выбранные слайды с конца, чтобы не сбивать индексы
     for (let i = selectedIndexes.length - 1; i >= 0; i--) {
       const index = selectedIndexes[i];
       const [slide] = newSlides.splice(index, 1);
@@ -85,10 +86,12 @@ function SlidesViewer({
     }
 
     let adjustedToIndex = toIndex;
+
     const slidesBeforeTarget = selectedIndexes.filter(index => index < toIndex).length;
     adjustedToIndex -= slidesBeforeTarget;
 
-    // Вставляем слайды в скорректированную позицию
+    adjustedToIndex = Math.min(adjustedToIndex, newSlides.length);
+
     newSlides.splice(adjustedToIndex, 0, ...movedSlides);
     onSlideOrderChange(newSlides);
   };
@@ -98,8 +101,35 @@ function SlidesViewer({
     setDragOverIndex(null);
   };
 
+
+  const handleContainerDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    if (draggingIndex === null) return;
+
+    const targetIndex = slides.length; // Индекс после последнего слайда
+
+    if (slideSelection.slideIds.length > 1) {
+      moveMultipleSlides(targetIndex);
+    } else {
+      moveSingleSlide(draggingIndex, targetIndex);
+    }
+
+    setDraggingIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleContainerDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOverIndex(slides.length); // Устанавливаем специальное значение для индикации drop в конец
+  };
+
   return (
-    <div className={styles.SlidesViewer} ref={containerRef}>
+    <div
+      className={styles.SlidesViewer}
+      ref={containerRef}
+      onDrop={handleContainerDrop}
+      onDragOver={handleContainerDragOver}
+    >
       <h3 className={styles.viewerTitle}>Слайды</h3>
       {slides.map((slide: Slide, index) => (
         <ViewerSlideShow
@@ -120,6 +150,9 @@ function SlidesViewer({
           selectedSlideIds={slideSelection.slideIds}
         />
       ))}
+      {dragOverIndex === slides.length && (
+        <div className={styles.placeholder}>Перетащите сюда для перемещения в конец</div>
+      )}
     </div>
   );
 }

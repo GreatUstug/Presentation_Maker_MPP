@@ -1,4 +1,3 @@
-// hooks/useSlideDragAndDrop.tsx
 import React, { useState, useCallback } from 'react';
 
 interface UseSlideDragAndDropResult {
