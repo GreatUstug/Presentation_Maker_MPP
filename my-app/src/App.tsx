@@ -1,124 +1,125 @@
 // App.tsx
 import { useCallback } from 'react';
-import type {ToolAction} from './components/ToolBar/ToolBar.tsx';
+import { Provider } from 'react-redux';
+import { store } from './store';
+import { useAppDispatch, useAppSelector } from './store/hooks';
+import type { ToolAction } from './components/ToolBar/ToolBar.tsx';
 import Header from './components/Header/Header.tsx';
 import ToolBar from './components/ToolBar/ToolBar.tsx';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker.tsx';
 import BackgroundEditorModal from "./components/BackgroundEditorModal/BackgroundEditorModal.tsx";
 import styles from './components/styles/App.module.css';
-import { usePresentation } from './hooks/usePresentation';
-import { useSelection } from './hooks/useSelection';
 import { useModal } from './hooks/useModal';
-import {initPresentation} from "./tests/presentationTest.ts";
 
-function App() {
-  const {
-    presentation,
-    handleTitleChange,
-    handleAction,
-    handleSlideOrderChange,
-    setPresentation
-  } = usePresentation(initPresentation);
+// Импортируем все actions из вашего слайса
+import {
+  updateTitle,
+  setCurrentSlide,
+  addSlide,
+  deleteSlide,
+  addTextElement,
+  addImageElement,
+  updateElementPosition,
+  updateElementSize,
+  updateSlideBackground,
+  updateSlidesOrder,
+} from './store/slices/presentationSlice';
 
-  const {
-    slideSelection,
-    selectedElementIds,
-    handleSelectSlide: baseHandleSelectSlide,
-    handleElementSelect,
-    clearAllSelections
-  } = useSelection();
+function PresentationEditor() {
+  const dispatch = useAppDispatch();
+  const presentation = useAppSelector((state) => state.presentation);
+
+  // Получаем selection из store если он есть, иначе используем пустой массив
+  const selectedElementIds = useAppSelector((state) =>
+    state.presentation.selectedContent?.elementIds || []
+  );
 
   const backgroundModal = useModal();
 
-  const handleSelectSlide = useCallback((index: number, isMultiSelect: boolean = false) => {
-    const slideId = presentation.slides[index].id;
-    baseHandleSelectSlide(index, isMultiSelect, slideId);
+  const handleTitleChange = useCallback((newTitle: string) => {
+    dispatch(updateTitle(newTitle));
+  }, [dispatch]);
 
-    if (!isMultiSelect) {
-      setPresentation(prev => ({ ...prev, currentIndex: index }));
+  const handleAction = useCallback((action: ToolAction) => {
+    switch (action) {
+      case 'add':
+        dispatch(addSlide());
+        break;
+      case 'delete':
+        if (presentation.slides[presentation.currentIndex]) {
+          dispatch(deleteSlide(presentation.slides[presentation.currentIndex].id));
+        }
+        break;
+      case 'addText':
+        dispatch(addTextElement({ x: 100, y: 100 }));
+        break;
+      case 'addImage':
+        const url = prompt('Введите URL изображения:');
+        if (url) {
+          dispatch(addImageElement({ url, x: 200, y: 200 }));
+        }
+        break;
+      // Добавьте другие действия по необходимости
+      default:
+        console.warn('Неизвестное действие:', action);
     }
-  }, [presentation.slides, baseHandleSelectSlide, setPresentation]);
+  }, [dispatch, presentation]);
 
-  // В функции App.tsx обновите handleElementMove:
+  const handleSelectSlide = useCallback((index: number, isMultiSelect: boolean = false) => {
+    if (!isMultiSelect) {
+      dispatch(setCurrentSlide(index));
+    }
+    // Здесь можно добавить логику для multi-select если нужно
+  }, [dispatch]);
 
-  // В App.tsx ЗАМЕНИТЕ функцию handleElementMove:
+  const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
+    // Временная реализация - можно добавить в слайс при необходимости
+    console.log('Element selected:', elementId, isMultiSelect);
+  }, []);
 
   const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
-    setPresentation(prev => {
-      const currentSlide = prev.slides[prev.currentIndex];
+    dispatch(updateElementPosition({ elementId, x: newX, y: newY }));
+  }, [dispatch]);
 
-      // Находим элемент, который инициировал перемещение
-      const draggedElement = currentSlide.elements.find(el => el.id === elementId);
-      if (!draggedElement) return prev;
+  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
+    dispatch(updateElementSize({
+      elementId,
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight
+    }));
+  }, [dispatch]);
 
-      // Вычисляем смещение для этого элемента
-      const deltaX = newX - draggedElement.x;
-      const deltaY = newY - draggedElement.y;
+  const handleSlideOrderChange = useCallback((newSlides: any[]) => {
+    dispatch(updateSlidesOrder(newSlides));
+  }, [dispatch]);
 
-      // Находим все элементы для перемещения (все выделенные элементы)
-      const elementsToMove = selectedElementIds.includes(elementId)
-        ? selectedElementIds
-        : [elementId];
+  const handleApplyBackground = useCallback((newBackgroundData: any) => {
+    let background: any = null;
 
-      console.log('Moving elements:', elementsToMove, 'delta:', deltaX, deltaY); // Для отладки
+    switch (newBackgroundData.type) {
+      case 'color':
+        background = { type: 'color', value: newBackgroundData.value };
+        break;
+      case 'image':
+        background = { type: 'image', url: newBackgroundData.url };
+        break;
+      case 'gradient':
+        background = {
+          type: 'gradient',
+          colors: newBackgroundData.colors,
+          direction: newBackgroundData.direction
+        };
+        break;
+      case 'clear':
+        background = null;
+        break;
+    }
 
-      return {
-        ...prev,
-        slides: prev.slides.map((slide, index) =>
-          index === prev.currentIndex ? {
-            ...slide,
-            elements: slide.elements.map(element => {
-              // Если элемент не входит в перемещаемые - оставляем как есть
-              if (!elementsToMove.includes(element.id)) {
-                return element;
-              }
-
-              // Вычисляем новую позицию для каждого элемента
-              const elementNewX = element.x + deltaX;
-              const elementNewY = element.y + deltaY;
-
-              return {
-                ...element,
-                x: elementNewX,
-                y: elementNewY
-              };
-            })
-          } : slide
-        )
-      };
-    });
-  }, [selectedElementIds, setPresentation]);
-
-  const handleApplyBackground = useCallback((newBackgroundData: BackgroundData) => {
-    setPresentation(prev => {
-      const updatedSlides = [...prev.slides];
-      const updatedSlide = { ...updatedSlides[prev.currentIndex] };
-
-      switch (newBackgroundData.type) {
-        case 'color':
-          updatedSlide.background = { type: 'color', value: newBackgroundData.value! };
-          break;
-        case 'image':
-          updatedSlide.background = { type: 'image', url: newBackgroundData.url! };
-          break;
-        case 'gradient':
-          updatedSlide.background = {
-            type: 'gradient',
-            colors: newBackgroundData.colors!,
-            direction: newBackgroundData.direction!
-          };
-          break;
-        case 'clear':
-          updatedSlide.background = undefined;
-          break;
-      }
-
-      updatedSlides[prev.currentIndex] = updatedSlide;
-      return { ...prev, slides: updatedSlides };
-    });
-
+    dispatch(updateSlideBackground(background));
     backgroundModal.close();
-  }, [setPresentation, backgroundModal]);
+  }, [dispatch, backgroundModal]);
 
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (action === "editBackground") {
@@ -128,27 +129,10 @@ function App() {
     }
   }, [handleAction, backgroundModal]);
 
-  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
-    setPresentation(prev => {
-      return {
-        ...prev,
-        slides: prev.slides.map((slide, index) =>
-          index === prev.currentIndex ? {
-            ...slide,
-            elements: slide.elements.map(element =>
-              element.id === elementId ? {
-                ...element,
-                x: newX,
-                y: newY,
-                width: newWidth,
-                height: newHeight
-              } : element
-            )
-          } : slide
-        )
-      };
-    });
-  }, [setPresentation]);
+  const clearAllSelections = useCallback(() => {
+    // Временная реализация
+    console.log('Clear selections');
+  }, []);
 
   return (
     <div className={styles.app} onClick={clearAllSelections}>
@@ -163,8 +147,8 @@ function App() {
         onElementMove={handleElementMove}
         onElementResize={handleElementResize}
         onSlideOrderChange={handleSlideOrderChange}
-        slideSelection={slideSelection}
-        selectedElementIds={selectedElementIds} // Добавляем пропс
+        slideSelection={{ slideIds: [], startIndex: -1 }} // Временное значение
+        selectedElementIds={selectedElementIds}
       />
 
       {backgroundModal.isOpen && (
@@ -175,6 +159,14 @@ function App() {
         />
       )}
     </div>
+  );
+}
+
+function App() {
+  return (
+    <Provider store={store}>
+      <PresentationEditor />
+    </Provider>
   );
 }
 
