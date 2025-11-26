@@ -17,7 +17,7 @@ type BackgroundGradient = {
 
 type Background = BackgroundColor | BackgroundImage | BackgroundGradient | null;
 
-type TextElement = {
+export type TextElement = {
   id: string;
   type: "text";
   content: string;
@@ -32,7 +32,7 @@ type TextElement = {
   date_updated: number;
 };
 
-type ImageElement = {
+export type ImageElement = {
   id: string;
   type: "image";
   url: string;
