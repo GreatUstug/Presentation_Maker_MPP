@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Provider } from 'react-redux'
+import { Provider, useDispatch, useSelector } from 'react-redux'
 import { store } from './store'
 import Header from './components/Header/Header'
 import ToolBar from './components/ToolBar/ToolBar'
@@ -9,8 +9,14 @@ import { usePresentation } from './hooks/usePresentation'
 import { useModal } from './hooks/useModal'
 import type { ToolAction } from './components/ToolBar/ToolBar'
 import type { BackgroundData } from './hooks/useBackgroundEditor'
+import AuthGuard from "./components/Auth/AuthGuard.tsx"
+import { logoutUser } from './store/slices/authSlice'
 
 function PresentationEditor() {
+  const dispatch = useDispatch()
+  const user = useSelector((state: any) => state.auth.user)
+  const authLoading = useSelector((state: any) => state.auth.loading) // Добавляем отслеживание загрузки
+
   const {
     presentation,
     handleTitleChange,
@@ -60,9 +66,19 @@ function PresentationEditor() {
     backgroundModal.close()
   }, [handleApplyBackground, backgroundModal])
 
+  const handleLogout = useCallback(() => {
+    dispatch(logoutUser())
+  }, [dispatch])
+
   return (
     <div onClick={clearAllSelections}>
-      <Header title={presentation.title} onTitleChange={handleTitleChange} />
+      <Header
+        title={presentation.title}
+        onTitleChange={handleTitleChange}
+        user={user}
+        onLogout={handleLogout}
+        loading={authLoading} // Передаем состояние загрузки
+      />
       <ToolBar onAction={handleToolbarAction} />
 
       <BodyPresentationMaker
@@ -91,7 +107,9 @@ function PresentationEditor() {
 function App() {
   return (
     <Provider store={store}>
-      <PresentationEditor />
+      <AuthGuard>
+        <PresentationEditor />
+      </AuthGuard>
     </Provider>
   )
 }
