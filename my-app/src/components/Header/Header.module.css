@@ -101,6 +101,13 @@
     flex-shrink: 0;
 }
 
+/* ИСПРАВЛЕНО: userInfo теперь отображается */
+.userInfo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 .userName {
     font-size: 0.95em;
     color: #666666;
@@ -228,9 +235,6 @@
     display: none;
 }
 
-.userInfo {
-    display: none;
-}
 
 .loading {
     display: none;

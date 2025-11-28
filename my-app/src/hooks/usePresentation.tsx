@@ -16,6 +16,7 @@ import {
   setSelectedElements,
   clearSelection,
   setPresentationId,
+  resetPresentation, // ДОБАВЛЕНО
 } from '../store/slices/presentationSlice'
 import type { ToolAction } from '../components/ToolBar/ToolBar'
 import { appwriteService } from '../services/appwriteService'
@@ -25,6 +26,11 @@ export function usePresentation() {
   const presentation = useAppSelector((state) => state.presentation)
   const saveTimeoutRef = useRef<NodeJS.Timeout>()
   const lastSavedRef = useRef<string>('')
+
+  // ДОБАВЛЕНО: Функция сброса презентации
+  const resetPresentationState = useCallback(() => {
+    dispatch(resetPresentation())
+  }, [dispatch])
 
   const handleTitleChange = useCallback((newTitle: string) => {
     dispatch(updateTitle(newTitle))
@@ -93,6 +99,7 @@ export function usePresentation() {
     document.body.removeChild(input)
   }, [dispatch])
 
+  // В hooks/usePresentation.tsx - обновляем savePresentation
   const savePresentation = useCallback(async () => {
     // Проверяем, изменилась ли презентация с последнего сохранения
     const currentState = JSON.stringify(presentation);
@@ -107,6 +114,13 @@ export function usePresentation() {
 
     try {
       console.log('Сохранение презентации...');
+
+      // Проверяем аутентификацию перед сохранением
+      const authCheck = await appwriteService.checkAuthentication();
+      if (!authCheck.isAuthenticated) {
+        console.log('Пользователь не аутентифицирован, пропускаем сохранение');
+        return;
+      }
 
       // Всегда создаем новый документ вместо обновления
       const { documentId } = await appwriteService.savePresentation(presentation);
@@ -129,8 +143,7 @@ export function usePresentation() {
         alert('Ошибка сохранения: ' + (error as Error).message);
       }
     }
-  }, [presentation, dispatch])
-
+  }, [presentation, dispatch]);
   const handleSlideOrderChange = useCallback((newSlides: any[]) => {
     dispatch(updateSlidesOrder(newSlides))
   }, [dispatch])
@@ -208,5 +221,6 @@ export function usePresentation() {
     clearAllSelections,
     scheduleSave,
     savePresentation,
+    resetPresentationState, // ДОБАВЛЕНО
   }
 }

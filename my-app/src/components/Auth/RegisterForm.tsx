@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { registerUser, clearError } from '../../store/slices/authSlice';
-import styles from './Auth.module.css';
+import styles from './AuthScreen.module.css';
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;

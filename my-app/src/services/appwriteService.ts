@@ -6,21 +6,134 @@ const DATABASE_ID = '692817b60037d4f46133';
 const COLLECTION_ID = 'presentations';
 const BUCKET_ID = 'images';
 
+// Флаги для отслеживания состояния сессии
+let isSessionInitialized = false;
+let isLoggingOut = false;
+
+// Функция валидации презентации
+function validatePresentation(presentation: Presentation): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (!presentation.id || typeof presentation.id !== 'string') {
+    errors.push('Invalid presentation ID');
+  }
+
+  if (!presentation.title || typeof presentation.title !== 'string') {
+    errors.push('Invalid presentation title');
+  }
+
+  if (!Array.isArray(presentation.slides)) {
+    errors.push('Slides must be an array');
+  } else {
+    presentation.slides.forEach((slide, index) => {
+      if (!slide.id) {
+        errors.push(`Slide ${index + 1} has no ID`);
+      }
+      if (!Array.isArray(slide.elements)) {
+        errors.push(`Slide ${index + 1} has invalid elements`);
+      }
+
+      // Валидация элементов слайда
+      slide.elements.forEach((element, elementIndex) => {
+        if (!element.id) {
+          errors.push(`Element ${elementIndex + 1} in slide ${index + 1} has no ID`);
+        }
+        if (typeof element.x !== 'number' || typeof element.y !== 'number') {
+          errors.push(`Element ${elementIndex + 1} in slide ${index + 1} has invalid coordinates`);
+        }
+      });
+    });
+  }
+
+  if (typeof presentation.currentIndex !== 'number' || presentation.currentIndex < 0) {
+    errors.push('Invalid current index');
+  }
+
+  if (presentation.currentIndex >= presentation.slides.length) {
+    errors.push('Current index out of bounds');
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+}
+
+// Функция санитаризации данных
+function sanitizePresentation(presentation: Presentation): Presentation {
+  return {
+    ...presentation,
+    slides: presentation.slides.map(slide => ({
+      ...slide,
+      elements: slide.elements.map(element => ({
+        ...element,
+        // Очистка потенциально опасных данных
+        id: element.id?.toString().replace(/[^a-zA-Z0-9_-]/g, '') || generateId(),
+        // Для текстовых элементов - базовый XSS protection
+        ...(element.type === 'text' && {
+          content: element.content?.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') || ''
+        }),
+        // Гарантируем числовые значения
+        x: Number(element.x) || 0,
+        y: Number(element.y) || 0,
+        width: Number(element.width) || 100,
+        height: Number(element.height) || 100,
+        date_created: typeof element.date_created === 'number' ? element.date_created : Date.now(),
+        date_updated: typeof element.date_updated === 'number' ? element.date_updated : Date.now()
+      }))
+    }))
+  };
+}
+
+// Вспомогательная функция для генерации ID
+function generateId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
+
 export const appwriteService = {
-  async ensureAnonymousSession(): Promise<void> {
+  // Метод для установки флага логаута
+  setLoggingOut: (loggingOut: boolean) => {
+    isLoggingOut = loggingOut;
+    if (loggingOut) {
+      isSessionInitialized = false;
+    }
+  },
+
+  // ОБНОВЛЕНО: Упрощенная проверка сессии - только для аутентифицированных пользователей
+  async ensureAuthenticatedSession(): Promise<void> {
+    // Проверка на процесс логаута
+    if (isLoggingOut) {
+      console.log('Логаут в процессе, пропускаем создание сессии');
+      return;
+    }
+
+    // Проверка на уже инициализированную сессию
+    if (isSessionInitialized) {
+      console.log('✓ Сессия уже инициализирована');
+      return;
+    }
+
     try {
-      await account.get();
-      console.log('✓ Сессия активна');
+      // Пробуем получить текущую сессию
+      const user = await account.get();
+
+      // Проверяем, что это реальный пользователь, а не анонимная сессия
+      if (user.email && user.name) {
+        console.log('✓ Аутентифицированная сессия активна');
+        isSessionInitialized = true;
+      } else {
+        console.log('Обнаружена анонимная сессия, требуется аутентификация');
+        throw new Error('Требуется аутентификация');
+      }
     } catch (error) {
-      console.log('Создание анонимной сессии...');
-      await account.createAnonymousSession();
-      console.log('✓ Анонимная сессия создана');
+      console.log('Нет активной аутентифицированной сессии');
+      throw new Error('Требуется аутентификация для выполнения операции');
     }
   },
 
   async uploadImage(file: File): Promise<string> {
     try {
-      await this.ensureAnonymousSession();
+      await this.ensureAuthenticatedSession();
 
       console.log('Начало загрузки изображения...');
       const fileId = ID.unique();
@@ -36,25 +149,42 @@ export const appwriteService = {
 
   async savePresentation(presentation: Presentation): Promise<{ documentId: string }> {
     try {
-      await this.ensureAnonymousSession();
+      // Валидация данных
+      const validation = validatePresentation(presentation);
+      if (!validation.isValid) {
+        console.error('Validation errors:', validation.errors);
+        throw new Error(`Invalid presentation data: ${validation.errors.join(', ')}`);
+      }
+
+      await this.ensureAuthenticatedSession();
 
       console.log('Подготовка данных для сохранения...');
 
-      // Используем только необходимые поля
+      // Санитаризация данных
+      const safePresentation = sanitizePresentation(presentation);
+
       const presentationData = {
-        title: presentation.title || 'Новая презентация',
-        slides: JSON.stringify(presentation.slides || []),
-        history: JSON.stringify(presentation.history || { past: [], future: [] }),
-        currentIndex: presentation.currentIndex || 0,
-        selectedContent: JSON.stringify(presentation.selectedContent || { slideIds: [], elementIds: [] }),
+        title: safePresentation.title || 'Новая презентация',
+        slides: JSON.stringify(safePresentation.slides || []),
+        history: JSON.stringify(safePresentation.history || { past: [], future: [] }),
+        currentIndex: safePresentation.currentIndex || 0,
+        selectedContent: JSON.stringify(safePresentation.selectedContent || { slideIds: [], elementIds: [] }),
       };
 
-      console.log('Данные подготовлены, сохранение в базу...');
+      // Валидация JSON данных
+      try {
+        JSON.parse(presentationData.slides);
+        JSON.parse(presentationData.history);
+        JSON.parse(presentationData.selectedContent);
+      } catch (jsonError) {
+        throw new Error('Invalid JSON data in presentation');
+      }
+
+      console.log('Данные прошли валидацию, сохранение в базу...');
 
       let documentId: string;
 
       // ВСЕГДА создаем новый документ вместо обновления
-      // Это убирает ошибку 404 и упрощает логику
       const response = await databases.createDocument(
         DATABASE_ID,
         COLLECTION_ID,
@@ -89,7 +219,7 @@ export const appwriteService = {
 
   async getPresentation(presentationId: string): Promise<Presentation> {
     try {
-      await this.ensureAnonymousSession();
+      await this.ensureAuthenticatedSession();
 
       const document = await databases.getDocument(DATABASE_ID, COLLECTION_ID, presentationId);
 
@@ -111,7 +241,7 @@ export const appwriteService = {
 
   async listPresentations(): Promise<Presentation[]> {
     try {
-      await this.ensureAnonymousSession();
+      await this.ensureAuthenticatedSession();
 
       const response = await databases.listDocuments(DATABASE_ID, COLLECTION_ID);
       return response.documents.map(doc => ({
@@ -132,26 +262,9 @@ export const appwriteService = {
 
   async checkConnection(): Promise<{ success: boolean; error?: string; missingAttributes?: string[] }> {
     try {
-      await this.ensureAnonymousSession();
-
-      // Пробуем создать тестовый документ только с необходимыми полями
-      const testData = {
-        title: "Test Presentation",
-        slides: "[]",
-        history: "{}",
-        currentIndex: 0,
-        selectedContent: "{}",
-      };
-
-      const response = await databases.createDocument(
-        DATABASE_ID,
-        COLLECTION_ID,
-        ID.unique(),
-        testData
-      );
-
-      // Удаляем тестовый документ
-      await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, response.$id);
+      // Для проверки подключения не требуем аутентификации
+      // Просто проверяем, можем ли мы получить доступ к базе данных
+      const response = await databases.listDocuments(DATABASE_ID, COLLECTION_ID, [], 1);
 
       console.log('✓ Подключение к Appwrite успешно');
       return { success: true };
@@ -170,6 +283,35 @@ export const appwriteService = {
       return {
         success: false,
         error: error.message || 'Неизвестная ошибка подключения'
+      };
+    }
+  },
+
+  // ДОБАВЛЕНО: Проверка аутентификации
+  async checkAuthentication(): Promise<{ isAuthenticated: boolean; user?: any }> {
+    try {
+      const user = await account.get();
+
+      // Проверяем, что это реальный пользователь с email, а не анонимная сессия
+      if (user.email && user.name) {
+        return {
+          isAuthenticated: true,
+          user: {
+            id: user.$id,
+            email: user.email,
+            name: user.name,
+          }
+        };
+      } else {
+        // Анонимная сессия - считаем неаутентифицированным
+        return {
+          isAuthenticated: false
+        };
+      }
+    } catch (error) {
+      // Нет активной сессии
+      return {
+        isAuthenticated: false
       };
     }
   }

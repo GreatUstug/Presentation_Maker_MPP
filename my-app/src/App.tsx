@@ -6,20 +6,21 @@ import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
+import AuthScreen from './components/Auth/AuthScreen';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './hooks/useBackgroundEditor';
-import { logoutUser } from './store/slices/authSlice';
+import { getCurrentUser, logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
 
 function PresentationEditor() {
   const dispatch = useDispatch();
-  const user = useSelector((state: any) => state.auth.user);
-  const authLoading = useSelector((state: any) => state.auth.loading);
+  const { user, isAuthenticated, loading: authLoading, isInitialized } = useSelector((state: any) => state.auth);
   const [isSaving, setIsSaving] = useState(false);
   const [appwriteReady, setAppwriteReady] = useState(false);
   const [connectionCheck, setConnectionCheck] = useState<{ success: boolean; error?: string; missingAttributes?: string[] } | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const {
     presentation,
@@ -34,36 +35,54 @@ function PresentationEditor() {
     clearAllSelections,
     scheduleSave,
     savePresentation,
+    resetPresentationState,
   } = usePresentation();
 
   const backgroundModal = useModal();
 
-  // Проверка подключения к Appwrite
+  // Проверка аутентификации и подключения к Appwrite
   useEffect(() => {
-    const initializeAppwrite = async () => {
-      console.log('Инициализация Appwrite...');
-      const result = await appwriteService.checkConnection(); // Исправлено: checkConnection вместо checkAPIKey
-      setConnectionCheck(result);
+    const initializeApp = async () => {
+      console.log('Инициализация приложения...');
 
-      if (result.success) {
-        setAppwriteReady(true);
-        console.log('✓ Appwrite готов к работе');
-      } else {
-        console.error('❌ Ошибка инициализации Appwrite:', result.error);
+      try {
+        // Сначала проверяем аутентификацию
+        await dispatch(getCurrentUser() as any);
+
+        // Затем проверяем подключение к Appwrite
+        console.log('Проверка подключения к Appwrite...');
+        const result = await appwriteService.checkConnection();
+        setConnectionCheck(result);
+
+        if (result.success) {
+          setAppwriteReady(true);
+          console.log('✓ Appwrite готов к работе');
+        } else {
+          console.error('❌ Ошибка инициализации Appwrite:', result.error);
+        }
+      } catch (error) {
+        console.error('Ошибка инициализации:', error);
+      } finally {
+        setAuthChecked(true);
       }
     };
 
-    initializeAppwrite();
-  }, []);
+    initializeApp();
+  }, [dispatch]);
 
-  // Автоматическое сохранение
+  // Автоматическое сохранение - ТОЛЬКО для авторизованных пользователей
   useEffect(() => {
-    if (appwriteReady && presentation.slides.length > 0) {
+    if (appwriteReady && isAuthenticated && presentation.slides.length > 0) {
       scheduleSave();
     }
-  }, [presentation, scheduleSave, appwriteReady]);
+  }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
   const handleToolbarAction = React.useCallback((action: ToolAction) => {
+    if (!isAuthenticated) {
+      alert('Для выполнения этого действия необходимо войти в систему');
+      return;
+    }
+
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
       return;
@@ -79,7 +98,7 @@ function PresentationEditor() {
     } else {
       handleAction(action);
     }
-  }, [handleAction, backgroundModal, savePresentation, appwriteReady]);
+  }, [handleAction, backgroundModal, savePresentation, appwriteReady, isAuthenticated]);
 
   const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
     let background: any = null;
@@ -111,12 +130,37 @@ function PresentationEditor() {
     backgroundModal.close();
   }, [handleApplyBackground, backgroundModal]);
 
-  const handleLogout = React.useCallback(() => {
-    dispatch(logoutUser());
-  }, [dispatch]);
+  const handleLogout = React.useCallback(async () => {
+    try {
+      setIsSaving(true);
+      // Сначала сохраняем текущие изменения
+      await savePresentation();
+    } catch (error) {
+      console.error('Error saving before logout:', error);
+    } finally {
+      try {
+        // Устанавливаем флаг логаута
+        appwriteService.setLoggingOut(true);
+
+        // Затем выходим и сбрасываем состояние
+        dispatch(logoutUser() as any);
+        resetPresentationState();
+
+        // ДОБАВЛЕНО: Небольшая задержка для завершения логаута
+        setTimeout(() => {
+          appwriteService.setLoggingOut(false);
+        }, 1000);
+
+      } catch (error) {
+        console.error('Error during logout:', error);
+      } finally {
+        setIsSaving(false);
+      }
+    }
+  }, [dispatch, savePresentation, resetPresentationState]);
 
   // Экран загрузки/ошибки
-  if (!appwriteReady) {
+  if (!isInitialized || !authChecked) {
     return (
       <div style={{
         display: 'flex',
@@ -125,78 +169,97 @@ function PresentationEditor() {
         height: '100vh',
         flexDirection: 'column',
         padding: '20px',
-        textAlign: 'center'
+        textAlign: 'center',
+        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
+        color: '#495057'
       }}>
-        <h2>Настройка Appwrite</h2>
+        <div style={{
+          width: '50px',
+          height: '50px',
+          border: '3px solid #e9ecef',
+          borderTop: '3px solid #a8d8ea',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite',
+          marginBottom: '20px'
+        }}></div>
+        <h2>Загрузка редактора презентаций...</h2>
+        <p>Проверка аутентификации и подключения</p>
+
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <AuthScreen />;
+  }
+
+  if (!appwriteReady) {
+    return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        flexDirection: 'column',
+        textAlign: 'center',
+        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
+        color: '#495057'
+      }}>
+        <h2>Проблема с подключением</h2>
 
         {connectionCheck && !connectionCheck.success && (
           <>
             <div style={{
-              background: '#fff3cd',
-              border: '1px solid #ffeaa7',
-              borderRadius: '8px',
-              padding: '20px',
+              background: 'rgba(255, 255, 255, 0.9)',
+              border: '1px solid #e9ecef',
+              borderRadius: '12px',
               margin: '20px 0',
-              maxWidth: '600px',
+              maxWidth: '500px',
               textAlign: 'left'
             }}>
-              <h3 style={{ color: '#856404', marginTop: 0 }}>Требуется настройка</h3>
+              <h3 style={{ marginTop: 0, color: '#d63031' }}>Ошибка подключения</h3>
+              <p>{connectionCheck.error}</p>
 
-              {connectionCheck.missingAttributes && connectionCheck.missingAttributes.length > 0 ? (
+              {connectionCheck.missingAttributes && connectionCheck.missingAttributes.length > 0 && (
                 <>
-                  <p><strong>Отсутствуют атрибуты в коллекции:</strong></p>
+                  <p><strong>Отсутствуют атрибуты:</strong></p>
                   <ul>
                     {connectionCheck.missingAttributes.map(attr => (
-                      <li key={attr} style={{ color: '#dc3545' }}>{attr}</li>
+                      <li key={attr}><code>{attr}</code></li>
                     ))}
                   </ul>
-
-                  <div style={{ marginTop: '20px' }}>
-                    <h4>Как исправить:</h4>
-                    <ol>
-                      <li>В Appwrite Console перейдите в <strong>Databases</strong> → ваша база → коллекция <strong>presentations</strong></li>
-                      <li>Нажмите <strong>"Attributes"</strong></li>
-                      <li>Создайте следующие атрибуты:
-                        <ul>
-                          <li><code>title</code> - String</li>
-                          <li><code>slides</code> - String</li>
-                          <li><code>history</code> - String</li>
-                          <li><code>currentIndex</code> - Integer</li>
-                          <li><code>selectedContent</code> - String</li>
-                        </ul>
-                      </li>
-                      <li>Обновите страницу после создания атрибутов</li>
-                    </ol>
-                  </div>
                 </>
-              ) : (
-                <p>{connectionCheck.error}</p>
               )}
+
+              <button
+                onClick={() => window.location.reload()}
+                style={{
+                  padding: '10px 20px',
+                  background: '#a8d8ea',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontWeight: '600',
+                  marginTop: '15px'
+                }}
+              >
+                Обновить страницу
+              </button>
             </div>
-
-            <button
-              onClick={() => window.location.reload()}
-              style={{
-                padding: '10px 20px',
-                background: '#007bff',
-                color: 'white',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
-            >
-              Обновить страницу
-            </button>
           </>
-        )}
-
-        {!connectionCheck && (
-          <p>Проверка подключения к Appwrite...</p>
         )}
       </div>
     );
   }
 
+  // Основной интерфейс для аутентифицированного пользователя
   return (
     <div onClick={clearAllSelections}>
       <Header

@@ -1,3 +1,4 @@
+// components/Header/Header.tsx
 import React from 'react';
 import styles from './Header.module.css';
 
@@ -40,17 +41,24 @@ function Header({ title, onTitleChange, user, onLogout, loading, isSaving }: Hea
           {loading ? (
             <div>Загрузка...</div>
           ) : user ? (
-            <>
-              <span className={styles.userName}>{user.name}</span>
+            <div className={styles.userInfo}>
+              <span className={styles.userName}>Привет, {user.name}!</span>
               <button
                 onClick={onLogout}
                 className={styles.logoutButton}
+                disabled={isSaving}
               >
-                Выйти
+                {isSaving ? 'Выход...' : 'Выйти'}
               </button>
-            </>
+            </div>
           ) : (
-            <div>Не авторизован</div>
+            // Добавим fallback на случай, если user не определен
+            <div className={styles.userInfo}>
+              <span className={styles.userName}>Гость</span>
+              <button className={styles.loginButton}>
+                Войти
+              </button>
+            </div>
           )}
         </div>
       </div>

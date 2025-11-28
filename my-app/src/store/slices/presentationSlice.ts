@@ -29,6 +29,11 @@ const presentationSlice = createSlice({
   name: 'presentation',
   initialState,
   reducers: {
+    // ОБНОВЛЕНО: добавлен сброс состояния
+    resetPresentation: () => {
+      return initialState;
+    },
+
     // Основные действия презентации
     updateTitle: (state, action: PayloadAction<string>) => {
       state.title = action.payload
@@ -218,6 +223,7 @@ const presentationSlice = createSlice({
 })
 
 export const {
+  resetPresentation, // ДОБАВЛЕНО
   updateTitle,
   setPresentationId,
   setCurrentSlide,

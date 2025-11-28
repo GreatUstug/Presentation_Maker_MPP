@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { getCurrentUser } from '../../store/slices/authSlice';
-import Auth from './Auth';
+import AuthScreen from './AuthScreen.tsx';
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -30,7 +30,7 @@ const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <Auth />;
+    return <AuthScreen />;
   }
 
   return <>{children}</>;
