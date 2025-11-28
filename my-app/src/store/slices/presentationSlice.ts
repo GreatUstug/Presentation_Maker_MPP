@@ -4,13 +4,14 @@ import type { Presentation} from '../../types/presentation'
 import type {Slide} from "../../types/slides.ts";
 import type { TextElement, ImageElement, Background } from '../../types/slideContent'
 import generateId from '../../utils/generateId'
+import { ID } from '../../appwrite/config'
 
 const initialState: Presentation = {
-  id: 'presentation-1',
+  id: ID.unique(), // Используем Appwrite ID
   title: 'Новая презентация',
   slides: [
     {
-      id: 'slide-1',
+      id: generateId(),
       background: null,
       elements: [],
       date_created: Date.now(),
@@ -32,6 +33,10 @@ const presentationSlice = createSlice({
     updateTitle: (state, action: PayloadAction<string>) => {
       state.title = action.payload
       state.date_updated = Date.now()
+    },
+
+    setPresentationId: (state, action: PayloadAction<string>) => {
+      state.id = action.payload
     },
 
     setCurrentSlide: (state, action: PayloadAction<number>) => {
@@ -121,7 +126,7 @@ const presentationSlice = createSlice({
       state.date_updated = Date.now()
     },
 
-    addImageElement: (state, action: PayloadAction<{url: string; x?: number; y?: number}>) => {
+    addImageElement: (state, action: PayloadAction<{url: string; x?: number; y?: number; source?: 'local' | 'external' | 'storage'}>) => {
       const currentSlide = state.slides[state.currentIndex]
       if (!currentSlide) return
 
@@ -129,7 +134,7 @@ const presentationSlice = createSlice({
         id: generateId(),
         type: 'image',
         url: action.payload.url,
-        source: 'external',
+        source: action.payload.source ?? 'storage',
         x: action.payload.x ?? 100,
         y: action.payload.y ?? 100,
         width: 300,
@@ -214,6 +219,7 @@ const presentationSlice = createSlice({
 
 export const {
   updateTitle,
+  setPresentationId,
   setCurrentSlide,
   addSlide,
   deleteSlide,

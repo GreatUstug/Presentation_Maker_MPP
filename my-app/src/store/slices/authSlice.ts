@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { account, ID } from '../../../appwrite/config';
+import { account, ID } from '../../appwrite/config';
 
 interface User {
   id: string;

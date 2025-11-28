@@ -36,7 +36,7 @@ export type ImageElement = {
   id: string;
   type: "image";
   url: string;
-  source: "local" | "external";
+  source: "local" | "external" | "storage";
   x: number;
   y: number;
   width: number;

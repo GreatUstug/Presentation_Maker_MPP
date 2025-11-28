@@ -1,6 +1,6 @@
 // src/hooks/useBackgroundEditor.ts
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { Presentation } from '../types/presentation';
 import type { Slide } from '../types/slides';
 import {
@@ -9,20 +9,22 @@ import {
   updateSlideBackgroundToGradient,
   updateSlideBackgroundToImage,
 } from "../utils/slideBackground.ts";
+import { appwriteService } from '../services/appwriteService';
 
 export interface BackgroundData {
   type: 'color' | 'image' | 'gradient' | 'clear';
-  value?: string; // Для цвета
-  url?: string;   // Для изображения
-  colors?: string[]; // Для градиента
-  direction?: 'horizontal' | 'vertical' | 'radial'; // Для градиента
+  value?: string;
+  url?: string;
+  colors?: string[];
+  direction?: 'horizontal' | 'vertical' | 'radial';
+  file?: File; // Для загрузки изображений
 }
 
 interface UseBackgroundEditorReturn {
   isModalOpen: boolean;
   openModal: () => void;
   closeModal: () => void;
-  applyBackground: (newBackgroundData: BackgroundData, currentPresentation: Presentation, currentSlideIndex: number) => Presentation;
+  applyBackground: (newBackgroundData: BackgroundData, currentPresentation: Presentation, currentSlideIndex: number) => Promise<Presentation>;
 }
 
 const useBackgroundEditor = (): UseBackgroundEditorReturn => {
@@ -36,7 +38,11 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
     setIsModalOpen(false);
   };
 
-  const applyBackground = (newBackgroundData: BackgroundData, currentPresentation: Presentation, currentSlideIndex: number): Presentation => {
+  const applyBackground = useCallback(async (
+    newBackgroundData: BackgroundData,
+    currentPresentation: Presentation,
+    currentSlideIndex: number
+  ): Promise<Presentation> => {
     const currentSlide = currentPresentation.slides[currentSlideIndex];
 
     if (!currentSlide) {
@@ -45,49 +51,58 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
     }
 
     let updatedSlide: Slide | undefined;
-    let result;
 
-    switch (newBackgroundData.type) {
-      case 'color':
-        if (newBackgroundData.value) {
-          result = updateSlideBackgroundToColor(currentSlide, newBackgroundData.value);
+    try {
+      switch (newBackgroundData.type) {
+        case 'color':
+          if (newBackgroundData.value) {
+            const result = updateSlideBackgroundToColor(currentSlide, newBackgroundData.value);
+            updatedSlide = result.updatedSlide;
+          }
+          break;
+        case 'image':
+          if (newBackgroundData.file) {
+            // Загружаем изображение в Storage
+            const url = await appwriteService.uploadImage(newBackgroundData.file);
+            const result = updateSlideBackgroundToImage(currentSlide, url, 'storage');
+            updatedSlide = result.updatedSlide;
+          } else if (newBackgroundData.url) {
+            const result = updateSlideBackgroundToImage(currentSlide, newBackgroundData.url, 'external');
+            updatedSlide = result.updatedSlide;
+          }
+          break;
+        case 'gradient':
+          if (newBackgroundData.colors) {
+            const result = updateSlideBackgroundToGradient(currentSlide, newBackgroundData.colors, newBackgroundData.direction);
+            updatedSlide = result.updatedSlide;
+          }
+          break;
+        case 'clear':
+          const result = clearSlideBackground(currentSlide);
           updatedSlide = result.updatedSlide;
-        }
-        break;
-      case 'image':
-        if (newBackgroundData.url) {
-          result = updateSlideBackgroundToImage(currentSlide, newBackgroundData.url);
-          updatedSlide = result.updatedSlide;
-        }
-        break;
-      case 'gradient':
-        if (newBackgroundData.colors) {
-          result = updateSlideBackgroundToGradient(currentSlide, newBackgroundData.colors, newBackgroundData.direction);
-          updatedSlide = result.updatedSlide;
-        }
-        break;
-      case 'clear':
-        result = clearSlideBackground(currentSlide);
-        updatedSlide = result.updatedSlide;
-        break;
-      default:
-        console.error("applyBackground: Unknown background type:", newBackgroundData.type);
+          break;
+        default:
+          console.error("applyBackground: Unknown background type:", newBackgroundData.type);
+      }
+
+      if (!updatedSlide) {
+        console.error("applyBackground: Failed to update slide background.");
+        return currentPresentation;
+      }
+
+      const updatedSlides = [...currentPresentation.slides];
+      updatedSlides[currentSlideIndex] = updatedSlide;
+
+      return {
+        ...currentPresentation,
+        slides: updatedSlides,
+        date_updated: Date.now(),
+      };
+    } catch (error) {
+      console.error("applyBackground: Error applying background:", error);
+      throw error;
     }
-
-    if (!updatedSlide) {
-      console.error("applyBackground: Failed to update slide background.");
-      return currentPresentation;
-    }
-
-    const updatedSlides = [...currentPresentation.slides];
-    updatedSlides[currentSlideIndex] = updatedSlide;
-
-    return {
-      ...currentPresentation,
-      slides: updatedSlides,
-      date_updated: Date.now(),
-    };
-  };
+  }, []);
 
   return {
     isModalOpen,

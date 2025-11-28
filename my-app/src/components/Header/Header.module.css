@@ -25,7 +25,8 @@
     flex: 1;
     display: flex;
     justify-content: center;
-    min-width: 0; /* Для правильного обрезания длинного текста */
+    min-width: 0;
+    position: relative;
 }
 
 .titleDisplay {
@@ -63,14 +64,14 @@
 }
 
 .editContainer {
-    width: 100%;
-    max-width: 400px;
     display: flex;
-    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    width: auto;
 }
 
 .titleInput {
-    width: 100%;
+    width: 300px;
     padding: 8px 12px;
     border: 2px solid #b22ecb;
     border-radius: 6px;
@@ -132,7 +133,105 @@
     color: #999999;
 }
 
+/* Стили для индикатора сохранения */
+.savingIndicator {
+    font-size: 0.8em;
+    color: #666666;
+    font-style: italic;
+    white-space: nowrap;
+    opacity: 0.8;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.savingDot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #4CAF50;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.4;
+        transform: scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Стиль для индикатора в режиме отображения */
+.titleDisplay .savingIndicator {
+    margin-left: 8px;
+}
+
+/* Стиль для индикатора в режиме редактирования */
+.editContainer .savingIndicator {
+    margin-left: 0;
+}
+
+/* Адаптивность для мобильных устройств */
+@media (max-width: 768px) {
+    .headerContent {
+        padding: 0 12px;
+    }
+
+    .title {
+        max-width: 200px;
+        font-size: 1.1em;
+    }
+
+    .editHint {
+        display: none;
+    }
+
+    .savingIndicator {
+        font-size: 0.7em;
+    }
+
+    .userName {
+        display: none;
+    }
+
+    .titleInput {
+        width: 200px;
+        font-size: 1.1em;
+    }
+
+    .editContainer {
+        gap: 8px;
+    }
+}
+
 /* Удаляем старые неиспользуемые стили */
 .headerOfPresentation {
+    display: none;
+}
+
+.leftSection {
+    display: none;
+}
+
+.rightSection {
+    display: none;
+}
+
+.logo {
+    display: none;
+}
+
+.userInfo {
+    display: none;
+}
+
+.loading {
     display: none;
 }
