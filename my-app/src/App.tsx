@@ -1,7 +1,7 @@
 // App.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
-import { store } from './store';
+import { store } from './store/index'; // Явно указываем index.ts
 import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
@@ -10,7 +10,7 @@ import AuthScreen from './components/Auth/AuthScreen';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
 import type { ToolAction } from './components/ToolBar/ToolBar';
-import type { BackgroundData } from './hooks/useBackgroundEditor';
+import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
 import { getCurrentUser, logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
 
@@ -20,7 +20,9 @@ function PresentationEditor() {
   const [isSaving, setIsSaving] = useState(false);
   const [appwriteReady, setAppwriteReady] = useState(false);
   const [connectionCheck, setConnectionCheck] = useState<{ success: boolean; error?: string; missingAttributes?: string[] } | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
+
+  const initializedRef = useRef(false);
+  const authCheckedRef = useRef(false);
 
   const {
     presentation,
@@ -36,20 +38,22 @@ function PresentationEditor() {
     scheduleSave,
     savePresentation,
     resetPresentationState,
+    handleUndo,
+    handleRedo,
   } = usePresentation();
 
   const backgroundModal = useModal();
 
   // Проверка аутентификации и подключения к Appwrite
   useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+
     const initializeApp = async () => {
       console.log('Инициализация приложения...');
 
       try {
-        // Сначала проверяем аутентификацию
         await dispatch(getCurrentUser() as any);
-
-        // Затем проверяем подключение к Appwrite
         console.log('Проверка подключения к Appwrite...');
         const result = await appwriteService.checkConnection();
         setConnectionCheck(result);
@@ -63,14 +67,14 @@ function PresentationEditor() {
       } catch (error) {
         console.error('Ошибка инициализации:', error);
       } finally {
-        setAuthChecked(true);
+        authCheckedRef.current = true;
       }
     };
 
     initializeApp();
   }, [dispatch]);
 
-  // Автоматическое сохранение - ТОЛЬКО для авторизованных пользователей
+  // Автоматическое сохранение
   useEffect(() => {
     if (appwriteReady && isAuthenticated && presentation.slides.length > 0) {
       scheduleSave();
@@ -88,17 +92,34 @@ function PresentationEditor() {
       return;
     }
 
-    if (action === "editBackground") {
-      backgroundModal.open();
-    } else if (action === "safe") {
-      setIsSaving(true);
-      savePresentation().finally(() => {
-        setTimeout(() => setIsSaving(false), 1000);
-      });
-    } else {
-      handleAction(action);
+    switch (action) {
+      case "editBackground":
+        backgroundModal.open();
+        break;
+      case "safe":
+        setIsSaving(true);
+        savePresentation().finally(() => {
+          setTimeout(() => setIsSaving(false), 1000);
+        });
+        break;
+      case "undo":
+        handleUndo();
+        break;
+      case "redo":
+        handleRedo();
+        break;
+      default:
+        handleAction(action);
     }
-  }, [handleAction, backgroundModal, savePresentation, appwriteReady, isAuthenticated]);
+  }, [
+    isAuthenticated,
+    appwriteReady,
+    backgroundModal,
+    savePresentation,
+    handleAction,
+    handleUndo,
+    handleRedo
+  ]);
 
   const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
     let background: any = null;
@@ -133,24 +154,17 @@ function PresentationEditor() {
   const handleLogout = React.useCallback(async () => {
     try {
       setIsSaving(true);
-      // Сначала сохраняем текущие изменения
       await savePresentation();
     } catch (error) {
       console.error('Error saving before logout:', error);
     } finally {
       try {
-        // Устанавливаем флаг логаута
         appwriteService.setLoggingOut(true);
-
-        // Затем выходим и сбрасываем состояние
         dispatch(logoutUser() as any);
         resetPresentationState();
-
-        // ДОБАВЛЕНО: Небольшая задержка для завершения логаута
         setTimeout(() => {
           appwriteService.setLoggingOut(false);
         }, 1000);
-
       } catch (error) {
         console.error('Error during logout:', error);
       } finally {
@@ -160,7 +174,7 @@ function PresentationEditor() {
   }, [dispatch, savePresentation, resetPresentationState]);
 
   // Экран загрузки/ошибки
-  if (!isInitialized || !authChecked) {
+  if (!isInitialized || !authCheckedRef.current) {
     return (
       <div style={{
         display: 'flex',
@@ -212,7 +226,6 @@ function PresentationEditor() {
         color: '#495057'
       }}>
         <h2>Проблема с подключением</h2>
-
         {connectionCheck && !connectionCheck.success && (
           <>
             <div style={{
@@ -225,7 +238,6 @@ function PresentationEditor() {
             }}>
               <h3 style={{ marginTop: 0, color: '#d63031' }}>Ошибка подключения</h3>
               <p>{connectionCheck.error}</p>
-
               {connectionCheck.missingAttributes && connectionCheck.missingAttributes.length > 0 && (
                 <>
                   <p><strong>Отсутствуют атрибуты:</strong></p>
@@ -236,7 +248,6 @@ function PresentationEditor() {
                   </ul>
                 </>
               )}
-
               <button
                 onClick={() => window.location.reload()}
                 style={{
@@ -270,7 +281,11 @@ function PresentationEditor() {
         loading={authLoading}
         isSaving={isSaving}
       />
-      <ToolBar onAction={handleToolbarAction} />
+      <ToolBar
+        onAction={handleToolbarAction}
+        canUndo={presentation.history.past.length > 0}
+        canRedo={presentation.history.future.length > 0}
+      />
 
       <BodyPresentationMaker
         Slides={presentation.slides}

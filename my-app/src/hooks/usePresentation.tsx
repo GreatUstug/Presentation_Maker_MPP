@@ -1,5 +1,5 @@
 // hooks/usePresentation.tsx
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import {
   updateTitle,
@@ -16,7 +16,9 @@ import {
   setSelectedElements,
   clearSelection,
   setPresentationId,
-  resetPresentation, // ДОБАВЛЕНО
+  resetPresentation,
+  undo,
+  redo
 } from '../store/slices/presentationSlice'
 import type { ToolAction } from '../components/ToolBar/ToolBar'
 import { appwriteService } from '../services/appwriteService'
@@ -36,34 +38,40 @@ export function usePresentation() {
     dispatch(updateTitle(newTitle))
   }, [dispatch])
 
-  const handleAction = useCallback((action: ToolAction) => {
-    switch (action) {
-      case 'add':
-        dispatch(addSlide())
-        break
-      case 'delete':
-        if (presentation.slides[presentation.currentIndex]) {
-          dispatch(deleteSlide(presentation.slides[presentation.currentIndex].id))
-        }
-        break
-      case 'addText':
-        dispatch(addTextElement({ x: 100, y: 100 }))
-        break
-      case 'addImage':
-        handleAddImage()
-        break
-      case 'deleteElement':
-        presentation.selectedContent.elementIds.forEach(elementId => {
-          dispatch(deleteElement(elementId))
-        })
-        break
-      case 'safe':
-        savePresentation()
-        break
-      default:
-        console.warn('Неизвестное действие:', action)
+  const handleUndo = useCallback(() => {
+    if (presentation.history.past.length > 0) {
+      console.log('Undo action triggered');
+      dispatch(undo())
     }
-  }, [dispatch, presentation])
+  }, [dispatch, presentation.history.past.length])
+
+  const handleRedo = useCallback(() => {
+    if (presentation.history.future.length > 0) {
+      console.log('Redo action triggered');
+      dispatch(redo())
+    }
+  }, [dispatch, presentation.history.future.length])
+
+  // ДОБАВЛЕНО: Глобальные горячие клавиши
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z') {
+        e.preventDefault()
+        handleUndo()
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault()
+        handleRedo()
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Z') {
+        e.preventDefault()
+        handleRedo()
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [handleUndo, handleRedo])
 
   const handleAddImage = useCallback(async () => {
     const input = document.createElement('input')
@@ -99,9 +107,7 @@ export function usePresentation() {
     document.body.removeChild(input)
   }, [dispatch])
 
-  // В hooks/usePresentation.tsx - обновляем savePresentation
   const savePresentation = useCallback(async () => {
-    // Проверяем, изменилась ли презентация с последнего сохранения
     const currentState = JSON.stringify(presentation);
     if (currentState === lastSavedRef.current) {
       console.log('Презентация не изменилась, пропускаем сохранение');
@@ -144,6 +150,43 @@ export function usePresentation() {
       }
     }
   }, [presentation, dispatch]);
+
+  const handleAction = useCallback((action: ToolAction) => {
+    console.log('Toolbar action:', action);
+    switch (action) {
+      case 'add':
+        dispatch(addSlide())
+        break
+      case 'delete':
+        if (presentation.slides[presentation.currentIndex]) {
+          dispatch(deleteSlide(presentation.slides[presentation.currentIndex].id))
+        }
+        break
+      case 'addText':
+        dispatch(addTextElement({ x: 100, y: 100 }))
+        break
+      case 'addImage':
+        handleAddImage()
+        break
+      case 'deleteElement':
+        presentation.selectedContent.elementIds.forEach(elementId => {
+          dispatch(deleteElement(elementId))
+        })
+        break
+      case 'safe':
+        savePresentation()
+        break
+      case 'undo':
+        handleUndo()
+        break
+      case 'redo':
+        handleRedo()
+        break
+      default:
+        console.warn('Неизвестное действие:', action)
+    }
+  }, [dispatch, presentation, handleUndo, handleRedo, savePresentation, handleAddImage])
+
   const handleSlideOrderChange = useCallback((newSlides: any[]) => {
     dispatch(updateSlidesOrder(newSlides))
   }, [dispatch])
@@ -221,6 +264,8 @@ export function usePresentation() {
     clearAllSelections,
     scheduleSave,
     savePresentation,
-    resetPresentationState, // ДОБАВЛЕНО
+    resetPresentationState,
+    handleUndo,
+    handleRedo,
   }
 }

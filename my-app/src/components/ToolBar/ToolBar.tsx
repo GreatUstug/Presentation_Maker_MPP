@@ -1,4 +1,5 @@
-import styles from './ToolBar.module.css'; // Убедитесь, что путь к CSS-модулю правильный
+// components/ToolBar/ToolBar.tsx
+import styles from './ToolBar.module.css';
 import settingsIcon from '../../assets/icons/settings.png';
 import safeIcon from '../../assets/icons/safe.png';
 import addIcon from '../../assets/icons/add.png';
@@ -24,13 +25,20 @@ type ToolAction =
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
+  canUndo?: boolean; // ДОБАВЛЕНО
+  canRedo?: boolean; // ДОБАВЛЕНО
 };
 
-const actions: { id: ToolAction; label: string; icon: string }[] = [
+const actions: {
+  id: ToolAction;
+  label: string;
+  icon: string;
+  disabled?: boolean;
+}[] = [
   { id: 'settings', label: 'Открыть настройки', icon: settingsIcon },
   { id: 'safe', label: 'Сохранить изменения', icon: safeIcon },
-  { id: 'undo', label: 'Отменить', icon: undoIcon },
-  { id: 'redo', label: 'Повторить', icon: redoIcon },
+  { id: 'undo', label: 'Отменить (Ctrl+Z)', icon: undoIcon },
+  { id: 'redo', label: 'Повторить (Ctrl+Y)', icon: redoIcon },
   { id: 'add', label: 'Добавить слайд', icon: addIcon },
   { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
   { id: 'editBackground', label: 'Изменить фон слайда', icon: editBackgroundIcon },
@@ -39,10 +47,16 @@ const actions: { id: ToolAction; label: string; icon: string }[] = [
   { id: 'deleteElement', label: 'Удалить элемент', icon: deleteElementIcon },
 ];
 
-function ToolBar({ onAction }: ToolBarProps) {
+function ToolBar({ onAction, canUndo = false, canRedo = false }: ToolBarProps) {
   const handleToClick = (action: ToolAction) => {
     onAction(action);
     console.log(`Совершено действие: ${action}`);
+  };
+
+  const getButtonState = (action: ToolAction) => {
+    if (action === 'undo') return !canUndo;
+    if (action === 'redo') return !canRedo;
+    return false;
   };
 
   return (
@@ -54,8 +68,16 @@ function ToolBar({ onAction }: ToolBarProps) {
           onClick={() => handleToClick(tool.id)}
           title={tool.label}
           aria-label={tool.label}
+          disabled={getButtonState(tool.id)}
         >
-          <img src={tool.icon} alt={tool.label} className={styles.toolIcon} />
+          <img
+            src={tool.icon}
+            alt={tool.label}
+            className={styles.toolIcon}
+            style={{
+              opacity: getButtonState(tool.id) ? 0.5 : 1
+            }}
+          />
         </button>
       ))}
     </div>

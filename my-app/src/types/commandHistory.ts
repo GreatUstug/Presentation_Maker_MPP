@@ -1,7 +1,13 @@
 type Command = {
   type: string;
-  payload: string[];
+  payload: any;
   timestamp: number;
+  context?: {
+    slideId?: string;
+    elementIds?: string[];
+    slideIds?: string[];
+    currentIndex?: number;
+  };
 };
 
 type CommandHistory = {
