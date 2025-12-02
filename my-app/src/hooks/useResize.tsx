@@ -1,4 +1,3 @@
-// hooks/useResize.tsx
 import { useState, useRef, useCallback } from 'react';
 import type { SlideElement } from "../types/slideContent.ts";
 
@@ -64,7 +63,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
     newHeight = Math.max(minHeight, newHeight);
 
     if (newX < 0) {
-      newWidth += newX; // Уменьшаем ширину на величину выхода за границу
+      newWidth += newX;
       newX = 0;
     }
 
@@ -185,42 +184,29 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
           break;
       }
 
-      // Унифицированное сохранение пропорций для всех элементов при зажатом Shift
+      // Сохранение пропорций при зажатом Shift
       if (moveEvent.shiftKey) {
         const targetAspectRatio = aspectRatio;
-
-        // Определяем, какая ось ведущая
         const widthChange = Math.abs(newWidth - elementStartWidth);
         const heightChange = Math.abs(newHeight - elementStartHeight);
 
         if (widthChange > heightChange) {
-          // Ширина - ведущая ось
           const calculatedHeight = newWidth / targetAspectRatio;
-
-          // Корректируем позицию для направлений, которые двигают элемент
-          if (direction.includes('top') || direction.includes('bottom')) {
-            newHeight = calculatedHeight;
-            if (direction.includes('top')) {
-              newY = elementStartY + (elementStartHeight - newHeight);
-            }
+          newHeight = calculatedHeight;
+          if (direction.includes('top')) {
+            newY = elementStartY + (elementStartHeight - newHeight);
           }
         } else {
-          // Высота - ведущая ось
           const calculatedWidth = newHeight * targetAspectRatio;
-
-          // Корректируем позицию для направлений, которые двигают элемент
-          if (direction.includes('left') || direction.includes('right')) {
-            newWidth = calculatedWidth;
-            if (direction.includes('left')) {
-              newX = elementStartX + (elementStartWidth - newWidth);
-            }
+          newWidth = calculatedWidth;
+          if (direction.includes('left')) {
+            newX = elementStartX + (elementStartWidth - newWidth);
           }
         }
       }
 
       // Применяем проверку границ
       const bounded = checkBoundaries(newX, newY, newWidth, newHeight, minWidth, minHeight);
-
       onElementResize(elementId, bounded.x, bounded.y, bounded.width, bounded.height);
     };
 
@@ -231,6 +217,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+
       setIsResizing(false);
       setResizingElementId(null);
       setCurrentResizeDirection(null);
@@ -239,6 +226,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp, { once: true });
+
   }, [onElementResize, checkBoundaries, getCursorForDirection]);
 
   return {

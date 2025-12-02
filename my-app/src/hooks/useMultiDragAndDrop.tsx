@@ -1,4 +1,3 @@
-// hooks/useMultiDragAndDrop.ts
 import { useState, useRef, useCallback } from 'react';
 import type { SlideElement } from "../types/slideContent.ts";
 
@@ -26,6 +25,7 @@ export function useMultiDragAndDrop({
   const [isDragging, setIsDragging] = useState(false);
   const [draggingElements, setDraggingElements] = useState<string[]>([]);
   const dragStateRef = useRef<DragState | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
 
   // Мемоизированная функция проверки границ
   const checkBoundaries = useCallback((element: SlideElement, newX: number, newY: number) => {
@@ -74,13 +74,20 @@ export function useMultiDragAndDrop({
 
   const handleElementMouseDown = useCallback((
     e: React.MouseEvent,
-    element: SlideElement
+    element: SlideElement,
+    newSelectedIds?: string[]
   ) => {
     e.stopPropagation();
     e.preventDefault();
 
+    // Очищаем предыдущий cleanup если есть
+    if (cleanupRef.current) {
+      cleanupRef.current();
+      cleanupRef.current = null;
+    }
+
     // Определяем какие элементы будем перетаскивать
-    const elementsToDrag = getElementsToDrag(element);
+    const elementsToDrag = newSelectedIds || getElementsToDrag(element);
 
     if (elementsToDrag.length === 0) return;
 
@@ -130,6 +137,7 @@ export function useMultiDragAndDrop({
       setIsDragging(false);
       setDraggingElements([]);
       dragStateRef.current = null;
+      cleanupRef.current = null;
     };
 
     document.addEventListener('mousemove', handleMouseMove);
@@ -139,25 +147,23 @@ export function useMultiDragAndDrop({
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'grabbing';
 
-    // Дополнительная очистка при размонтировании
-    return cleanup;
+    // Сохраняем функцию cleanup
+    cleanupRef.current = cleanup;
 
   }, [getElementsToDrag, getElementPositions, slideElements, checkBoundaries, onElementMove]);
 
   // Очистка при размонтировании компонента
-  const cleanupRef = useRef<(() => void) | null>(null);
-
-  // Обновляем cleanup при каждом изменении handleElementMouseDown
-  cleanupRef.current = () => {
-    if (dragStateRef.current) {
-      document.body.style.userSelect = 'auto';
-      document.body.style.cursor = 'default';
+  const cleanup = useCallback(() => {
+    if (cleanupRef.current) {
+      cleanupRef.current();
+      cleanupRef.current = null;
     }
-  };
+  }, []);
 
   return {
     isDragging,
     draggingElements,
-    handleElementMouseDown
+    handleElementMouseDown,
+    cleanup
   };
 }

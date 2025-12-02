@@ -52,7 +52,6 @@ function Header({ title, onTitleChange, user, onLogout, loading, isSaving }: Hea
               </button>
             </div>
           ) : (
-            // Добавим fallback на случай, если user не определен
             <div className={styles.userInfo}>
               <span className={styles.userName}>Гость</span>
               <button className={styles.loginButton}>

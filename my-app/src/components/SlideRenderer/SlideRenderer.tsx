@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import styles from "./SlideRenderer.module.css";
 import type { Slide } from "../../types/slides.ts";
 import type { SlideElement } from "../../types/slideContent.ts";
 import { useMultiDragAndDrop } from '../../hooks/useMultiDragAndDrop';
 import { useResize } from '../../hooks/useResize';
 import type { ResizeDirection } from '../../hooks/useResize';
+import { useAreaSelection } from '../../hooks/useAreaSelection';
 
 interface SlideRendererProps {
   slide: Slide;
@@ -35,11 +36,47 @@ function SlideRenderer({
                          slideIndex = 0,
                        }: SlideRendererProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastClickRef = useRef<{ elementId: string; time: number } | null>(null);
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isAreaSelectingRef = useRef(false);
+
+  // Получение всех элементов для area selection
+  const getAllElements = useCallback(() => {
+    return slide.elements.map(el => ({
+      id: el.id,
+      x: el.x,
+      y: el.y,
+      width: el.width,
+      height: el.height,
+    }));
+  }, [slide.elements]);
+
+  // Area selection для выделения нескольких элементов прямоугольником
+  const {
+    isSelecting: isAreaSelecting,
+    selectionRect,
+    selectionRef,
+    handleMouseDown: handleAreaMouseDown,
+  } = useAreaSelection({
+    containerRef,
+    onSelectionChange: (elementIds) => {
+      // При изменении области выделения обновляем состояние
+      if (elementIds.length > 0 && interactive && onElementClick) {
+        onElementClick('', false); // Сначала сбрасываем выделение
+        // Добавляем все элементы из области выделения
+        elementIds.forEach((id, index) => {
+          onElementClick(id, index > 0); // Первый элемент без multiSelect, остальные с multiSelect
+        });
+      }
+    },
+    getAllElements,
+  });
 
   const {
     isDragging,
     draggingElements,
-    handleElementMouseDown
+    handleElementMouseDown,
+    cleanup: cleanupDrag
   } = useMultiDragAndDrop({
     selectedElementIds,
     onElementMove: onElementMove || (() => {}),
@@ -58,6 +95,16 @@ function SlideRenderer({
     slideWidth: SLIDE_WIDTH,
     slideHeight: SLIDE_HEIGHT
   });
+
+  // Очистка при размонтировании
+  useEffect(() => {
+    return () => {
+      cleanupDrag();
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+      }
+    };
+  }, [cleanupDrag]);
 
   const getSlideStyle = (bg: Slide["background"]) => {
     if (!bg) return {
@@ -100,57 +147,124 @@ function SlideRenderer({
 
   const handleElementClick = (e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
-    const isMultiSelect = e.ctrlKey || e.metaKey;
+
+    // Если идет выделение области - игнорируем клики по элементам
+    if (isAreaSelectingRef.current) {
+      return;
+    }
+
+    const now = Date.now();
+    const lastClick = lastClickRef.current;
+
+    // Проверяем, был ли двойной клик
+    if (lastClick &&
+      lastClick.elementId === element.id &&
+      now - lastClick.time < 300) {
+      // Двойной клик - сбрасываем таймер
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+        clickTimeoutRef.current = null;
+      }
+      lastClickRef.current = null;
+      // Вызываем обработчик с флагом multiSelect = false для выделения только этого элемента
+      onElementClick?.(element.id, false);
+      return;
+    }
+
+    // Одиночный клик или клик на другой элемент
+    lastClickRef.current = { elementId: element.id, time: now };
+
+    // Устанавливаем таймер для сброса двойного клика
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+    clickTimeoutRef.current = setTimeout(() => {
+      lastClickRef.current = null;
+    }, 300);
+
+    // Обрабатываем обычный клик
+    const isMultiSelect = e.ctrlKey || e.metaKey || e.shiftKey;
     onElementClick?.(element.id, isMultiSelect);
   };
 
   const handleElementMouseDownEvent = (e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
+    e.preventDefault();
+
+    // Если идет выделение области - игнорируем
+    if (isAreaSelecting) {
+      return;
+    }
 
     if (!interactive || !onElementMove || isResizing) return;
 
-    const isMultiSelect = e.ctrlKey || e.metaKey;
-    const isCurrentlySelected = selectedElementIds.includes(element.id);
+    // Если элемент уже выделен и Ctrl/Shift не нажаты, но мы начинаем перетаскивать,
+    // то все равно перетаскиваем все выделенные элементы
+    const isElementSelected = selectedElementIds.includes(element.id);
 
-    let newSelectedIds: string[] = [];
-
-    if (isMultiSelect) {
-      if (isCurrentlySelected) {
-        newSelectedIds = selectedElementIds.filter(id => id !== element.id);
-      } else {
-        newSelectedIds = [...selectedElementIds, element.id];
-      }
-      onElementClick?.(element.id, true);
+    if (isElementSelected) {
+      // Если элемент уже в выделении, перетаскиваем все выделенные
+      handleElementMouseDown(e, element, selectedElementIds);
     } else {
-      // Одиночное выделение
-      if (!isCurrentlySelected) {
-        newSelectedIds = [element.id];
-        onElementClick?.(element.id, false);
-      } else {
-        newSelectedIds = [...selectedElementIds];
+      // Если элемент не выделен, выделяем его и перетаскиваем
+      const newSelection = [element.id];
+      // Сначала сообщаем о новом выделении
+      onElementClick?.(element.id, false);
+      // Затем начинаем перетаскивание
+      setTimeout(() => {
+        handleElementMouseDown(e, element, newSelection);
+      }, 0);
+    }
+  };
+
+  const handleContainerMouseDown = (e: React.MouseEvent) => {
+    // Начинаем выделение области только при клике левой кнопкой без модификаторов
+    // и только на пустом месте (не на элементе)
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+    const target = e.target as HTMLElement;
+    if (target.closest(`.${styles.slideElement}`)) {
+      // Клик был по элементу, а не по контейнеру
+      return;
+    }
+
+    // Проверяем, что клик был именно на контейнере слайда
+    if (containerRef.current && containerRef.current.contains(target)) {
+      isAreaSelectingRef.current = true;
+      handleAreaMouseDown(e);
+
+      // Добавляем обработчик для отслеживания конца выделения области
+      const handleMouseUp = () => {
+        isAreaSelectingRef.current = false;
+        document.removeEventListener('mouseup', handleMouseUp);
+      };
+      document.addEventListener('mouseup', handleMouseUp, { once: true });
+    }
+  };
+
+  const handleContainerClick = (e: React.MouseEvent) => {
+    // Клик на пустое пространство слайда - сбрасываем выделение элементов
+    const target = e.target as HTMLElement;
+    if (target === containerRef.current ||
+      target.closest(`.${styles.slideContainer}`) === containerRef.current) {
+      // Проверяем, что клик не был по элементу
+      if (!target.closest(`.${styles.slideElement}`)) {
+        onElementClick?.('', false);
       }
     }
-
-    if (newSelectedIds.length === 0) {
-      newSelectedIds = [element.id];
-      onElementClick?.(element.id, false);
-    }
-
-    console.log('New selection:', newSelectedIds); // Для отладки
-
-    handleElementMouseDown(e, element, newSelectedIds);
   };
-const calculateFontSize = (element: SlideElement, width: number, height: number) => {
-  if (element.type !== 'text') return element.fontSize;
 
-  const contentLength = element.content?.length || 1;
-  const area = width * height;
+  const calculateFontSize = (element: SlideElement, width: number, height: number) => {
+    if (element.type !== 'text') return element.fontSize;
 
-  let calculatedSize = Math.sqrt(area / contentLength) * 0.5;
-  calculatedSize = Math.max(12, Math.min(calculatedSize, element.fontSize || 24));
+    const contentLength = element.content?.length || 1;
+    const area = width * height;
 
-  return Math.floor(calculatedSize);
-};
+    let calculatedSize = Math.sqrt(area / contentLength) * 0.5;
+    calculatedSize = Math.max(12, Math.min(calculatedSize, element.fontSize || 24));
+
+    return Math.floor(calculatedSize);
+  };
 
   const getElementStyle = (el: SlideElement) => {
     const baseStyle = {
@@ -172,6 +286,10 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
         fontFamily: el.fontFamily || 'Arial, sans-serif',
         fontSize: `${fontSize}px`,
         fontWeight: el.fontWeight || 'normal',
+        overflow: 'hidden',
+        wordWrap: 'break-word',
+        padding: '4px',
+        boxSizing: 'border-box' as const,
       };
     }
 
@@ -192,7 +310,6 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
       default: return 'auto';
     }
   };
-
 
   const handleResizeHandleMouseDown = (e: React.MouseEvent, element: SlideElement, direction: ResizeDirection) => {
     e.stopPropagation();
@@ -237,10 +354,16 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
 
   const renderElementContent = (el: SlideElement) => {
     if (el.type === "text") {
-      // ... существующий код ...
       return (
         <div
           style={{
+            width: "100%",
+            height: "100%",
+            padding: "4px",
+            boxSizing: "border-box",
+            overflow: "hidden",
+            wordWrap: "break-word",
+            whiteSpace: "pre-wrap"
           }}
         >
           {el.content}
@@ -257,10 +380,16 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
             height: "100%",
             objectFit: el.objectFit || "cover",
           }}
+          onDragStart={(e) => e.preventDefault()}
         />
       );
     }
     return null;
+  };
+
+  // Определяем, нужно ли показывать рамку выделения для элемента
+  const shouldShowSelectionBorder = (elementId: string) => {
+    return selectedElementIds.includes(elementId) && !draggingElements.includes(elementId);
   };
 
   return (
@@ -271,8 +400,11 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
         ...getSlideStyle(slide.background),
         transform: `scale(${scale})`,
         transformOrigin: 'center center',
-        position: 'relative'
+        position: 'relative',
+        cursor: isAreaSelecting ? 'crosshair' : 'default',
       }}
+      onMouseDown={handleContainerMouseDown}
+      onClick={handleContainerClick}
     >
       {showSlideNumber && (
         <div className={styles.slideNumber}>
@@ -292,11 +424,48 @@ const calculateFontSize = (element: SlideElement, width: number, height: number)
           onClick={(e) => handleElementClick(e, el)}
           onMouseDown={(e) => handleElementMouseDownEvent(e, el)}
           draggable={false}
+          data-element-id={el.id}
         >
           {renderElementContent(el)}
           {renderResizeHandles(el)}
+
+          {/* Рамка выделения (показывается только если элемент выделен и не перетаскивается) */}
+          {shouldShowSelectionBorder(el.id) && (
+            <div
+              className={styles.selectionBorder}
+              style={{
+                position: 'absolute',
+                top: -2,
+                left: -2,
+                width: 'calc(100% + 4px)',
+                height: 'calc(100% + 4px)',
+                border: '2px solid #4285f4',
+                pointerEvents: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          )}
         </div>
       ))}
+
+      {/* Область выделения (прямоугольник при перетаскивании мыши) */}
+      {isAreaSelecting && selectionRect && (
+        <div
+          ref={selectionRef}
+          className={styles.selectionArea}
+          style={{
+            position: 'absolute',
+            left: selectionRect.x,
+            top: selectionRect.y,
+            width: selectionRect.width,
+            height: selectionRect.height,
+            backgroundColor: 'rgba(66, 133, 244, 0.2)',
+            border: '2px solid rgba(66, 133, 244, 0.8)',
+            pointerEvents: 'none',
+            zIndex: 1000,
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
-// App.tsx
+// App.tsx - только измененная часть
 import React, { useEffect, useState, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
-import { store } from './store/index'; // Явно указываем index.ts
+import { store } from './store/';
 import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
@@ -270,7 +270,6 @@ function PresentationEditor() {
     );
   }
 
-  // Основной интерфейс для аутентифицированного пользователя
   return (
     <div onClick={clearAllSelections}>
       <Header

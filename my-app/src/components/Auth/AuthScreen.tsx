@@ -1,4 +1,3 @@
-// components/Auth/AuthScreen.tsx
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser, registerUser, clearError } from '../../store/slices/authSlice';
@@ -49,7 +48,7 @@ const AuthScreen: React.FC = () => {
     <div className={styles.container}>
       <div className={styles.authCard}>
         <div className={styles.logo}>
-          <h1>.M. .P. .P. </h1>
+          <h1>.M. .P. .M. </h1>
         </div>
 
         <h2 className={styles.title}>

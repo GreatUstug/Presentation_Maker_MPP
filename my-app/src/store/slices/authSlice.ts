@@ -25,7 +25,6 @@ const initialState: AuthState = {
   isInitialized: false,
 };
 
-// Проверка текущего пользователя
 export const getCurrentUser = createAsyncThunk(
   'auth/currentUser',
   async (_, { rejectWithValue }) => {
@@ -33,7 +32,6 @@ export const getCurrentUser = createAsyncThunk(
       console.log('Проверка текущей сессии...');
       const user = await account.get();
 
-      // Проверяем, что это реальный пользователь с email, а не анонимная сессия
       if (!user.email || !user.name) {
         console.log('Обнаружена анонимная сессия, требуется вход');
         return rejectWithValue('Требуется аутентификация');
@@ -52,14 +50,12 @@ export const getCurrentUser = createAsyncThunk(
   }
 );
 
-// Регистрация пользователя - ИСПРАВЛЕННАЯ ВЕРСИЯ
 export const registerUser = createAsyncThunk(
   'auth/register',
   async ({ email, password, name }: { email: string; password: string; name: string }, { rejectWithValue }) => {
     try {
       console.log('Начало регистрации пользователя...');
 
-      // ОЧИЩАЕМ ВСЕ СЕССИИ ПЕРЕД РЕГИСТРАЦИЕЙ
       try {
         await account.deleteSessions();
         console.log('✓ Существующие сессии очищены');
@@ -86,23 +82,21 @@ export const registerUser = createAsyncThunk(
         name: user.name,
       };
     } catch (error: any) {
-      console.error('❌ Ошибка регистрации:', error);
+      console.error('Ошибка регистрации:', error);
       return rejectWithValue(error.message || 'Ошибка регистрации');
     }
   }
 );
 
-// Вход пользователя - ИСПРАВЛЕННАЯ ВЕРСИЯ
 export const loginUser = createAsyncThunk(
   'auth/login',
   async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
     try {
       console.log('Начало входа пользователя...');
 
-      // ОЧИЩАЕМ ВСЕ СЕССИИ ПЕРЕД ВХОДОМ
       try {
         await account.deleteSessions();
-        console.log('✓ Существующие сессии очищены');
+        console.log(' Существующие сессии очищены');
       } catch (sessionError) {
         console.log('Не было активных сессий для очистки');
       }
@@ -112,7 +106,6 @@ export const loginUser = createAsyncThunk(
       await account.createEmailPasswordSession(email, password);
 
       console.log('Получение данных пользователя...');
-      // Получаем данные пользователя
       const user = await account.get();
 
       console.log('✓ Вход выполнен успешно');
@@ -122,24 +115,21 @@ export const loginUser = createAsyncThunk(
         name: user.name,
       };
     } catch (error: any) {
-      console.error('❌ Ошибка входа:', error);
+      console.error('Ошибка входа:', error);
       return rejectWithValue(error.message || 'Ошибка входа');
     }
   }
 );
 
-// Выход пользователя
 export const logoutUser = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
     try {
-      // Очищаем ВСЕ сессии Appwrite
       await account.deleteSessions();
       console.log('✓ Все сессии очищены');
       return null;
     } catch (error: any) {
       console.error('Logout error:', error);
-      // Даже если ошибка, все равно очищаем локальное состояние
       return null;
     }
   }

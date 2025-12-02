@@ -1,4 +1,4 @@
-type Command = {
+interface Command {
   type: string;
   payload: any;
   timestamp: number;
@@ -8,11 +8,11 @@ type Command = {
     slideIds?: string[];
     currentIndex?: number;
   };
-};
+}
 
-type CommandHistory = {
+interface CommandHistory {
   past: Command[];
   future: Command[];
-};
+}
 
 export type { CommandHistory, Command };
