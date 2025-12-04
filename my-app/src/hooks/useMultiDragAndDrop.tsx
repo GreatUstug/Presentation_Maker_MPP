@@ -13,6 +13,7 @@ interface DragState {
   startX: number;
   startY: number;
   elementPositions: Map<string, { startX: number; startY: number }>;
+  draggedElements: string[];
 }
 
 export function useMultiDragAndDrop({
@@ -100,19 +101,20 @@ export function useMultiDragAndDrop({
     dragStateRef.current = {
       startX: e.clientX,
       startY: e.clientY,
-      elementPositions
+      elementPositions,
+      draggedElements: elementsToDrag
     };
 
     // Обработчики для document
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (!dragStateRef.current) return;
 
-      const { startX, startY, elementPositions } = dragStateRef.current;
+      const { startX, startY, elementPositions, draggedElements } = dragStateRef.current;
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
 
       // Перемещаем все выбранные элементы
-      elementsToDrag.forEach(elementId => {
+      draggedElements.forEach(elementId => {
         const initialPos = elementPositions.get(elementId);
         if (initialPos) {
           const element = slideElements.find(el => el.id === elementId);
@@ -138,6 +140,10 @@ export function useMultiDragAndDrop({
       setDraggingElements([]);
       dragStateRef.current = null;
       cleanupRef.current = null;
+
+      // Восстанавливаем нормальный курсор и выделение
+      document.body.style.userSelect = 'auto';
+      document.body.style.cursor = 'default';
     };
 
     document.addEventListener('mousemove', handleMouseMove);

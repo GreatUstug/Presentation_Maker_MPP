@@ -31,46 +31,31 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
   const resizeStateRef = useRef<ResizeState | null>(null);
 
-  const getCursorForDirection = useCallback((direction: ResizeDirection): string => {
-    switch (direction) {
-      case 'top-left': return 'nw-resize';
-      case 'top': return 'n-resize';
-      case 'top-right': return 'ne-resize';
-      case 'left': return 'w-resize';
-      case 'right': return 'e-resize';
-      case 'bottom-left': return 'sw-resize';
-      case 'bottom': return 's-resize';
-      case 'bottom-right': return 'se-resize';
-      default: return 'auto';
-    }
-  }, []);
-
   const checkBoundaries = useCallback((
     x: number,
     y: number,
     width: number,
     height: number,
-    minWidth: number = 20,
-    minHeight: number = 20
+    element?: SlideElement
   ) => {
-    let newX = x;
-    let newY = y;
-    let newWidth = width;
-    let newHeight = height;
+    let newX = Math.max(0, x);
+    let newY = Math.max(0, y);
 
-    // Гарантируем минимальные размеры
-    newWidth = Math.max(minWidth, newWidth);
-    newHeight = Math.max(minHeight, newHeight);
+    // Минимальные размеры в зависимости от типа элемента
+    let minWidth = 20;
+    let minHeight = 20;
 
-    if (newX < 0) {
-      newWidth += newX;
-      newX = 0;
+    if (element?.type === 'text') {
+      const textElement = element as any;
+      const text = textElement.content || '';
+      // Минимальная ширина зависит от длины текста
+      minWidth = Math.max(40, Math.min(text.length * 3, 200));
+      // Минимальная высота зависит от размера шрифта
+      minHeight = Math.max(30, Math.min((textElement.fontSize || 24) * 1.2, 100));
     }
 
-    if (newY < 0) {
-      newHeight += newY;
-      newY = 0;
-    }
+    let newWidth = Math.max(minWidth, width);
+    let newHeight = Math.max(minHeight, height);
 
     if (newX + newWidth > slideWidth) {
       newWidth = slideWidth - newX;
@@ -80,6 +65,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       newHeight = slideHeight - newY;
     }
 
+    // Повторная проверка минимальных размеров после корректировки границ
     newWidth = Math.max(minWidth, newWidth);
     newHeight = Math.max(minHeight, newHeight);
 
@@ -112,9 +98,6 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       aspectRatio,
     };
 
-    document.body.style.cursor = getCursorForDirection(direction);
-    document.body.style.userSelect = 'none';
-
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (!resizeStateRef.current) return;
 
@@ -127,19 +110,21 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
         elementStartY,
         elementStartWidth,
         elementStartHeight,
-        aspectRatio
+        aspectRatio,
       } = resizeStateRef.current;
 
       const deltaX = moveEvent.clientX - startX;
       const deltaY = moveEvent.clientY - startY;
 
       // Минимальные размеры
-      let minHeight = 20;
       let minWidth = 20;
+      let minHeight = 20;
 
       if (element.type === 'text') {
-        minHeight = Math.max(20, element.fontSize + 10);
-        minWidth = Math.max(20, element.fontSize);
+        const textElement = element as any;
+        const text = textElement.content || '';
+        minWidth = Math.max(40, Math.min(text.length * 3, 200));
+        minHeight = Math.max(30, Math.min((textElement.fontSize || 24) * 1.2, 100));
       }
 
       let newX = elementStartX;
@@ -186,35 +171,37 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
       // Сохранение пропорций при зажатом Shift
       if (moveEvent.shiftKey) {
-        const targetAspectRatio = aspectRatio;
         const widthChange = Math.abs(newWidth - elementStartWidth);
         const heightChange = Math.abs(newHeight - elementStartHeight);
 
+        // Используем большее изменение как основное
         if (widthChange > heightChange) {
-          const calculatedHeight = newWidth / targetAspectRatio;
-          newHeight = calculatedHeight;
+          const calculatedHeight = newWidth / aspectRatio;
+          newHeight = Math.max(minHeight, calculatedHeight);
+
+          // Корректируем позицию если изменяем сверху
           if (direction.includes('top')) {
             newY = elementStartY + (elementStartHeight - newHeight);
           }
+          if (direction.includes('left') && !direction.includes('right')) {
+            newX = elementStartX + (elementStartWidth - newWidth);
+          }
         } else {
-          const calculatedWidth = newHeight * targetAspectRatio;
-          newWidth = calculatedWidth;
+          const calculatedWidth = newHeight * aspectRatio;
+          newWidth = Math.max(minWidth, calculatedWidth);
+
+          // Корректируем позицию если изменяем слева
           if (direction.includes('left')) {
             newX = elementStartX + (elementStartWidth - newWidth);
           }
         }
       }
 
-      // Применяем проверку границ
-      const bounded = checkBoundaries(newX, newY, newWidth, newHeight, minWidth, minHeight);
+      const bounded = checkBoundaries(newX, newY, newWidth, newHeight, element);
       onElementResize(elementId, bounded.x, bounded.y, bounded.width, bounded.height);
     };
 
     const handleMouseUp = () => {
-      // Восстанавливаем стандартные стили
-      document.body.style.cursor = 'default';
-      document.body.style.userSelect = 'auto';
-
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
 
@@ -226,8 +213,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp, { once: true });
-
-  }, [onElementResize, checkBoundaries, getCursorForDirection]);
+  }, [onElementResize, checkBoundaries]);
 
   return {
     isResizing,

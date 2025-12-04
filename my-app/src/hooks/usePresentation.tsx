@@ -683,6 +683,8 @@ export function usePresentation() {
   // Внутри usePresentation.tsx исправляем handleElementSelect:
 
   const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
+    console.log('handleElementSelect called:', { elementId, isMultiSelect });
+
     if (!elementId) {
       // Клик на пустое место - очищаем выделение
       dispatch(clearElementSelection());

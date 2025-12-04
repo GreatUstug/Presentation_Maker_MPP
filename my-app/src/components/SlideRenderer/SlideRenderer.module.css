@@ -1,81 +1,106 @@
 /* SlideRenderer.module.css */
 .slideContainer {
     position: relative;
-    background-color: #f3e4f5;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    border-radius: 4px;
+    background-color: #f9f5ff;
+    width: 800px;
+    height: 600px;
+    border-radius: 8px;
     overflow: hidden;
+    box-shadow: 0 2px 10px rgba(138, 43, 226, 0.1);
 }
 
 .slideElement {
     position: absolute;
-    background-color: white;
-    border: 1px solid #ddd;
+    border: 1px solid #e6d6ff;
     box-sizing: border-box;
     user-select: none;
-    transition: border-color 0.2s ease;
+    border-radius: 4px;
+}
+
+/* Текстовые элементы с прозрачным фоном по умолчанию */
+.slideElement.textElement {
+    background-color: transparent;
+    border-color: rgba(138, 43, 226, 0.3);
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
+/* Стиль для очень маленького текста */
+.slideElement.textElement .smallText {
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+    padding: 1px 2px !important;
+    word-break: break-all !important;
 }
 
 .slideElement.interactive {
     cursor: grab;
 }
 
-.slideElement.interactive:hover {
-    border-color: #999;
+.slideElement.selectedElement {
+    border-color: #8a2be2;
+    z-index: 10;
+    box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.3);
 }
 
-.slideElement.selectedElement {
-    border-color: #4285f4;
-    z-index: 10;
+/* Для текстовых элементов - только рамка при выделении */
+.slideElement.textElement.selectedElement {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.3);
 }
 
 .slideElement.dragging {
-    opacity: 0.8;
+    opacity: 0.7;
     z-index: 100;
-    cursor: grabbing !important;
-}
-
-.slideElement.resizing {
-    z-index: 100;
+    cursor: grabbing;
 }
 
 .resizeHandle {
     position: absolute;
     width: 8px;
     height: 8px;
-    background-color: #4285f4;
+    background-color: #8a2be2;
     border: 1px solid white;
     border-radius: 50%;
     pointer-events: all;
 }
 
 .resizeHandle:hover {
-    background-color: #3367d6;
+    background-color: #6a1bb9;
     transform: scale(1.2);
 }
 
-.resizeHandle.active {
-    background-color: #3367d6;
-    transform: scale(1.2);
-}
-
+/* Угловые ручки */
 .resizeHandle.top-left {
     top: -4px;
     left: -4px;
     cursor: nw-resize;
 }
 
+.resizeHandle.top-right {
+    top: -4px;
+    right: -4px;
+    cursor: ne-resize;
+}
+
+.resizeHandle.bottom-left {
+    bottom: -4px;
+    left: -4px;
+    cursor: sw-resize;
+}
+
+.resizeHandle.bottom-right {
+    bottom: -4px;
+    right: -4px;
+    cursor: se-resize;
+}
+
+/* Боковые ручки */
 .resizeHandle.top {
     top: -4px;
     left: 50%;
     margin-left: -4px;
     cursor: n-resize;
-}
-
-.resizeHandle.top-right {
-    top: -4px;
-    right: -4px;
-    cursor: ne-resize;
 }
 
 .resizeHandle.right {
@@ -85,23 +110,11 @@
     cursor: e-resize;
 }
 
-.resizeHandle.bottom-right {
-    bottom: -4px;
-    right: -4px;
-    cursor: se-resize;
-}
-
 .resizeHandle.bottom {
     bottom: -4px;
     left: 50%;
     margin-left: -4px;
     cursor: s-resize;
-}
-
-.resizeHandle.bottom-left {
-    bottom: -4px;
-    left: -4px;
-    cursor: sw-resize;
 }
 
 .resizeHandle.left {
@@ -115,34 +128,30 @@
     position: absolute;
     top: 8px;
     left: 8px;
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: #8a2be2;
     color: white;
-    padding: 4px 8px;
-    border-radius: 4px;
+    padding: 2px 8px;
+    border-radius: 12px;
     font-size: 12px;
     font-weight: bold;
     z-index: 5;
 }
 
 .selectionBorder {
-    box-shadow: 0 0 0 1px #4285f4 inset;
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border: 2px solid #8a2be2;
+    pointer-events: none;
+    border-radius: 4px;
 }
 
 .selectionArea {
-    animation: selectionPulse 1s infinite;
-}
-
-@keyframes selectionPulse {
-    0% {
-        background-color: rgba(66, 133, 244, 0.2);
-        border-color: rgba(66, 133, 244, 0.8);
-    }
-    50% {
-        background-color: rgba(66, 133, 244, 0.3);
-        border-color: rgba(66, 133, 244, 1);
-    }
-    100% {
-        background-color: rgba(66, 133, 244, 0.2);
-        border-color: rgba(66, 133, 244, 0.8);
-    }
+    position: absolute;
+    background-color: rgba(138, 43, 226, 0.1);
+    border: 1px solid #8a2be2;
+    pointer-events: none;
+    z-index: 1000;
 }
