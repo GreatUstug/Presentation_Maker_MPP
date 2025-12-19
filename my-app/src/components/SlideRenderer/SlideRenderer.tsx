@@ -6,15 +6,13 @@ import { useMultiDragAndDrop } from '../../hooks/useMultiDragAndDrop';
 import { useResize } from '../../hooks/useResize';
 import type { ResizeDirection } from '../../hooks/useResize';
 import { useAreaSelection } from '../../hooks/useAreaSelection';
+import { useAppSelector } from '../../store/hooks';
+import { usePresentation } from '../../hooks/usePresentation';
 
 interface SlideRendererProps {
   slide: Slide;
   scale?: number;
   interactive?: boolean;
-  selectedElementIds?: string[];
-  onElementClick?: (elementId: string, isMultiSelect?: boolean) => void;
-  onElementMove?: (elementId: string, newX: number, newY: number) => void;
-  onElementResize?: (elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => void;
   className?: string;
   showSlideNumber?: boolean;
   slideIndex?: number;
@@ -32,16 +30,23 @@ function SlideRenderer({
                          slide,
                          scale = 1,
                          interactive = false,
-                         selectedElementIds = [],
-                         onElementClick,
-                         onElementMove,
-                         onElementResize,
                          className = "",
                          showSlideNumber = false,
                          slideIndex = 0,
                        }: SlideRendererProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isAreaSelectingRef = useRef(false);
+
+  // Используем хук usePresentation для получения обработчиков
+  const {
+    handleElementSelect,
+    handleElementMove,
+    handleElementResize
+  } = usePresentation();
+
+  // Получаем выбранные элементы из Redux
+  const selectionState = useAppSelector((state) => state.selection);
+  const selectedElementIds = selectionState.selectedElementIds;
 
   const getAllElements = useCallback(() => {
     return slide.elements.map(el => ({
@@ -61,10 +66,11 @@ function SlideRenderer({
   } = useAreaSelection({
     containerRef,
     onSelectionChange: (elementIds) => {
-      if (elementIds.length > 0 && interactive && onElementClick) {
-        onElementClick('', false);
+      if (elementIds.length > 0 && interactive) {
+        // Очищаем текущее выделение и выбираем все элементы в области
+        handleElementSelect('', false);
         elementIds.forEach((id, index) => {
-          onElementClick(id, index > 0);
+          handleElementSelect(id, index > 0);
         });
       }
     },
@@ -78,7 +84,7 @@ function SlideRenderer({
     cleanup: cleanupDrag
   } = useMultiDragAndDrop({
     selectedElementIds,
-    onElementMove: onElementMove || (() => {}),
+    onElementMove: handleElementMove,
     slideElements: slide.elements,
     slideWidth: SLIDE_WIDTH,
     slideHeight: SLIDE_HEIGHT
@@ -90,7 +96,7 @@ function SlideRenderer({
     currentResizeDirection,
     handleResizeStart
   } = useResize({
-    onElementResize: onElementResize || (() => {}),
+    onElementResize: handleElementResize,
     slideWidth: SLIDE_WIDTH,
     slideHeight: SLIDE_HEIGHT
   });
@@ -134,25 +140,25 @@ function SlideRenderer({
     e.stopPropagation();
     if (isAreaSelectingRef.current) return;
     const isMultiSelect = e.ctrlKey || e.metaKey || e.shiftKey;
-    onElementClick?.(element.id, isMultiSelect);
-  }, [onElementClick]);
+    handleElementSelect(element.id, isMultiSelect);
+  }, [handleElementSelect]);
 
   const handleElementMouseDownEvent = useCallback((e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
     e.preventDefault();
     if (isAreaSelecting) return;
-    if (!interactive || !onElementMove || isResizing) return;
+    if (!interactive || isResizing) return;
 
     const elementsToDrag = selectedElementIds.includes(element.id)
       ? selectedElementIds
       : [element.id];
 
     if (!selectedElementIds.includes(element.id)) {
-      onElementClick?.(element.id, false);
+      handleElementSelect(element.id, false);
     }
 
     handleElementMouseDown(e, element, elementsToDrag);
-  }, [interactive, isAreaSelecting, isResizing, selectedElementIds, onElementClick, onElementMove, handleElementMouseDown]);
+  }, [interactive, isAreaSelecting, isResizing, selectedElementIds, handleElementSelect, handleElementMouseDown]);
 
   const handleContainerMouseDown = useCallback((e: React.MouseEvent) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -169,9 +175,9 @@ function SlideRenderer({
     if ((target === containerRef.current ||
         target.closest(`.${styles.slideContainer}`) === containerRef.current) &&
       !target.closest(`.${styles.slideElement}`)) {
-      onElementClick?.('', false);
+      handleElementSelect('', false);
     }
-  }, [onElementClick]);
+  }, [handleElementSelect]);
 
   const calculateOptimalFontSize = useCallback((
     text: string,
@@ -181,15 +187,13 @@ function SlideRenderer({
   ): number => {
     if (!text || text.length === 0) return originalFontSize;
 
-    // Разбиваем текст на строки для оценки
     const words = text.split(' ');
     let estimatedLines = 1;
     let currentLineLength = 0;
 
-    // Оцениваем количество строк
     for (const word of words) {
       const wordLength = word.length;
-      if (currentLineLength + wordLength + 1 > 30) { // Примерное ограничение по символам в строке
+      if (currentLineLength + wordLength + 1 > 30) {
         estimatedLines++;
         currentLineLength = wordLength;
       } else {
@@ -197,17 +201,11 @@ function SlideRenderer({
       }
     }
 
-    // Рассчитываем максимальный размер шрифта на основе высоты
     const maxHeightBasedSize = availableHeight * 0.8 / estimatedLines;
-
-    // Рассчитываем максимальный размер шрифта на основе ширины
     const avgCharsPerLine = Math.max(1, text.length / estimatedLines);
-    const maxWidthBasedSize = availableWidth * 0.9 / avgCharsPerLine * 1.6; // Коэффициент для ширины символов
+    const maxWidthBasedSize = availableWidth * 0.9 / avgCharsPerLine * 1.6;
 
-    // Берем минимальный из двух расчетов, чтобы текст помещался
     let optimalSize = Math.min(maxHeightBasedSize, maxWidthBasedSize, originalFontSize);
-
-    // Ограничиваем минимальным и максимальным размером
     optimalSize = Math.max(MIN_FONT_SIZE, Math.min(optimalSize, MAX_FONT_SIZE));
 
     return Math.floor(optimalSize);
@@ -220,11 +218,9 @@ function SlideRenderer({
     const originalFontSize = textElement.fontSize || 24;
     const content = textElement.content || '';
 
-    // Минимальные размеры для текстового элемента
     const minWidthForText = Math.max(40, content.length * 3);
     const minHeightForText = Math.max(30, originalFontSize * 1.2);
 
-    // Если элемент слишком маленький для текста, возвращаем минимальный размер
     if (width < minWidthForText || height < minHeightForText) {
       return MIN_FONT_SIZE;
     }
@@ -274,7 +270,7 @@ function SlideRenderer({
   }, [handleResizeStart]);
 
   const renderResizeHandles = useCallback((element: SlideElement) => {
-    if (!interactive || !onElementResize || selectedElementIds.length !== 1 || !selectedElementIds.includes(element.id)) {
+    if (!interactive || selectedElementIds.length !== 1 || !selectedElementIds.includes(element.id)) {
       return null;
     }
 
@@ -297,7 +293,7 @@ function SlideRenderer({
         onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as ResizeDirection)}
       />
     ));
-  }, [interactive, onElementResize, selectedElementIds, handleResizeHandleMouseDown]);
+  }, [interactive, selectedElementIds, handleResizeHandleMouseDown]);
 
   const renderElementContent = useCallback((el: SlideElement) => {
     if (el.type === "text") {

@@ -1,27 +1,26 @@
-
 import { useState, useRef } from 'react';
 import ViewerSlideShow from '../ViewerSlideShow/ViewerSlideShow.tsx';
 import styles from './SlidesViewer.module.css';
-import type { Slide, Slides, SlideSelection } from "../../types/slides.ts";
+import { useAppSelector } from '../../store/hooks';
+import { usePresentation } from '../../hooks/usePresentation';
 
-interface SlidesViewerProps {
-  slides: Slides;
-  currentIndex: number;
-  onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
-  onSlideOrderChange: (newSlides: Slides) => void;
-  slideSelection: SlideSelection;
-}
+function SlidesViewer() {
+  // Используем хук usePresentation для получения обработчиков
+  const {
+    handleSelectSlide,
+    handleSlideOrderChange
+  } = usePresentation();
 
-function SlidesViewer({
-                        slides,
-                        currentIndex,
-                        onSelectSlide,
-                        onSlideOrderChange,
-                        slideSelection,
-                      }: SlidesViewerProps) {
+  // Получаем состояние из Redux
+  const slidesState = useAppSelector((state) => state.slides);
+  const presentationState = useAppSelector((state) => state.presentation);
+  const selectionState = useAppSelector((state) => state.selection);
+
   const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const currentIndex = slidesState.slideOrder.findIndex(id => id === presentationState.currentSlideId);
 
   const handleDragStart = (index: number) => {
     setDraggingIndex(index);
@@ -46,7 +45,7 @@ function SlidesViewer({
       return;
     }
 
-    if (slideSelection.slideIds.length > 1) {
+    if (selectionState.selectedSlideIds.length > 1) {
       moveMultipleSlides(toIndex);
     } else {
       moveSingleSlide(draggingIndex, toIndex);
@@ -59,30 +58,30 @@ function SlidesViewer({
   const moveSingleSlide = (fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
 
-    const newSlides = [...slides];
+    const newSlides = [...slidesState.slides];
     const [movedSlide] = newSlides.splice(fromIndex, 1);
 
     const adjustedToIndex = fromIndex < toIndex ? toIndex - 1 : toIndex;
     newSlides.splice(adjustedToIndex, 0, movedSlide);
 
-    onSlideOrderChange(newSlides);
+    handleSlideOrderChange(newSlides);
   };
 
   const moveMultipleSlides = (toIndex: number) => {
-    const selectedIndexes = slideSelection.slideIds
-      .map(id => slides.findIndex(slide => slide.id === id))
+    const selectedIndexes = selectionState.selectedSlideIds
+      .map(id => slidesState.slides.findIndex(slide => slide.id === id))
       .sort((a, b) => a - b);
 
     if (selectedIndexes.length === 0) return;
 
-    const newSlides = [...slides];
+    const newSlides = [...slidesState.slides];
     const movedSlides = [];
 
     // Удаляем выбранные слайды с конца, чтобы не сбивать индексы
     for (let i = selectedIndexes.length - 1; i >= 0; i--) {
       const index = selectedIndexes[i];
       const [slide] = newSlides.splice(index, 1);
-      movedSlides.unshift(slide); // Сохраняем в исходном порядке
+      movedSlides.unshift(slide);
     }
 
     let adjustedToIndex = toIndex;
@@ -93,7 +92,7 @@ function SlidesViewer({
     adjustedToIndex = Math.min(adjustedToIndex, newSlides.length);
 
     newSlides.splice(adjustedToIndex, 0, ...movedSlides);
-    onSlideOrderChange(newSlides);
+    handleSlideOrderChange(newSlides);
   };
 
   const handleDragEnd = () => {
@@ -101,14 +100,13 @@ function SlidesViewer({
     setDragOverIndex(null);
   };
 
-
   const handleContainerDrop = (e: React.DragEvent) => {
     e.preventDefault();
     if (draggingIndex === null) return;
 
-    const targetIndex = slides.length; // Индекс после последнего слайда
+    const targetIndex = slidesState.slides.length;
 
-    if (slideSelection.slideIds.length > 1) {
+    if (selectionState.selectedSlideIds.length > 1) {
       moveMultipleSlides(targetIndex);
     } else {
       moveSingleSlide(draggingIndex, targetIndex);
@@ -120,7 +118,7 @@ function SlidesViewer({
 
   const handleContainerDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    setDragOverIndex(slides.length); // Устанавливаем специальное значение для индикации drop в конец
+    setDragOverIndex(slidesState.slides.length);
   };
 
   return (
@@ -131,26 +129,13 @@ function SlidesViewer({
       onDragOver={handleContainerDragOver}
     >
       <h3 className={styles.viewerTitle}>Слайды</h3>
-      {slides.map((slide: Slide, index) => (
+      {slidesState.slides.map((slide, index) => (
         <ViewerSlideShow
           key={slide.id}
-          slide={slide}
           index={index}
-          currentIndex={currentIndex}
-          onSelectSlide={onSelectSlide}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onDragEnd={handleDragEnd}
-          isDragging={draggingIndex === index}
-          isDragOver={dragOverIndex === index}
-          isDropAllowed={draggingIndex !== null}
-          isSelected={slideSelection.slideIds.includes(slide.id)}
-          selectedSlideIds={slideSelection.slideIds}
         />
       ))}
-      {dragOverIndex === slides.length && (
+      {dragOverIndex === slidesState.slides.length && (
         <div className={styles.placeholder}>Перетащите сюда для перемещения в конец</div>
       )}
     </div>

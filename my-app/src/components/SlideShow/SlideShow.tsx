@@ -1,28 +1,34 @@
-// SlideShow.tsx
 import styles from "./SlideShow.module.css";
-import type { Slide } from "../../types/slides.ts";
 import SlideRenderer from '../SlideRenderer/SlideRenderer';
+import { useAppSelector } from '../../store/hooks';
 
-interface SlideShowProps {
-  slide: Slide;
-  onElementSelect: (elementId: string, isMultiSelect?: boolean) => void;
-  onElementMove: (elementId: string, newX: number, newY: number) => void;
-  selectedElementIds: string[];
-  onElementResize?: (elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => void;
-}
+function SlideShow() {
+  // Получаем состояние из Redux
+  const slidesState = useAppSelector((state) => state.slides);
+  const presentationState = useAppSelector((state) => state.presentation);
+  const elementsState = useAppSelector((state) => state.elements);
 
-function SlideShow({ slide, onElementSelect, onElementMove, selectedElementIds, onElementResize }: SlideShowProps) {
+  // Получаем текущий слайд
+  const currentSlideId = presentationState.currentSlideId;
+  const currentSlide = slidesState.slides.find(s => s.id === currentSlideId);
+  const currentSlideElements = currentSlideId ? elementsState.elementsBySlide[currentSlideId] || [] : [];
+
+  const slide = currentSlide ? {
+    ...currentSlide,
+    elements: currentSlideElements
+  } : null;
+
+  if (!slide) {
+    return null;
+  }
+
   return (
     <div className={styles.SlideShowContainer}>
       <SlideRenderer
         slide={slide}
         scale={1}
         interactive={true}
-        selectedElementIds={selectedElementIds} // Передаем в SlideRenderer
-        onElementClick={onElementSelect}
-        onElementMove={onElementMove}
         className={styles.SlideShow}
-        onElementResize={onElementResize}
       />
     </div>
   );

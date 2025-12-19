@@ -1,4 +1,4 @@
-// App.tsx - только измененная часть
+// App.tsx
 import React, { useEffect, useState, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './store/';
@@ -28,12 +28,6 @@ function PresentationEditor() {
     presentation,
     handleTitleChange,
     handleAction,
-    handleSlideOrderChange,
-    handleElementMove,
-    handleElementResize,
-    handleApplyBackground,
-    handleElementSelect,
-    handleSelectSlide,
     clearAllSelections,
     scheduleSave,
     savePresentation,
@@ -122,6 +116,7 @@ function PresentationEditor() {
   ]);
 
   const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
+    const { handleApplyBackground } = usePresentation();
     let background: any = null;
 
     switch (newBackgroundData.type) {
@@ -149,7 +144,7 @@ function PresentationEditor() {
 
     handleApplyBackground(background);
     backgroundModal.close();
-  }, [handleApplyBackground, backgroundModal]);
+  }, [backgroundModal]);
 
   const handleLogout = React.useCallback(async () => {
     try {
@@ -286,17 +281,7 @@ function PresentationEditor() {
         canRedo={presentation.history.future.length > 0}
       />
 
-      <BodyPresentationMaker
-        Slides={presentation.slides}
-        CurrentIndex={presentation.currentIndex}
-        onSelectSlide={handleSelectSlide}
-        onElementSelect={handleElementSelect}
-        onElementMove={handleElementMove}
-        onElementResize={handleElementResize}
-        onSlideOrderChange={handleSlideOrderChange}
-        slideSelection={{ slideIds: presentation.selectedContent.slideIds, startIndex: -1 }}
-        selectedElementIds={presentation.selectedContent.elementIds}
-      />
+      <BodyPresentationMaker />
 
       {backgroundModal.isOpen && (
         <BackgroundEditorModal

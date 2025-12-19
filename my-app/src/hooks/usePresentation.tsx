@@ -680,8 +680,6 @@ export function usePresentation() {
   }, [dispatch, getCurrentSlide]);
 
   // Обработка выбора элемента
-  // Внутри usePresentation.tsx исправляем handleElementSelect:
-
   const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
     console.log('handleElementSelect called:', { elementId, isMultiSelect });
 

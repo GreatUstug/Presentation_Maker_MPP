@@ -1,53 +1,42 @@
 import React, { useRef } from 'react';
 import styles from "./ViewerSlideShow.module.css";
-import type { Slide } from "../../types/slides.ts";
 import SlideRenderer from '../SlideRenderer/SlideRenderer';
+import { useAppSelector } from '../../store/hooks';
+import { usePresentation } from '../../hooks/usePresentation';
 
 interface ViewerSlideShowProps {
-  slide: Slide;
   index: number;
-  currentIndex: number;
-  onSelectSlide: (index: number, isMultiSelect?: boolean) => void;
-  onDragStart: (index: number) => void;
-  onDragOver: (e: React.DragEvent, index: number) => void;
-  onDragLeave: (e: React.DragEvent) => void;
-  onDrop: (e: React.DragEvent, index: number) => void;
-  onDragEnd: () => void;
-  isDragging: boolean;
-  isDragOver: boolean;
-  isDropAllowed: boolean;
-  isSelected: boolean;
-  selectedSlideIds: string[];
 }
 
-function ViewerSlideShow({
-                           slide,
-                           index,
-                           currentIndex,
-                           onSelectSlide,
-                           onDragStart,
-                           onDragOver,
-                           onDragLeave,
-                           onDrop,
-                           onDragEnd,
-                           isDragging,
-                           isDragOver,
-                           isDropAllowed,
-                           isSelected,
-                           selectedSlideIds,
-                         }: ViewerSlideShowProps) {
+function ViewerSlideShow({ index }: ViewerSlideShowProps) {
+  // Используем хук usePresentation для получения обработчиков
+  const {
+    handleSelectSlide
+  } = usePresentation();
+
+  // Получаем состояние из Redux
+  const slidesState = useAppSelector((state) => state.slides);
+  const presentationState = useAppSelector((state) => state.presentation);
+  const selectionState = useAppSelector((state) => state.selection);
+
+  const slide = slidesState.slides[index];
+  const currentIndex = slidesState.slideOrder.findIndex(id => id === presentationState.currentSlideId);
+  const isSelected = selectionState.selectedSlideIds.includes(slide.id);
+
   const dragRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
+  const [isDragOver, setIsDragOver] = React.useState(false);
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     const isMultiSelect = e.ctrlKey || e.metaKey;
-    onSelectSlide(index, isMultiSelect);
+    handleSelectSlide(index, isMultiSelect);
   };
 
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.setData('text/plain', index.toString());
     e.dataTransfer.effectAllowed = 'move';
-    onDragStart(index);
+    setIsDragging(true);
 
     if (dragRef.current) {
       dragRef.current.style.opacity = '0.5';
@@ -58,7 +47,24 @@ function ViewerSlideShow({
     if (dragRef.current) {
       dragRef.current.style.opacity = '1';
     }
-    onDragEnd();
+    setIsDragging(false);
+    setIsDragOver(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    // Логика перемещения обрабатывается в SlidesViewer
   };
 
   return (
@@ -72,17 +78,17 @@ function ViewerSlideShow({
       onClick={handleClick}
       draggable={true}
       onDragStart={handleDragStart}
-      onDragOver={(e) => isDropAllowed && onDragOver(e, index)}
-      onDragLeave={onDragLeave}
-      onDrop={(e) => isDropAllowed && onDrop(e, index)}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       onDragEnd={handleDragEnd}
     >
       <div className={styles.slideHeader}>
         <div className={styles.viewerSlideShowNum}>
           {index + 1}
-          {isSelected && selectedSlideIds.length > 1 && (
+          {isSelected && selectionState.selectedSlideIds.length > 1 && (
             <span className={styles.selectionBadge}>
-              {selectedSlideIds.indexOf(slide.id) + 1}
+              {selectionState.selectedSlideIds.indexOf(slide.id) + 1}
             </span>
           )}
         </div>
@@ -95,7 +101,7 @@ function ViewerSlideShow({
       <div className={styles.slidePreview}>
         <SlideRenderer
           slide={slide}
-          scale={0.40} // Уменьшенный масштаб для лучшего отображения
+          scale={0.40}
           interactive={false}
           showSlideNumber={false}
           className={styles.slideRenderer}
