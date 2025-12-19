@@ -90,6 +90,22 @@ function generateId(): string {
   return Math.random().toString(36).substring(2, 9);
 }
 
+// Метод для загрузки как Data URL
+async function uploadImageAsDataURL(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        resolve(e.target.result as string);
+      } else {
+        reject(new Error('Не удалось прочитать файл'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Ошибка чтения файла'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export const appwriteService = {
   // Метод для установки флага логаута
   setLoggingOut: (loggingOut: boolean) => {
@@ -131,19 +147,109 @@ export const appwriteService = {
     }
   },
 
+  // ОБНОВЛЕНО: Метод загрузки изображения без использования трансформаций
   async uploadImage(file: File): Promise<string> {
     try {
-      await this.ensureAuthenticatedSession();
+      console.log('🚀 Начало загрузки изображения...', {
+        name: file.name,
+        type: file.type,
+        size: `${(file.size / 1024).toFixed(2)} KB`
+      });
 
-      console.log('Начало загрузки изображения...');
+      // Проверяем аутентификацию
+      try {
+        await this.ensureAuthenticatedSession();
+      } catch (authError) {
+        console.error('❌ Ошибка аутентификации:', authError);
+        throw new Error('Для загрузки изображений требуется войти в систему');
+      }
+
+      // Валидация файла
+      const MAX_SIZE = 10 * 1024 * 1024; // 10MB максимум
+      if (file.size > MAX_SIZE) {
+        throw new Error(`Файл слишком большой. Максимальный размер: ${(MAX_SIZE / 1024 / 1024).toFixed(1)} MB`);
+      }
+
+      // Разрешенные типы файлов
+      const ALLOWED_TYPES = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'image/svg+xml'
+      ];
+
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        throw new Error('Поддерживаются только файлы изображений (JPEG, PNG, GIF, WebP, SVG)');
+      }
+
+      // Загружаем файл в Storage
       const fileId = ID.unique();
-      const response = await storage.createFile(BUCKET_ID, fileId, file);
+      console.log('📤 Загрузка файла в Storage...');
 
-      console.log('Изображение загружено, получение URL...');
-      return storage.getFilePreview(BUCKET_ID, response.$id);
+      const response = await storage.createFile(
+        BUCKET_ID,
+        fileId,
+        file
+      );
+
+      console.log('✅ Файл загружен в Storage, ID:', response.$id);
+
+      // ВАЖНО: Используем getFileView вместо getFilePreview для избежания трансформаций
+      // На бесплатном тарифе Appwrite трансформации недоступны
+      const fileUrl = storage.getFileView(BUCKET_ID, response.$id);
+
+      console.log('🔗 Получен URL файла:', fileUrl);
+
+      // Проверяем, что URL валиден (но не загружаем изображение полностью)
+      if (!fileUrl || typeof fileUrl !== 'string') {
+        throw new Error('Не удалось получить URL файла');
+      }
+
+      // Простая проверка URL без загрузки изображения
+      if (!fileUrl.startsWith('http') && !fileUrl.startsWith('data:')) {
+        console.warn('URL имеет неожиданный формат:', fileUrl.substring(0, 100));
+      }
+
+      console.log('🎉 Изображение успешно загружено');
+      return fileUrl;
+
     } catch (error: any) {
-      console.error('Error uploading image:', error);
-      throw new Error('Не удалось загрузить изображение: ' + error.message);
+      console.error('❌ Критическая ошибка загрузки изображения:', {
+        message: error.message,
+        code: error.code,
+        type: error.type
+      });
+
+      // Обработка специфических ошибок Appwrite
+      if (error.code === 403 && error.type === 'storage_image_transformations_blocked') {
+        console.warn('ℹ️ Трансформации изображений недоступны на бесплатном тарифе');
+        console.log('🔄 Пробуем загрузить изображение как Data URL...');
+
+        try {
+          // Используем Data URL как fallback
+          const dataUrl = await uploadImageAsDataURL(file);
+          console.log('✅ Изображение загружено как Data URL');
+          return dataUrl;
+        } catch (dataUrlError: any) {
+          console.error('❌ Ошибка загрузки как Data URL:', dataUrlError);
+          throw new Error('Не удалось загрузить изображение. Попробуйте другой файл');
+        }
+      }
+
+      // Обработка других ошибок
+      if (error.code === 401) {
+        throw new Error('Требуется аутентификация. Войдите в систему');
+      } else if (error.code === 400) {
+        throw new Error('Неверный формат файла');
+      } else if (error.code === 429) {
+        throw new Error('Слишком много запросов. Попробуйте позже');
+      } else if (error.message.includes('network')) {
+        throw new Error('Проблема с сетью. Проверьте подключение к интернету');
+      }
+
+      throw new Error(`Ошибка загрузки изображения: ${error.message || 'Неизвестная ошибка'}`);
     }
   },
 
@@ -313,6 +419,30 @@ export const appwriteService = {
       return {
         isAuthenticated: false
       };
+    }
+  },
+
+  // ДОБАВЛЕНО: Отладочная функция для проверки Storage
+  async debugStorage(): Promise<void> {
+    try {
+      console.log('=== Debug Storage Info ===');
+      console.log('Bucket ID:', BUCKET_ID);
+
+      // Попробуйте получить список файлов
+      const files = await storage.listFiles(BUCKET_ID);
+      console.log('Files in bucket:', files.files.length);
+
+      // Проверьте права
+      try {
+        const user = await account.get();
+        console.log('Current user:', user.$id, user.email);
+      } catch (authError) {
+        console.log('No authenticated user');
+      }
+
+      console.log('=== End Debug ===');
+    } catch (error) {
+      console.error('Debug error:', error);
     }
   }
 };

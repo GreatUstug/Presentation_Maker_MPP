@@ -422,6 +422,7 @@ export function usePresentation() {
   }, [dispatch, historyState.future, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide, getFullPresentationState]);
 
   // Обработка добавления изображения
+  // hooks/usePresentation.tsx - только часть handleAddImage
   const handleAddImage = useCallback(async (file?: File) => {
     let selectedFile = file;
 
@@ -452,28 +453,11 @@ export function usePresentation() {
     }
 
     try {
-      console.log('Загрузка изображения в Storage...', {
-        name: selectedFile.name,
-        type: selectedFile.type,
-        size: selectedFile.size
-      });
+      console.log('🖼️ Загрузка изображения...');
 
+      // Используем обновленный метод uploadImage
       const url = await appwriteService.uploadImage(selectedFile);
-      console.log('Изображение загружено, URL:', url);
-
-      // Тестируем URL
-      await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => {
-          console.log('Изображение успешно загружено в DOM');
-          resolve(undefined);
-        };
-        img.onerror = () => {
-          console.error('Ошибка загрузки изображения в DOM');
-          reject(new Error('Изображение недоступно по указанному URL'));
-        };
-        img.src = url;
-      });
+      console.log('✅ URL получен:', url.substring(0, 100) + '...');
 
       // Добавляем элемент изображения
       const currentSlide = getCurrentSlide();
@@ -482,17 +466,20 @@ export function usePresentation() {
         return;
       }
 
+      // Определяем source на основе типа URL
+      const source = url.startsWith('data:') ? 'dataurl' : 'storage';
+
       dispatch(addImageElementAction({
         slideId: currentSlide.id,
         url,
         x: 200,
         y: 200,
-        source: 'storage'
+        source: source as any
       }));
 
-      console.log('Элемент изображения добавлен в презентацию');
+      console.log('🎉 Элемент изображения добавлен в презентацию');
     } catch (error) {
-      console.error('Failed to upload image:', error);
+      console.error('❌ Failed to upload image:', error);
       alert('Ошибка загрузки изображения: ' + (error as Error).message);
     }
   }, [dispatch, getCurrentSlide]);
