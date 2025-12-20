@@ -1,4 +1,3 @@
-// hooks/usePresentation.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ
 import { useCallback, useRef, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import type { ToolAction } from '../components/ToolBar/ToolBar';
@@ -559,22 +558,6 @@ export function usePresentation() {
     }, 3000);
   }, [savePresentation]);
 
-  // Инициализация при первом рендере
-  useEffect(() => {
-    if (slidesState.slideOrder.length === 0 && slidesState.slides.length > 0) {
-      dispatch(initializeSlideOrder());
-    }
-
-    if (!presentationState.currentSlideId && slidesState.slideOrder.length > 0) {
-      dispatch(setCurrentSlideId(slidesState.slideOrder[0]));
-      dispatch(setActiveSlide(slidesState.slideOrder[0]));
-    }
-
-    slidesState.slides.forEach(slide => {
-      dispatch(initializeSlideElements(slide.id));
-    });
-  }, [dispatch, slidesState.slides, slidesState.slideOrder, presentationState.currentSlideId]);
-
   // Получение текущего слайда
   const getCurrentSlide = useCallback((): Slide | null => {
     if (!presentationState.currentSlideId) {
@@ -880,6 +863,64 @@ export function usePresentation() {
       dispatch(setRecording(true));
     }
   }, [dispatch, historyState.future, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide]);
+
+  // Обработчик клавиатурных событий для undo/redo
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    // Проверяем, что пользователь не вводит текст в поле ввода
+    const isInputFocused =
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLTextAreaElement ||
+      (event.target instanceof HTMLElement && event.target.isContentEditable);
+
+    if (isInputFocused) {
+      return;
+    }
+
+    // Ctrl+Z для undo
+    if ((event.ctrlKey || event.metaKey) && event.key === 'z' && !event.shiftKey) {
+      event.preventDefault();
+      if (historyState.past.length > 0) {
+        console.log('Undo via Ctrl+Z');
+        handleUndo();
+      }
+    }
+
+    // Ctrl+Y или Ctrl+Shift+Z для redo
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      (event.key === 'y' || (event.key === 'z' && event.shiftKey))
+    ) {
+      event.preventDefault();
+      if (historyState.future.length > 0) {
+        console.log('Redo via Ctrl+Y/Ctrl+Shift+Z');
+        handleRedo();
+      }
+    }
+  }, [handleUndo, handleRedo, historyState.past.length, historyState.future.length]);
+
+  // Инициализация при первом рендере
+  useEffect(() => {
+    if (slidesState.slideOrder.length === 0 && slidesState.slides.length > 0) {
+      dispatch(initializeSlideOrder());
+    }
+
+    if (!presentationState.currentSlideId && slidesState.slideOrder.length > 0) {
+      dispatch(setCurrentSlideId(slidesState.slideOrder[0]));
+      dispatch(setActiveSlide(slidesState.slideOrder[0]));
+    }
+
+    slidesState.slides.forEach(slide => {
+      dispatch(initializeSlideElements(slide.id));
+    });
+
+    // Добавляем обработчик клавиатурных событий
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      // Удаляем обработчик при размонтировании
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [dispatch, slidesState.slides, slidesState.slideOrder, presentationState.currentSlideId, handleKeyDown]);
 
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
