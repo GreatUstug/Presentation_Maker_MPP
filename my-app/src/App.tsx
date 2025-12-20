@@ -1,4 +1,4 @@
-// App.tsx
+// App.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ
 import React, { useEffect, useState, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './store/';
@@ -34,6 +34,8 @@ function PresentationEditor() {
     resetPresentationState,
     handleUndo,
     handleRedo,
+    handleApplyBackground,
+    handleAddImage,
   } = usePresentation();
 
   const backgroundModal = useModal();
@@ -102,6 +104,9 @@ function PresentationEditor() {
       case "redo":
         handleRedo();
         break;
+      case "addImage":
+        handleAddImage();
+        break;
       default:
         handleAction(action);
     }
@@ -112,11 +117,11 @@ function PresentationEditor() {
     savePresentation,
     handleAction,
     handleUndo,
-    handleRedo
+    handleRedo,
+    handleAddImage,
   ]);
 
   const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
-    const { handleApplyBackground } = usePresentation();
     let background: any = null;
 
     switch (newBackgroundData.type) {
@@ -127,7 +132,7 @@ function PresentationEditor() {
         background = {
           type: 'image',
           url: newBackgroundData.url!,
-          source: 'storage'
+          source: 'external'
         };
         break;
       case 'gradient':
@@ -144,7 +149,7 @@ function PresentationEditor() {
 
     handleApplyBackground(background);
     backgroundModal.close();
-  }, [backgroundModal]);
+  }, [backgroundModal, handleApplyBackground]);
 
   const handleLogout = React.useCallback(async () => {
     try {

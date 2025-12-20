@@ -1,4 +1,4 @@
-// hooks/usePresentation.tsx
+// hooks/usePresentation.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ
 import { useCallback, useRef, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import type { ToolAction } from '../components/ToolBar/ToolBar';
@@ -6,7 +6,7 @@ import { appwriteService } from '../services/appwriteService';
 import type { Presentation } from '../types/presentation';
 import type { Slide } from '../types/slides';
 
-// Импорт действий из новых слайсов
+// Импорт действий из слайсов
 import {
   updatePresentationId,
   updateTitle as updatePresentationTitle,
@@ -49,8 +49,6 @@ import {
   selectElements,
   clearSelection,
   setActiveSlide,
-  toggleSlideSelection,
-  toggleElementSelection,
   clearElementSelection,
   clearSlideSelection,
   resetSelection,
@@ -69,20 +67,509 @@ export function usePresentation() {
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const lastSavedRef = useRef<string>('');
 
+  // Функция для добавления команды в историю
+  const addCommandToHistory = useCallback((command: any) => {
+    if (!command) return;
+
+    // Добавляем текущий контекст выделения
+    const enhancedCommand = {
+      ...command,
+      context: {
+        selectedSlideIds: selectionState.selectedSlideIds,
+        selectedElementIds: selectionState.selectedElementIds,
+        activeSlideId: selectionState.activeSlideId,
+      }
+    };
+
+    dispatch(addToHistory(enhancedCommand));
+  }, [dispatch, selectionState]);
+
+  // Функция для обновления заголовка с записью в историю
+  const handleTitleChange = useCallback((newTitle: string) => {
+    const oldTitle = presentationState.title;
+
+    // Создаем команду для истории
+    const command = {
+      type: 'UPDATE_TITLE',
+      payload: {
+        oldTitle,
+        newTitle,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Применяем изменение
+    dispatch(updatePresentationTitle(newTitle));
+    dispatch(updatePresentationDate());
+  }, [dispatch, presentationState.title, addCommandToHistory]);
+
+  // Функция для добавления слайда с записью в историю
+  const handleAddSlide = useCallback(() => {
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+    const insertIndex = currentIndex !== -1 ? currentIndex + 1 : slidesState.slides.length;
+
+    // Генерируем ID для нового слайда
+    const newSlideId = `slide_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    // Создаем команду для истории
+    const command = {
+      type: 'ADD_SLIDE',
+      payload: {
+        slideId: newSlideId,
+        index: insertIndex,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Применяем действие
+    dispatch(addSlideAction({
+      index: insertIndex,
+      slide: {
+        id: newSlideId,
+        background: null,
+        elements: [],
+        date_created: Date.now(),
+        date_updated: Date.now(),
+      }
+    }));
+
+    // Устанавливаем новый слайд как текущий
+    dispatch(setCurrentSlideId(newSlideId));
+    dispatch(setActiveSlide(newSlideId));
+    dispatch(clearElementSelection());
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, addCommandToHistory]);
+
+  // Функция для удаления слайда с записью в историю
+  const handleDeleteSlide = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide || slidesState.slides.length <= 1) {
+      alert('Нельзя удалить последний слайд');
+      return;
+    }
+
+    const slideIndex = slidesState.slides.findIndex(s => s.id === currentSlide.id);
+
+    // Создаем команду для истории
+    const command = {
+      type: 'DELETE_SLIDE',
+      payload: {
+        slide: { ...currentSlide },
+        index: slideIndex,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Удаляем слайд
+    dispatch(deleteSlideAction(currentSlide.id));
+
+    // Выбираем следующий или предыдущий слайд
+    const currentOrderIndex = slidesState.slideOrder.indexOf(currentSlide.id);
+    let nextSlideId: string | null = null;
+
+    if (currentOrderIndex < slidesState.slideOrder.length - 1) {
+      nextSlideId = slidesState.slideOrder[currentOrderIndex + 1];
+    } else if (currentOrderIndex > 0) {
+      nextSlideId = slidesState.slideOrder[currentOrderIndex - 1];
+    }
+
+    if (nextSlideId) {
+      dispatch(setCurrentSlideId(nextSlideId));
+      dispatch(setActiveSlide(nextSlideId));
+    }
+  }, [dispatch, slidesState, presentationState.currentSlideId, addCommandToHistory]);
+
+  // Функция для добавления текстового элемента с записью в историю
+  const handleAddTextElement = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const newElementId = `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    // Создаем команду для истории
+    const command = {
+      type: 'ADD_TEXT_ELEMENT',
+      payload: {
+        elementId: newElementId,
+        slideId: currentSlide.id,
+        x: 100,
+        y: 100,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Добавляем элемент
+    dispatch(addTextElementAction({
+      slideId: currentSlide.id,
+      x: 100,
+      y: 100,
+      content: 'Новый текст'
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, addCommandToHistory]);
+
+  // Функция для добавления изображения с записью в историю
+  const handleAddImage = useCallback(async (file?: File) => {
+    let selectedFile = file;
+
+    if (!selectedFile) {
+      selectedFile = await new Promise<File | null>((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.style.display = 'none';
+
+        input.onchange = (e) => {
+          const file = (e.target as HTMLInputElement).files?.[0] || null;
+          resolve(file);
+        };
+
+        document.body.appendChild(input);
+        input.click();
+
+        setTimeout(() => {
+          document.body.removeChild(input);
+        }, 1000);
+      });
+    }
+
+    if (!selectedFile) {
+      console.log('Файл не выбран');
+      return;
+    }
+
+    try {
+      console.log('🖼️ Загрузка изображения...');
+
+      // Используем appwriteService для загрузки
+      const url = await appwriteService.uploadImage(selectedFile);
+      console.log('✅ URL получен:', url.substring(0, 100) + '...');
+
+      // Получаем текущий слайд
+      const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+      if (!currentSlide) {
+        console.error('Нет текущего слайда для добавления изображения');
+        return;
+      }
+
+      const newElementId = `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+      // Создаем команду для истории
+      const command = {
+        type: 'ADD_IMAGE_ELEMENT',
+        payload: {
+          elementId: newElementId,
+          slideId: currentSlide.id,
+          url,
+          x: 200,
+          y: 200,
+          source: 'storage'
+        },
+        timestamp: Date.now(),
+      };
+
+      // Добавляем в историю
+      addCommandToHistory(command);
+
+      // Добавляем элемент изображения
+      dispatch(addImageElementAction({
+        slideId: currentSlide.id,
+        url,
+        x: 200,
+        y: 200,
+        source: 'storage' as any
+      }));
+
+      console.log('🎉 Элемент изображения добавлен в презентацию');
+    } catch (error) {
+      console.error('❌ Failed to upload image:', error);
+      alert('Ошибка загрузки изображения: ' + (error as Error).message);
+    }
+  }, [dispatch, slidesState, presentationState.currentSlideId, addCommandToHistory]);
+
+  // Функция для удаления элемента с записью в историю
+  const handleDeleteElement = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide || selectionState.selectedElementIds.length === 0) return;
+
+    const elementsToDelete = elementsState.elementsBySlide[currentSlide.id]?.filter(el =>
+      selectionState.selectedElementIds.includes(el.id)
+    ) || [];
+
+    if (elementsToDelete.length === 0) return;
+
+    // Создаем команды для истории
+    elementsToDelete.forEach(element => {
+      const command = {
+        type: 'DELETE_ELEMENT',
+        payload: {
+          element: { ...element },
+          slideId: currentSlide.id,
+          elementId: element.id,
+        },
+        timestamp: Date.now(),
+      };
+
+      addCommandToHistory(command);
+    });
+
+    // Удаляем элементы
+    selectionState.selectedElementIds.forEach(elementId => {
+      dispatch(deleteElementAction({
+        slideId: currentSlide.id,
+        elementId
+      }));
+    });
+
+    // Очищаем выделение
+    dispatch(clearElementSelection());
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState.selectedElementIds, elementsState.elementsBySlide, addCommandToHistory]);
+
+  // Функция для обновления позиции элемента с записью в историю
+  const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const element = elementsState.elementsBySlide[currentSlide.id]?.find(el => el.id === elementId);
+    if (!element) return;
+
+    // Создаем команду для истории
+    const command = {
+      type: 'UPDATE_ELEMENT_POSITION',
+      payload: {
+        slideId: currentSlide.id,
+        elementId,
+        previousX: element.x,
+        previousY: element.y,
+        newX,
+        newY,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Обновляем позицию
+    dispatch(updateElementPositionAction({
+      slideId: currentSlide.id,
+      elementId,
+      x: newX,
+      y: newY
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide, addCommandToHistory]);
+
+  // Функция для обновления размера элемента с записью в историю
+  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const element = elementsState.elementsBySlide[currentSlide.id]?.find(el => el.id === elementId);
+    if (!element) return;
+
+    // Создаем команду для истории
+    const command = {
+      type: 'UPDATE_ELEMENT_SIZE',
+      payload: {
+        slideId: currentSlide.id,
+        elementId,
+        previousX: element.x,
+        previousY: element.y,
+        previousWidth: element.width,
+        previousHeight: element.height,
+        newX,
+        newY,
+        newWidth,
+        newHeight,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Обновляем размер
+    dispatch(updateElementSizeAction({
+      slideId: currentSlide.id,
+      elementId,
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide, addCommandToHistory]);
+
+  // Функция для изменения фона с записью в историю
+  const handleApplyBackground = useCallback(async (background: any) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    let finalBackground = background;
+
+    // Если фон - изображение, и это новый файл, загружаем его
+    if (background?.type === 'image' && background.url?.startsWith('blob:')) {
+      try {
+        // Конвертируем blob URL в File
+        const response = await fetch(background.url);
+        const blob = await response.blob();
+        const file = new File([blob], 'background.jpg', { type: 'image/jpeg' });
+
+        // Загружаем в Appwrite
+        const uploadedUrl = await appwriteService.uploadImage(file);
+
+        finalBackground = {
+          ...background,
+          url: uploadedUrl,
+          source: 'storage'
+        };
+      } catch (error) {
+        console.error('Ошибка загрузки фонового изображения:', error);
+        return;
+      }
+    }
+
+    // Создаем команду для истории
+    const command = {
+      type: 'UPDATE_SLIDE_BACKGROUND',
+      payload: {
+        slideId: currentSlide.id,
+        oldBackground: currentSlide.background,
+        newBackground: finalBackground,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Применяем фон
+    dispatch(updateSlideBackgroundAction({
+      slideId: currentSlide.id,
+      background: finalBackground
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, addCommandToHistory]);
+
+  // Обработка перемещения слайдов с записью в историю
+  const handleSlideOrderChange = useCallback((newSlides: Slide[]) => {
+    const oldOrder = [...slidesState.slideOrder];
+    const newOrder = newSlides.map(slide => slide.id);
+
+    // Создаем команду для истории
+    const command = {
+      type: 'REORDER_SLIDES',
+      payload: {
+        previousOrder: oldOrder,
+        newOrder: newOrder,
+      },
+      timestamp: Date.now(),
+    };
+
+    // Добавляем в историю
+    addCommandToHistory(command);
+
+    // Применяем изменения
+    dispatch(updateAllSlides(newSlides));
+    dispatch(reorderSlides(newOrder));
+
+  }, [dispatch, slidesState.slideOrder, addCommandToHistory]);
+
+  // Сохранение презентации
+  const savePresentation = useCallback(async () => {
+    const presentation: Presentation = {
+      id: presentationState.id,
+      title: presentationState.title,
+      slides: slidesState.slides.map(slide => ({
+        ...slide,
+        elements: elementsState.elementsBySlide[slide.id] || []
+      })),
+      history: historyState,
+      currentIndex: slidesState.slideOrder.indexOf(presentationState.currentSlideId || ''),
+      selectedContent: {
+        slideIds: selectionState.selectedSlideIds,
+        elementIds: selectionState.selectedElementIds,
+        activeSlideId: selectionState.activeSlideId
+      },
+      date_created: presentationState.date_created,
+      date_updated: Date.now(),
+    };
+
+    const currentState = JSON.stringify(presentation);
+    if (currentState === lastSavedRef.current) {
+      console.log('Презентация не изменилась, пропускаем сохранение');
+      return;
+    }
+
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    try {
+      console.log('Сохранение презентации...');
+
+      const authCheck = await appwriteService.checkAuthentication();
+      if (!authCheck.isAuthenticated) {
+        console.log('Пользователь не аутентифицирован, пропускаем сохранение');
+        return;
+      }
+
+      const { documentId } = await appwriteService.savePresentation(presentation);
+
+      if (documentId && documentId !== presentationState.id) {
+        dispatch(updatePresentationId(documentId));
+      }
+
+      lastSavedRef.current = JSON.stringify({
+        ...presentation,
+        id: documentId
+      });
+
+      console.log('Презентация успешно сохранена');
+    } catch (error) {
+      console.error('Ошибка сохранения презентации:', error);
+      if (lastSavedRef.current === '') {
+        alert('Ошибка сохранения: ' + (error as Error).message);
+      }
+    }
+  }, [presentationState, slidesState, elementsState, historyState, selectionState, dispatch]);
+
+  // Автоматическое сохранение
+  const scheduleSave = useCallback(() => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    saveTimeoutRef.current = setTimeout(() => {
+      savePresentation();
+    }, 3000);
+  }, [savePresentation]);
+
   // Инициализация при первом рендере
   useEffect(() => {
-    // Инициализируем порядок слайдов если он пустой
     if (slidesState.slideOrder.length === 0 && slidesState.slides.length > 0) {
       dispatch(initializeSlideOrder());
     }
 
-    // Устанавливаем текущий слайд если не установлен
     if (!presentationState.currentSlideId && slidesState.slideOrder.length > 0) {
       dispatch(setCurrentSlideId(slidesState.slideOrder[0]));
       dispatch(setActiveSlide(slidesState.slideOrder[0]));
     }
 
-    // Инициализируем элементы для каждого слайда
     slidesState.slides.forEach(slide => {
       dispatch(initializeSlideElements(slide.id));
     });
@@ -91,7 +578,6 @@ export function usePresentation() {
   // Получение текущего слайда
   const getCurrentSlide = useCallback((): Slide | null => {
     if (!presentationState.currentSlideId) {
-      // Если нет текущего слайда, берем первый из порядка
       const firstSlideId = slidesState.slideOrder[0];
       if (firstSlideId) {
         return slidesState.slides.find(s => s.id === firstSlideId) || null;
@@ -101,25 +587,10 @@ export function usePresentation() {
     return slidesState.slides.find(s => s.id === presentationState.currentSlideId) || null;
   }, [presentationState.currentSlideId, slidesState.slides, slidesState.slideOrder]);
 
-  // Получение индекса текущего слайда
-  const getCurrentSlideIndex = useCallback((): number => {
-    if (!presentationState.currentSlideId) {
-      return slidesState.slideOrder.length > 0 ? 0 : -1;
-    }
-    return slidesState.slideOrder.indexOf(presentationState.currentSlideId);
-  }, [presentationState.currentSlideId, slidesState.slideOrder]);
-
-  // Получение элементов текущего слайда
-  const getCurrentSlideElements = useCallback(() => {
-    const currentSlide = getCurrentSlide();
-    if (!currentSlide) return [];
-    return elementsState.elementsBySlide[currentSlide.id] || [];
-  }, [getCurrentSlide, elementsState.elementsBySlide]);
-
-  // Получение полного состояния презентации (для совместимости со старым кодом)
+  // Получение полного состояния презентации
   const getFullPresentationState = useCallback((): Presentation => {
     const currentSlide = getCurrentSlide();
-    const currentIndex = getCurrentSlideIndex();
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
 
     const slidesWithElements: Slide[] = slidesState.slides.map(slide => ({
       ...slide,
@@ -147,29 +618,23 @@ export function usePresentation() {
     historyState,
     selectionState,
     getCurrentSlide,
-    getCurrentSlideIndex
   ]);
 
-  // Функции управления презентацией
-  const handleTitleChange = useCallback((newTitle: string) => {
-    dispatch(updatePresentationTitle(newTitle));
-    dispatch(updatePresentationDate());
-  }, [dispatch]);
-
+  // Функции undo/redo
   const handleUndo = useCallback(() => {
     if (historyState.past.length === 0) return;
 
-    // Получаем последнюю команду из истории
-    const lastCommand = historyState.past[historyState.past.length - 1];
-
     // Отключаем запись истории на время отката
     dispatch(setRecording(false));
+
+    // Получаем последнюю команду
+    const lastCommand = historyState.past[historyState.past.length - 1];
 
     try {
       // Применяем откат в зависимости от типа команды
       switch (lastCommand.type) {
         case 'UPDATE_TITLE':
-          dispatch(updatePresentationTitle(lastCommand.payload.previousTitle));
+          dispatch(updatePresentationTitle(lastCommand.payload.oldTitle));
           break;
 
         case 'ADD_SLIDE':
@@ -178,12 +643,10 @@ export function usePresentation() {
 
         case 'DELETE_SLIDE': {
           const { slide, index } = lastCommand.payload;
-          // Создаем новый массив слайдов
           const currentSlides = [...slidesState.slides];
           currentSlides.splice(index, 0, slide);
           dispatch(updateAllSlides(currentSlides));
 
-          // Обновляем порядок
           const newOrder = [...slidesState.slideOrder];
           newOrder.splice(index, 0, slide.id);
           dispatch(reorderSlides(newOrder));
@@ -252,7 +715,6 @@ export function usePresentation() {
 
         default:
           console.warn('Unknown command type for undo:', lastCommand.type);
-          return;
       }
 
       // Восстанавливаем контекст выделения
@@ -273,23 +735,24 @@ export function usePresentation() {
         }
       }
 
-      // Перемещаем команду из прошлого в будущее
+      // Выполняем undo action
       dispatch(undoAction({
-        getCurrentState: () => getFullPresentationState(),
-        applyPreviousState: () => {} // Уже применили выше
+        getCurrentState: () => ({}),
+        applyPreviousState: () => {}
       }));
 
     } finally {
       // Включаем запись истории обратно
       dispatch(setRecording(true));
     }
-  }, [dispatch, historyState.past, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide, getFullPresentationState]);
+  }, [dispatch, historyState.past, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide]);
 
   const handleRedo = useCallback(() => {
     if (historyState.future.length === 0) return;
 
-    const nextCommand = historyState.future[historyState.future.length - 1];
     dispatch(setRecording(false));
+
+    const nextCommand = historyState.future[historyState.future.length - 1];
 
     try {
       // Применяем команду повторно
@@ -308,12 +771,10 @@ export function usePresentation() {
             date_updated: Date.now(),
           };
 
-          // Добавляем слайд
           const currentSlides = [...slidesState.slides];
           currentSlides.splice(index, 0, newSlide);
           dispatch(updateAllSlides(currentSlides));
 
-          // Обновляем порядок
           const newOrder = [...slidesState.slideOrder];
           newOrder.splice(index, 0, slideId);
           dispatch(reorderSlides(newOrder));
@@ -389,7 +850,6 @@ export function usePresentation() {
 
         default:
           console.warn('Unknown command type for redo:', nextCommand.type);
-          return;
       }
 
       // Восстанавливаем контекст выделения
@@ -410,120 +870,16 @@ export function usePresentation() {
         }
       }
 
-      // Перемещаем команду из будущего в прошлое
+      // Выполняем redo action
       dispatch(redoAction({
-        getPreviousState: () => getFullPresentationState(),
-        applyNextState: () => {} // Уже применили выше
+        getPreviousState: () => ({}),
+        applyNextState: () => {}
       }));
 
     } finally {
       dispatch(setRecording(true));
     }
-  }, [dispatch, historyState.future, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide, getFullPresentationState]);
-
-  // Обработка добавления изображения
-  // hooks/usePresentation.tsx - только часть handleAddImage
-  const handleAddImage = useCallback(async (file?: File) => {
-    let selectedFile = file;
-
-    if (!selectedFile) {
-      selectedFile = await new Promise<File | null>((resolve) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
-        input.style.display = 'none';
-
-        input.onchange = (e) => {
-          const file = (e.target as HTMLInputElement).files?.[0] || null;
-          resolve(file);
-        };
-
-        document.body.appendChild(input);
-        input.click();
-
-        setTimeout(() => {
-          document.body.removeChild(input);
-        }, 1000);
-      });
-    }
-
-    if (!selectedFile) {
-      console.log('Файл не выбран');
-      return;
-    }
-
-    try {
-      console.log('🖼️ Загрузка изображения...');
-
-      // Используем обновленный метод uploadImage
-      const url = await appwriteService.uploadImage(selectedFile);
-      console.log('✅ URL получен:', url.substring(0, 100) + '...');
-
-      // Добавляем элемент изображения
-      const currentSlide = getCurrentSlide();
-      if (!currentSlide) {
-        console.error('Нет текущего слайда для добавления изображения');
-        return;
-      }
-
-      // Определяем source на основе типа URL
-      const source = url.startsWith('data:') ? 'dataurl' : 'storage';
-
-      dispatch(addImageElementAction({
-        slideId: currentSlide.id,
-        url,
-        x: 200,
-        y: 200,
-        source: source as any
-      }));
-
-      console.log('🎉 Элемент изображения добавлен в презентацию');
-    } catch (error) {
-      console.error('❌ Failed to upload image:', error);
-      alert('Ошибка загрузки изображения: ' + (error as Error).message);
-    }
-  }, [dispatch, getCurrentSlide]);
-
-  // Сохранение презентации
-  const savePresentation = useCallback(async () => {
-    const currentState = JSON.stringify(getFullPresentationState());
-    if (currentState === lastSavedRef.current) {
-      console.log('Презентация не изменилась, пропускаем сохранение');
-      return;
-    }
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    try {
-      console.log('Сохранение презентации...');
-
-      const authCheck = await appwriteService.checkAuthentication();
-      if (!authCheck.isAuthenticated) {
-        console.log('Пользователь не аутентифицирован, пропускаем сохранение');
-        return;
-      }
-
-      const { documentId } = await appwriteService.savePresentation(getFullPresentationState());
-
-      if (documentId && documentId !== presentationState.id) {
-        dispatch(updatePresentationId(documentId));
-      }
-
-      lastSavedRef.current = JSON.stringify({
-        ...getFullPresentationState(),
-        id: documentId
-      });
-
-      console.log('Презентация успешно сохранена');
-    } catch (error) {
-      console.error('Ошибка сохранения презентации:', error);
-      if (lastSavedRef.current === '') {
-        alert('Ошибка сохранения: ' + (error as Error).message);
-      }
-    }
-  }, [getFullPresentationState, presentationState.id, dispatch]);
+  }, [dispatch, historyState.future, slidesState.slides, slidesState.slideOrder, elementsState.elementsBySlide]);
 
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
@@ -534,47 +890,15 @@ export function usePresentation() {
 
     switch (action) {
       case 'add':
-        const insertIndex = getCurrentSlideIndex() + 1;
-        dispatch(addSlideAction({ index: insertIndex }));
-
-        // Устанавливаем новый слайд как текущий
-        const newSlideId = slidesState.slides[slidesState.slides.length - 1]?.id;
-        if (newSlideId) {
-          dispatch(setCurrentSlideId(newSlideId));
-          dispatch(setActiveSlide(newSlideId));
-        }
+        handleAddSlide();
         break;
 
       case 'delete':
-        if (slidesState.slides.length <= 1) {
-          alert('Нельзя удалить последний слайд');
-          return;
-        }
-
-        dispatch(deleteSlideAction(currentSlide.id));
-
-        // Выбираем следующий или предыдущий слайд
-        const currentIndex = getCurrentSlideIndex();
-        let nextSlideId: string | null = null;
-
-        if (currentIndex < slidesState.slideOrder.length - 1) {
-          nextSlideId = slidesState.slideOrder[currentIndex + 1];
-        } else if (currentIndex > 0) {
-          nextSlideId = slidesState.slideOrder[currentIndex - 1];
-        }
-
-        if (nextSlideId) {
-          dispatch(setCurrentSlideId(nextSlideId));
-          dispatch(setActiveSlide(nextSlideId));
-        }
+        handleDeleteSlide();
         break;
 
       case 'addText':
-        dispatch(addTextElementAction({
-          slideId: currentSlide.id,
-          x: 100,
-          y: 100
-        }));
+        handleAddTextElement();
         break;
 
       case 'addImage':
@@ -582,12 +906,7 @@ export function usePresentation() {
         break;
 
       case 'deleteElement':
-        selectionState.selectedElementIds.forEach(elementId => {
-          dispatch(deleteElementAction({
-            slideId: currentSlide.id,
-            elementId
-          }));
-        });
+        handleDeleteElement();
         break;
 
       case 'safe':
@@ -602,76 +921,28 @@ export function usePresentation() {
         handleRedo();
         break;
 
+      case 'editBackground':
+        // Этот action обрабатывается в App.tsx через backgroundModal
+        break;
+
       default:
         console.warn('Неизвестное действие:', action);
     }
   }, [
-    dispatch,
-    getCurrentSlide,
-    getCurrentSlideIndex,
-    slidesState.slides,
-    slidesState.slideOrder,
-    selectionState.selectedElementIds,
+    handleAddSlide,
+    handleDeleteSlide,
+    handleAddTextElement,
     handleAddImage,
+    handleDeleteElement,
     savePresentation,
     handleUndo,
-    handleRedo
+    handleRedo,
+    getCurrentSlide
   ]);
-
-  // Обработка изменения порядка слайдов
-  const handleSlideOrderChange = useCallback((newSlides: Slide[]) => {
-    dispatch(updateAllSlides(newSlides));
-
-    // Обновляем порядок
-    const newOrder = newSlides.map(slide => slide.id);
-    dispatch(reorderSlides(newOrder));
-  }, [dispatch]);
-
-  // Обработка перемещения элемента
-  const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
-    const currentSlide = getCurrentSlide();
-    if (!currentSlide) return;
-
-    dispatch(updateElementPositionAction({
-      slideId: currentSlide.id,
-      elementId,
-      x: newX,
-      y: newY
-    }));
-  }, [dispatch, getCurrentSlide]);
-
-  // Обработка изменения размера элемента
-  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
-    const currentSlide = getCurrentSlide();
-    if (!currentSlide) return;
-
-    dispatch(updateElementSizeAction({
-      slideId: currentSlide.id,
-      elementId,
-      x: newX,
-      y: newY,
-      width: newWidth,
-      height: newHeight
-    }));
-  }, [dispatch, getCurrentSlide]);
-
-  // Обработка изменения фона слайда
-  const handleApplyBackground = useCallback((background: any) => {
-    const currentSlide = getCurrentSlide();
-    if (!currentSlide) return;
-
-    dispatch(updateSlideBackgroundAction({
-      slideId: currentSlide.id,
-      background
-    }));
-  }, [dispatch, getCurrentSlide]);
 
   // Обработка выбора элемента
   const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
-    console.log('handleElementSelect called:', { elementId, isMultiSelect });
-
     if (!elementId) {
-      // Клик на пустое место - очищаем выделение
       dispatch(clearElementSelection());
       return;
     }
@@ -679,26 +950,18 @@ export function usePresentation() {
     const currentElementIds = selectionState.selectedElementIds;
 
     if (isMultiSelect) {
-      // Мультивыделение: добавляем или убираем элемент из выделения
       if (currentElementIds.includes(elementId)) {
-        // Если элемент уже выделен - убираем его
         dispatch(selectElements({
           elementIds: currentElementIds.filter(id => id !== elementId),
           clearOthers: false
         }));
       } else {
-        // Если элемент не выделен - добавляем его
         dispatch(selectElements({
           elementIds: [...currentElementIds, elementId],
           clearOthers: false
         }));
       }
     } else {
-      // Одиночное выделение: выделяем только этот элемент
-      if (currentElementIds.length === 1 && currentElementIds[0] === elementId) {
-        // Элемент уже один выделен и это тот же элемент - ничего не делаем
-        return;
-      }
       dispatch(selectElements({
         elementIds: [elementId],
         clearOthers: true
@@ -712,7 +975,18 @@ export function usePresentation() {
     if (!slideId) return;
 
     if (isMultiSelect) {
-      dispatch(toggleSlideSelection(slideId));
+      const isSelected = selectionState.selectedSlideIds.includes(slideId);
+      if (isSelected) {
+        dispatch(selectSlides({
+          slideIds: selectionState.selectedSlideIds.filter(id => id !== slideId),
+          clearOthers: false
+        }));
+      } else {
+        dispatch(selectSlides({
+          slideIds: [...selectionState.selectedSlideIds, slideId],
+          clearOthers: false
+        }));
+      }
     } else {
       dispatch(selectSlides({
         slideIds: [slideId],
@@ -722,23 +996,12 @@ export function usePresentation() {
       dispatch(setActiveSlide(slideId));
       dispatch(clearElementSelection());
     }
-  }, [dispatch, slidesState.slideOrder]);
+  }, [dispatch, slidesState.slideOrder, selectionState.selectedSlideIds]);
 
   // Очистка всех выделений
   const clearAllSelections = useCallback(() => {
     dispatch(clearSelection());
   }, [dispatch]);
-
-  // Автоматическое сохранение
-  const scheduleSave = useCallback(() => {
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      savePresentation();
-    }, 3000);
-  }, [savePresentation]);
 
   // Сброс состояния презентации
   const resetPresentationState = useCallback(() => {
@@ -755,28 +1018,7 @@ export function usePresentation() {
       dispatch(setCurrentSlideId(firstSlideId));
       dispatch(setActiveSlide(firstSlideId));
     }
-  }, [dispatch, slidesState.slideOrder]);
-
-  // Добавляем обработчики клавиш для undo/redo
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'z') {
-        e.preventDefault();
-        handleUndo();
-      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
-        e.preventDefault();
-        handleRedo();
-      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Z') {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [handleUndo, handleRedo]);
+  }, [dispatch]);
 
   // Очистка таймеров при размонтировании
   useEffect(() => {
@@ -792,7 +1034,6 @@ export function usePresentation() {
     presentation: getFullPresentationState(),
 
     // Функции для управления презентацией
-    setPresentation: () => {}, // Заглушка для совместимости
     handleTitleChange,
     handleAction,
     handleSlideOrderChange,
@@ -807,10 +1048,10 @@ export function usePresentation() {
     resetPresentationState,
     handleUndo,
     handleRedo,
+    handleAddImage,
 
     // Дополнительные геттеры
     getCurrentSlide,
-    getCurrentSlideIndex,
-    getCurrentSlideElements,
+    getFullPresentationState,
   };
 }
