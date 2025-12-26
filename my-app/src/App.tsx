@@ -1,4 +1,4 @@
-// App.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ
+// App.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ С ПЛЕЕРОМ
 import React, { useEffect, useState, useRef } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './store/';
@@ -6,6 +6,7 @@ import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
+import PlayerScreen from './components/PlayerScreen/PlayerScreen'; // ДОБАВЛЕНО
 import AuthScreen from './components/Auth/AuthScreen';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
@@ -39,6 +40,7 @@ function PresentationEditor() {
   } = usePresentation();
 
   const backgroundModal = useModal();
+  const playerModal = useModal(); // ДОБАВЛЕНО
 
   // Проверка аутентификации и подключения к Appwrite
   useEffect(() => {
@@ -107,6 +109,16 @@ function PresentationEditor() {
       case "addImage":
         handleAddImage();
         break;
+      case "settings":
+        alert('Настройки будут доступны в будущих версиях');
+        break;
+      case "playPresentation": // ДОБАВЛЕНО
+        if (presentation.slides.length === 0) {
+          alert('Добавьте хотя бы один слайд для запуска презентации');
+          return;
+        }
+        playerModal.open();
+        break;
       default:
         handleAction(action);
     }
@@ -114,11 +126,13 @@ function PresentationEditor() {
     isAuthenticated,
     appwriteReady,
     backgroundModal,
+    playerModal,
     savePresentation,
     handleAction,
     handleUndo,
     handleRedo,
     handleAddImage,
+    presentation.slides.length,
   ]);
 
   const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
@@ -271,31 +285,42 @@ function PresentationEditor() {
   }
 
   return (
-    <div onClick={clearAllSelections}>
-      <Header
-        title={presentation.title}
-        onTitleChange={handleTitleChange}
-        user={user}
-        onLogout={handleLogout}
-        loading={authLoading}
-        isSaving={isSaving}
-      />
-      <ToolBar
-        onAction={handleToolbarAction}
-        canUndo={presentation.history.past.length > 0}
-        canRedo={presentation.history.future.length > 0}
-      />
+    <>
+      {/* Основной интерфейс редактора */}
+      <div onClick={clearAllSelections}>
+        <Header
+          title={presentation.title}
+          onTitleChange={handleTitleChange}
+          user={user}
+          onLogout={handleLogout}
+          loading={authLoading}
+          isSaving={isSaving}
+        />
+        <ToolBar
+          onAction={handleToolbarAction}
+          canUndo={presentation.history.past.length > 0}
+          canRedo={presentation.history.future.length > 0}
+        />
 
-      <BodyPresentationMaker />
+        <BodyPresentationMaker />
 
-      {backgroundModal.isOpen && (
-        <BackgroundEditorModal
-          initialBackground={presentation.slides[presentation.currentIndex]?.background}
-          onApply={handleBackgroundApply}
-          onClose={backgroundModal.close}
+        {backgroundModal.isOpen && (
+          <BackgroundEditorModal
+            initialBackground={presentation.slides[presentation.currentIndex]?.background}
+            onApply={handleBackgroundApply}
+            onClose={backgroundModal.close}
+          />
+        )}
+      </div>
+
+      {/* Модальное окно плеера */}
+      {playerModal.isOpen && (
+        <PlayerScreen
+          presentation={presentation}
+          onClose={playerModal.close}
         />
       )}
-    </div>
+    </>
   );
 }
 

@@ -9,6 +9,7 @@ import editBackgroundIcon from '../../assets/icons/editBackground.png';
 import addTextIcon from '../../assets/icons/addText.png';
 import addImageIcon from '../../assets/icons/addImage.png';
 import deleteElementIcon from '../../assets/icons/deleteElement.png';
+import playIcon from '../../assets/icons/play.png'; // ДОБАВЛЕНО: иконка запуска
 
 type ToolAction =
   | 'settings'
@@ -20,12 +21,13 @@ type ToolAction =
   | 'editBackground'
   | 'addText'
   | 'addImage'
-  | 'deleteElement';
+  | 'deleteElement'
+  | 'playPresentation'; // ДОБАВЛЕНО
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
-  canUndo?: boolean; // ДОБАВЛЕНО
-  canRedo?: boolean; // ДОБАВЛЕНО
+  canUndo?: boolean;
+  canRedo?: boolean;
 };
 
 const actions: {
@@ -38,6 +40,7 @@ const actions: {
   { id: 'safe', label: 'Сохранить изменения', icon: safeIcon },
   { id: 'undo', label: 'Отменить (Ctrl+Z)', icon: undoIcon },
   { id: 'redo', label: 'Повторить (Ctrl+Y)', icon: redoIcon },
+  { id: 'playPresentation', label: 'Запустить презентацию', icon: playIcon }, // ДОБАВЛЕНО
   { id: 'add', label: 'Добавить слайд', icon: addIcon },
   { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
   { id: 'editBackground', label: 'Изменить фон слайда', icon: editBackgroundIcon },

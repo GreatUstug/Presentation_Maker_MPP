@@ -37,19 +37,22 @@ function SlideRenderer({
   const containerRef = useRef<HTMLDivElement>(null);
   const isAreaSelectingRef = useRef(false);
 
-  // Используем хук usePresentation для получения обработчиков
-  const {
-    handleElementSelect,
-    handleElementMove,
-    handleElementResize
-  } = usePresentation();
+  // Отладочная информация
+  console.log('SlideRenderer slide:', {
+    slideId: slide.id,
+    elementsCount: slide.elements?.length || 0,
+    elements: slide.elements,
+    hasBackground: !!slide.background
+  });
+
+  const { handleElementSelect, handleElementMove, handleElementResize } = usePresentation();
 
   // Получаем выбранные элементы из Redux
   const selectionState = useAppSelector((state) => state.selection);
   const selectedElementIds = selectionState.selectedElementIds;
 
   const getAllElements = useCallback(() => {
-    return slide.elements.map(el => ({
+    return (slide.elements || []).map(el => ({
       id: el.id,
       x: el.x,
       y: el.y,
@@ -85,7 +88,7 @@ function SlideRenderer({
   } = useMultiDragAndDrop({
     selectedElementIds,
     onElementMove: handleElementMove,
-    slideElements: slide.elements,
+    slideElements: slide.elements || [],
     slideWidth: SLIDE_WIDTH,
     slideHeight: SLIDE_HEIGHT
   });
@@ -329,7 +332,7 @@ function SlideRenderer({
     } else if (el.type === "image") {
       return (
         <img
-          src={(el as any).url}
+          src={(el as any).url || PLACEHOLDER_DATA_URL}
           alt="element"
           draggable={false}
           style={{
@@ -352,6 +355,32 @@ function SlideRenderer({
   const shouldShowSelectionBorder = useCallback((elementId: string) => {
     return selectedElementIds.includes(elementId) && !draggingElements.includes(elementId);
   }, [selectedElementIds, draggingElements]);
+
+  // Если слайд пустой (нет элементов), показываем информационное сообщение
+  if (!slide || !slide.elements) {
+    return (
+      <div
+        ref={containerRef}
+        className={`${styles.slideContainer} ${className}`}
+        style={{
+          ...getSlideStyle(slide?.background),
+          transform: `scale(${scale})`,
+          transformOrigin: 'center center',
+          position: 'relative',
+          cursor: 'default',
+        }}
+      >
+        {showSlideNumber && (
+          <div className={styles.slideNumber}>
+            {slideIndex + 1}
+          </div>
+        )}
+        <div className={styles.emptySlide}>
+          <p>Пустой слайд</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

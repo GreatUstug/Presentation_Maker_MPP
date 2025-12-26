@@ -9,19 +9,50 @@ interface ViewerSlideShowProps {
 }
 
 function ViewerSlideShow({ index }: ViewerSlideShowProps) {
-  // Используем хук usePresentation для получения обработчиков
-  const {
-    handleSelectSlide
-  } = usePresentation();
+  const { handleSelectSlide } = usePresentation();
 
   // Получаем состояние из Redux
   const slidesState = useAppSelector((state) => state.slides);
   const presentationState = useAppSelector((state) => state.presentation);
   const selectionState = useAppSelector((state) => state.selection);
+  const elementsState = useAppSelector((state) => state.elements);
 
-  const slide = slidesState.slides[index];
-  const currentIndex = slidesState.slideOrder.findIndex(id => id === presentationState.currentSlideId);
-  const isSelected = selectionState.selectedSlideIds.includes(slide.id);
+  // Получаем ID слайда по порядку из slideOrder
+  const slideId = slidesState.slideOrder[index];
+
+  if (!slideId) {
+    console.warn(`Slide ID not found at index ${index}`);
+    return (
+      <div className={`${styles.viewerSlideShow} ${styles.empty}`}>
+        <div className={styles.emptyMessage}>Слайд {index + 1} не найден</div>
+      </div>
+    );
+  }
+
+  // Находим слайд по ID
+  const slide = slidesState.slides.find(s => s.id === slideId);
+
+  if (!slide) {
+    console.warn(`Slide not found: ${slideId}`);
+    return (
+      <div className={`${styles.viewerSlideShow} ${styles.empty}`}>
+        <div className={styles.emptyMessage}>Слайд {index + 1} не найден</div>
+      </div>
+    );
+  }
+
+  // Получаем элементы для этого слайда
+  const elements = elementsState.elementsBySlide[slideId] || [];
+
+  // Создаем полный слайд с элементами
+  const fullSlide = {
+    ...slide,
+    elements: elements
+  };
+
+  const currentSlideId = presentationState.currentSlideId;
+  const isSelected = selectionState.selectedSlideIds.includes(slideId);
+  const isCurrent = slideId === currentSlideId;
 
   const dragRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -71,7 +102,7 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
     <div
       ref={dragRef}
       className={`${styles.viewerSlideShow} 
-        ${index === currentIndex ? styles.currSlide : ''} 
+        ${isCurrent ? styles.currSlide : ''} 
         ${isDragging ? styles.dragging : ''} 
         ${isDragOver ? styles.dragOver : ''}
         ${isSelected ? styles.selected : ''}`}
@@ -88,7 +119,7 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
           {index + 1}
           {isSelected && selectionState.selectedSlideIds.length > 1 && (
             <span className={styles.selectionBadge}>
-              {selectionState.selectedSlideIds.indexOf(slide.id) + 1}
+              {selectionState.selectedSlideIds.indexOf(slideId) + 1}
             </span>
           )}
         </div>
@@ -100,7 +131,7 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
 
       <div className={styles.slidePreview}>
         <SlideRenderer
-          slide={slide}
+          slide={fullSlide}
           scale={0.40}
           interactive={false}
           showSlideNumber={false}
