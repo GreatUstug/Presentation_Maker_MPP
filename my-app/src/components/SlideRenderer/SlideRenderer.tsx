@@ -37,14 +37,6 @@ function SlideRenderer({
   const containerRef = useRef<HTMLDivElement>(null);
   const isAreaSelectingRef = useRef(false);
 
-  // Отладочная информация
-  console.log('SlideRenderer slide:', {
-    slideId: slide.id,
-    elementsCount: slide.elements?.length || 0,
-    elements: slide.elements,
-    hasBackground: !!slide.background
-  });
-
   const { handleElementSelect, handleElementMove, handleElementResize } = usePresentation();
 
   // Получаем выбранные элементы из Redux

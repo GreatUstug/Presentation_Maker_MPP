@@ -1,4 +1,4 @@
-/* SlideRenderer.module.css */
+/* SlideRenderer.module.css - ТОЛЬКО УБИРАНИЕ ГРАНИЦ ДЛЯ ТЕКСТА */
 .slideContainer {
     position: relative;
     background-color: #f9f5ff;
@@ -17,9 +17,10 @@
     border-radius: 4px;
 }
 
-/* Текстовые элементы с прозрачным фоном по умолчанию */
+/* Текстовые элементы с прозрачным фоном и без рамки по умолчанию */
 .slideElement.textElement {
     background-color: transparent;
+    border: none !important; /* Убираем границу полностью для текста */
     border-color: rgba(138, 43, 226, 0.3);
     overflow: hidden;
     word-wrap: break-word;
@@ -43,9 +44,10 @@
     box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.3);
 }
 
-/* Для текстовых элементов - только рамка при выделении */
+/* Для текстовых элементов - только тень при выделении, без границы */
 .slideElement.textElement.selectedElement {
     background-color: transparent;
+    border: none !important;
     box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.3);
 }
 
