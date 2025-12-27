@@ -196,18 +196,14 @@ export const appwriteService = {
 
       console.log('✅ Файл загружен в Storage, ID:', response.$id);
 
-      // ВАЖНО: Используем getFileView вместо getFilePreview для избежания трансформаций
-      // На бесплатном тарифе Appwrite трансформации недоступны
       const fileUrl = storage.getFileView(BUCKET_ID, response.$id);
 
       console.log('🔗 Получен URL файла:', fileUrl);
 
-      // Проверяем, что URL валиден (но не загружаем изображение полностью)
       if (!fileUrl || typeof fileUrl !== 'string') {
         throw new Error('Не удалось получить URL файла');
       }
 
-      // Простая проверка URL без загрузки изображения
       if (!fileUrl.startsWith('http') && !fileUrl.startsWith('data:')) {
         console.warn('URL имеет неожиданный формат:', fileUrl.substring(0, 100));
       }
@@ -222,13 +218,11 @@ export const appwriteService = {
         type: error.type
       });
 
-      // Обработка специфических ошибок Appwrite
       if (error.code === 403 && error.type === 'storage_image_transformations_blocked') {
         console.warn('ℹ️ Трансформации изображений недоступны на бесплатном тарифе');
         console.log('🔄 Пробуем загрузить изображение как Data URL...');
 
         try {
-          // Используем Data URL как fallback
           const dataUrl = await uploadImageAsDataURL(file);
           console.log('✅ Изображение загружено как Data URL');
           return dataUrl;
@@ -238,7 +232,6 @@ export const appwriteService = {
         }
       }
 
-      // Обработка других ошибок
       if (error.code === 401) {
         throw new Error('Требуется аутентификация. Войдите в систему');
       } else if (error.code === 400) {
@@ -255,7 +248,6 @@ export const appwriteService = {
 
   async savePresentation(presentation: Presentation): Promise<{ documentId: string }> {
     try {
-      // Валидация данных
       const validation = validatePresentation(presentation);
       if (!validation.isValid) {
         console.error('Validation errors:', validation.errors);
@@ -266,7 +258,6 @@ export const appwriteService = {
 
       console.log('Подготовка данных для сохранения...');
 
-      // Санитаризация данных
       const safePresentation = sanitizePresentation(presentation);
 
       const presentationData = {
@@ -277,7 +268,6 @@ export const appwriteService = {
         selectedContent: JSON.stringify(safePresentation.selectedContent || { slideIds: [], elementIds: [] }),
       };
 
-      // Валидация JSON данных
       try {
         JSON.parse(presentationData.slides);
         JSON.parse(presentationData.history);
@@ -290,7 +280,6 @@ export const appwriteService = {
 
       let documentId: string;
 
-      // ВСЕГДА создаем новый документ вместо обновления
       const response = await databases.createDocument(
         DATABASE_ID,
         COLLECTION_ID,
@@ -368,8 +357,6 @@ export const appwriteService = {
 
   async checkConnection(): Promise<{ success: boolean; error?: string; missingAttributes?: string[] }> {
     try {
-      // Для проверки подключения не требуем аутентификации
-      // Просто проверяем, можем ли мы получить доступ к базе данных
       const response = await databases.listDocuments(DATABASE_ID, COLLECTION_ID, [], 1);
 
       console.log('✓ Подключение к Appwrite успешно');
@@ -393,12 +380,10 @@ export const appwriteService = {
     }
   },
 
-  // ДОБАВЛЕНО: Проверка аутентификации
   async checkAuthentication(): Promise<{ isAuthenticated: boolean; user?: any }> {
     try {
       const user = await account.get();
 
-      // Проверяем, что это реальный пользователь с email, а не анонимная сессия
       if (user.email && user.name) {
         return {
           isAuthenticated: true,
@@ -409,20 +394,17 @@ export const appwriteService = {
           }
         };
       } else {
-        // Анонимная сессия - считаем неаутентифицированным
         return {
           isAuthenticated: false
         };
       }
     } catch (error) {
-      // Нет активной сессии
       return {
         isAuthenticated: false
       };
     }
   },
 
-  // ДОБАВЛЕНО: Отладочная функция для проверки Storage
   async debugStorage(): Promise<void> {
     try {
       console.log('=== Debug Storage Info ===');

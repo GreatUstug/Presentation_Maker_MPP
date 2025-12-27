@@ -331,7 +331,7 @@ function SlideRenderer({
             width: "100%",
             height: "100%",
             objectFit: (el as any).objectFit || "contain",
-            borderRadius: "4px",
+            // borderRadius: "4px",
           }}
           onError={(e) => {
             const target = e.target as HTMLImageElement;

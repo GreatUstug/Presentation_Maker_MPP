@@ -12,10 +12,8 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
 
-  // Проверяем, что presentation существует и имеет слайды
   const slides = presentation?.slides || [];
 
-  // Отладочная информация
   useEffect(() => {
     console.log('PlayerScreen presentation:', {
       slidesCount: slides.length,
@@ -28,7 +26,6 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
     });
   }, [slides]);
 
-  // Проверяем индекс
   const safeIndex = slides.length > 0
     ? Math.max(0, Math.min(currentSlideIndex, slides.length - 1))
     : 0;
@@ -47,7 +44,6 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
       }
     });
 
-    // Сбрасываем направление анимации через короткое время
     setTimeout(() => {
       setSlideDirection(null);
     }, 300);
@@ -96,7 +92,6 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
   const handleClick = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
 
-    // Если кликнули по кнопке закрытия - выходим
     if (target.closest(`.${styles.closeButton}`)) {
       return;
     }
@@ -107,18 +102,15 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
     const x = e.clientX - rect.left;
     const clickPosition = x / rect.width;
 
-    // Клик в правой части слайда - следующий слайд
     if (clickPosition > 0.5) {
       goToNextSlide();
     } else {
-      // Клик в левой части слайда - предыдущий слайд
       goToPrevSlide();
     }
   }, [goToNextSlide, goToPrevSlide]);
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
-    // Блокируем прокрутку страницы
     document.body.style.overflow = 'hidden';
 
     return () => {
@@ -127,7 +119,6 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
     };
   }, [handleKeyDown]);
 
-  // Если нет слайдов, показываем сообщение
   if (slides.length === 0) {
     return (
       <div className={styles.overlay}>
