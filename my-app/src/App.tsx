@@ -1,24 +1,23 @@
-// App.tsx - ИСПРАВЛЕННЫЙ И ИНТЕГРИРОВАННЫЙ
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Provider, useDispatch, useSelector } from 'react-redux';
-import { store } from './store/';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
-import PlayerScreen from './components/PlayerScreen/PlayerScreen';
-import AuthScreen from './components/Auth/AuthScreen';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
-import { getCurrentUser, logoutUser } from './store/slices/authSlice';
+import { logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
 import type { RootState } from './store/';
 
-function PresentationEditor() {
+function App() {
   const dispatch = useDispatch();
-  const { user, isAuthenticated, loading: authLoading, isInitialized } = useSelector((state: RootState) => state.auth);
+  const navigate = useNavigate();
+
+  const { user, isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   const [isSaving, setIsSaving] = useState(false);
   const [appwriteReady, setAppwriteReady] = useState(false);
   const [connectionCheck, setConnectionCheck] = useState<{
@@ -28,7 +27,6 @@ function PresentationEditor() {
   } | null>(null);
 
   const initializedRef = useRef(false);
-  const authCheckedRef = useRef(false);
 
   const {
     presentation,
@@ -45,37 +43,32 @@ function PresentationEditor() {
   } = usePresentation();
 
   const backgroundModal = useModal();
-  const playerModal = useModal();
 
-  // Проверка аутентификации и подключения к Appwrite
+  // Проверка подключения к Appwrite после успешной аутентификации
   useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
+    if (isAuthenticated && user && !initializedRef.current) {
+      initializedRef.current = true;
 
-    const initializeApp = async () => {
-      console.log('Инициализация приложения...');
-
-      try {
-        await dispatch(getCurrentUser());
+      const checkAppwriteConnection = async () => {
         console.log('Проверка подключения к Appwrite...');
-        const result = await appwriteService.checkConnection();
-        setConnectionCheck(result);
+        try {
+          const result = await appwriteService.checkConnection();
+          setConnectionCheck(result);
 
-        if (result.success) {
-          setAppwriteReady(true);
-          console.log('✓ Appwrite готов к работе');
-        } else {
-          console.error('❌ Ошибка инициализации Appwrite:', result.error);
+          if (result.success) {
+            setAppwriteReady(true);
+            console.log('✓ Appwrite готов к работе');
+          } else {
+            console.error('❌ Ошибка инициализации Appwrite:', result.error);
+          }
+        } catch (error) {
+          console.error('Ошибка проверки подключения:', error);
         }
-      } catch (error) {
-        console.error('Ошибка инициализации:', error);
-      } finally {
-        authCheckedRef.current = true;
-      }
-    };
+      };
 
-    initializeApp();
-  }, [dispatch]);
+      checkAppwriteConnection();
+    }
+  }, [isAuthenticated, user]);
 
   // Автоматическое сохранение
   useEffect(() => {
@@ -85,11 +78,6 @@ function PresentationEditor() {
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
   const handleToolbarAction = useCallback((action: ToolAction) => {
-    if (!isAuthenticated) {
-      alert('Для выполнения этого действия необходимо войти в систему');
-      return;
-    }
-
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
       return;
@@ -122,22 +110,22 @@ function PresentationEditor() {
           alert('Добавьте хотя бы один слайд для запуска презентации');
           return;
         }
-        playerModal.open();
+        navigate(`/player/${presentation.id}`);
         break;
       default:
         handleAction(action);
     }
   }, [
-    isAuthenticated,
     appwriteReady,
     backgroundModal,
-    playerModal,
     savePresentation,
     handleAction,
     handleUndo,
     handleRedo,
     handleAddImage,
     presentation.slides.length,
+    presentation.id,
+    navigate,
   ]);
 
   const handleBackgroundApply = useCallback((newBackgroundData: BackgroundData) => {
@@ -179,10 +167,11 @@ function PresentationEditor() {
     } finally {
       try {
         appwriteService.setLoggingOut(true);
-        dispatch(logoutUser());
+        await dispatch(logoutUser() as any);
         resetPresentationState();
         setTimeout(() => {
           appwriteService.setLoggingOut(false);
+          navigate('/auth');
         }, 1000);
       } catch (error) {
         console.error('Error during logout:', error);
@@ -190,49 +179,10 @@ function PresentationEditor() {
         setIsSaving(false);
       }
     }
-  }, [dispatch, savePresentation, resetPresentationState]);
+  }, [dispatch, savePresentation, resetPresentationState, navigate]);
 
-  // Экран загрузки/ошибки
-  if (!isInitialized || !authCheckedRef.current) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        padding: '20px',
-        textAlign: 'center',
-        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
-        color: '#495057'
-      }}>
-        <div style={{
-          width: '50px',
-          height: '50px',
-          border: '3px solid #e9ecef',
-          borderTop: '3px solid #a8d8ea',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          marginBottom: '20px'
-        }}></div>
-        <h2>Загрузка редактора презентаций...</h2>
-        <p>Проверка аутентификации и подключения</p>
-
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return <AuthScreen />;
-  }
-
-  if (!appwriteReady) {
+  // Если Appwrite не готов, показываем ошибку подключения
+  if (!appwriteReady && isAuthenticated) {
     return (
       <div style={{
         display: 'flex',
@@ -289,6 +239,42 @@ function PresentationEditor() {
     );
   }
 
+  // Загрузка при проверке аутентификации
+  if (authLoading || !isAuthenticated || !user) {
+    return (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        height: '100vh',
+        flexDirection: 'column',
+        padding: '20px',
+        textAlign: 'center',
+        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
+        color: '#495057'
+      }}>
+        <div style={{
+          width: '50px',
+          height: '50px',
+          border: '3px solid #e9ecef',
+          borderTop: '3px solid #a8d8ea',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite',
+          marginBottom: '20px'
+        }}></div>
+        <h2>Загрузка редактора презентаций...</h2>
+        <p>Проверка аутентификации и подключения</p>
+
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
     <>
       {/* Основной интерфейс редактора */}
@@ -317,23 +303,7 @@ function PresentationEditor() {
           />
         )}
       </div>
-
-      {/* Модальное окно плеера */}
-      {playerModal.isOpen && (
-        <PlayerScreen
-          presentation={presentation}
-          onClose={playerModal.close}
-        />
-      )}
     </>
-  );
-}
-
-function App() {
-  return (
-    <Provider store={store}>
-      <PresentationEditor />
-    </Provider>
   );
 }
 

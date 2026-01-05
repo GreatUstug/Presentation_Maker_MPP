@@ -1,297 +1,378 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import SlideRenderer from '../SlideRenderer/SlideRenderer';
-import styles from './PlayerScreen.module.css';
+// PlayerScreen.tsx - ПОЛНЫЙ ФАЙЛ С РОУТИНГОМ
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { Presentation } from '../../types/presentation';
+import type { SlideElement } from '../../types/slideContent';
+import type { RootState } from '../../store/';
+import './PlayerScreen.css';
 
 interface PlayerScreenProps {
-  presentation: any;
-  onClose: () => void;
+  presentation?: Presentation;
 }
 
-function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
+const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentation }) => {
+  const navigate = useNavigate();
+  const { presentationId } = useParams<{ presentationId?: string }>();
+
+  // Получаем презентацию из Redux store
+  const reduxPresentation = useSelector((state: RootState) => {
+    const presentationState = state.presentation;
+    const slidesState = state.slides;
+    const elementsState = state.elements;
+    const historyState = state.history;
+    const selectionState = state.selection;
+
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+
+    const slidesWithElements = slidesState.slides.map(slide => ({
+      ...slide,
+      elements: elementsState.elementsBySlide[slide.id] || []
+    }));
+
+    return {
+      id: presentationState.id,
+      title: presentationState.title,
+      slides: slidesWithElements,
+      history: historyState,
+      currentIndex,
+      selectedContent: {
+        slideIds: selectionState.selectedSlideIds,
+        elementIds: selectionState.selectedElementIds,
+        activeSlideId: selectionState.activeSlideId
+      },
+      date_created: presentationState.date_created,
+      date_updated: presentationState.date_updated,
+    };
+  });
+
+  // Используем презентацию из пропсов или из Redux store
+  const presentation = propPresentation || reduxPresentation;
+
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(presentation.currentIndex);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showControls, setShowControls] = useState(true);
 
-  const slides = presentation?.slides || [];
-
+  // Таймер для скрытия контролов
   useEffect(() => {
-    console.log('PlayerScreen presentation:', {
-      slidesCount: slides.length,
-      slides: slides.map((s: any, i: number) => ({
-        index: i,
-        id: s.id,
-        elementsCount: s.elements?.length || 0,
-        hasBackground: !!s.background
-      }))
-    });
-  }, [slides]);
+    let timeoutId: NodeJS.Timeout;
 
-  const safeIndex = slides.length > 0
-    ? Math.max(0, Math.min(currentSlideIndex, slides.length - 1))
-    : 0;
-
-  const currentSlide = slides[safeIndex] || null;
-
-  // Функция для перехода в полноэкранный режим
-  const enterFullscreen = useCallback(() => {
-    const elem = containerRef.current;
-    if (!elem) return;
-
-    if (elem.requestFullscreen) {
-      elem.requestFullscreen();
-    } else if ((elem as any).webkitRequestFullscreen) { /* Safari */
-      (elem as any).webkitRequestFullscreen();
-    } else if ((elem as any).msRequestFullscreen) { /* IE/Edge */
-      (elem as any).msRequestFullscreen();
+    if (isFullscreen && showControls) {
+      timeoutId = setTimeout(() => {
+        setShowControls(false);
+      }, 3000);
     }
-    setIsFullscreen(true);
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [isFullscreen, showControls]);
+
+  // Синхронизация с пропсами, если презентация передана извне
+  useEffect(() => {
+    if (propPresentation) {
+      setCurrentSlideIndex(propPresentation.currentIndex);
+    }
+  }, [propPresentation]);
+
+  const currentSlide = presentation.slides[currentSlideIndex];
+
+  const handleClose = useCallback(() => {
+    navigate('/editor'); // Возвращаемся к редактору
+  }, [navigate]);
+
+  const handleNextSlide = useCallback(() => {
+    if (currentSlideIndex < presentation.slides.length - 1) {
+      setCurrentSlideIndex(prev => prev + 1);
+    }
+  }, [currentSlideIndex, presentation.slides.length]);
+
+  const handlePrevSlide = useCallback(() => {
+    if (currentSlideIndex > 0) {
+      setCurrentSlideIndex(prev => prev - 1);
+    }
+  }, [currentSlideIndex]);
+
+  const handleStartPresentation = useCallback(() => {
+    setIsPlaying(true);
+    setCurrentSlideIndex(0);
   }, []);
 
-  // Выйти из полноэкранного режима
-  const exitFullscreen = useCallback(() => {
-    if (document.exitFullscreen) {
-      document.exitFullscreen();
-    } else if ((document as any).webkitExitFullscreen) { /* Safari */
-      (document as any).webkitExitFullscreen();
-    } else if ((document as any).msExitFullscreen) { /* IE/Edge */
-      (document as any).msExitFullscreen();
-    }
-    setIsFullscreen(false);
+  const handleStopPresentation = useCallback(() => {
+    setIsPlaying(false);
   }, []);
 
-  const goToNextSlide = useCallback(() => {
-    if (slides.length === 0) return;
-
-    setSlideDirection('next');
-    setCurrentSlideIndex((prev) => {
-      if (prev < slides.length - 1) {
-        return prev + 1;
-      } else {
-        return 0; // Циклический переход
+  const handleToggleFullscreen = useCallback(() => {
+    if (!isFullscreen) {
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen();
       }
-    });
-
-    setTimeout(() => {
-      setSlideDirection(null);
-    }, 300);
-  }, [slides.length]);
-
-  const goToPrevSlide = useCallback(() => {
-    if (slides.length === 0) return;
-
-    setSlideDirection('prev');
-    setCurrentSlideIndex((prev) => {
-      if (prev > 0) {
-        return prev - 1;
-      } else {
-        return slides.length - 1; // Циклический переход
-      }
-    });
-
-    setTimeout(() => {
-      setSlideDirection(null);
-    }, 300);
-  }, [slides.length]);
-
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      if (isFullscreen) {
-        exitFullscreen();
-      } else {
-        onClose();
-      }
-      return;
-    }
-
-    switch (e.key) {
-      case 'ArrowRight':
-      case 'PageDown':
-      case ' ':
-      case 'Enter':
-        e.preventDefault();
-        goToNextSlide();
-        break;
-      case 'ArrowLeft':
-      case 'PageUp':
-        e.preventDefault();
-        goToPrevSlide();
-        break;
-      case 'f':
-      case 'F':
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          if (isFullscreen) {
-            exitFullscreen();
-          } else {
-            enterFullscreen();
-          }
-        }
-        break;
-    }
-  }, [goToNextSlide, goToPrevSlide, onClose, isFullscreen, enterFullscreen, exitFullscreen]);
-
-  const handleClick = useCallback((e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-
-    if (target.closest(`.${styles.closeButton}`) ||
-      target.closest(`.${styles.fullscreenButton}`)) {
-      return;
-    }
-
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return;
-
-    const x = e.clientX - rect.left;
-    const clickPosition = x / rect.width;
-
-    if (clickPosition > 0.5) {
-      goToNextSlide();
+      setIsFullscreen(true);
     } else {
-      goToPrevSlide();
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+      setIsFullscreen(false);
     }
-  }, [goToNextSlide, goToPrevSlide]);
+  }, [isFullscreen]);
 
-  // Обработчик изменения полноэкранного режима
+  const handleMouseMove = useCallback(() => {
+    if (isFullscreen) {
+      setShowControls(true);
+    }
+  }, [isFullscreen]);
+
+  // Обработка клавиатуры для навигации
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      switch (e.key) {
+        case 'Escape':
+          if (isFullscreen) {
+            handleToggleFullscreen();
+          } else {
+            handleClose();
+          }
+          break;
+        case 'ArrowRight':
+        case ' ':
+          handleNextSlide();
+          break;
+        case 'ArrowLeft':
+          handlePrevSlide();
+          break;
+        case 'F11':
+        case 'f':
+          e.preventDefault();
+          handleToggleFullscreen();
+          break;
+        case 'p':
+        case 'P':
+          if (isPlaying) {
+            handleStopPresentation();
+          } else {
+            handleStartPresentation();
+          }
+          break;
+        case 'Home':
+          setCurrentSlideIndex(0);
+          break;
+        case 'End':
+          setCurrentSlideIndex(presentation.slides.length - 1);
+          break;
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [
+    handleClose,
+    handleNextSlide,
+    handlePrevSlide,
+    handleToggleFullscreen,
+    handleStartPresentation,
+    handleStopPresentation,
+    isFullscreen,
+    isPlaying,
+    presentation.slides.length
+  ]);
+
+  // Обработка выхода из полноэкранного режима
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
-    document.addEventListener('msfullscreenchange', handleFullscreenChange);
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
-      document.removeEventListener('msfullscreenchange', handleFullscreenChange);
-    };
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Автоматическое переключение слайдов в режиме презентации
   useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-
+    let interval: NodeJS.Timeout;
+    if (isPlaying && currentSlideIndex < presentation.slides.length - 1) {
+      interval = setInterval(() => {
+        setCurrentSlideIndex(prev => {
+          if (prev >= presentation.slides.length - 1) {
+            clearInterval(interval);
+            setIsPlaying(false);
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 3000); // 3 секунды на слайд
+    }
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'auto';
+      if (interval) clearInterval(interval);
     };
-  }, [handleKeyDown]);
+  }, [isPlaying, currentSlideIndex, presentation.slides.length]);
 
-  if (slides.length === 0) {
+  // Если нет слайдов, показываем сообщение
+  if (!presentation.slides || presentation.slides.length === 0) {
     return (
-      <div className={styles.overlay} ref={containerRef}>
-        <div className={styles.modal}>
-          <div className={styles.emptyState}>
-            <h2>Нет слайдов для показа</h2>
-            <p>Создайте слайды в редакторе, чтобы посмотреть презентацию</p>
-            <button
-              className={styles.closeButton}
-              onClick={onClose}
-            >
-              Вернуться в редактор
-            </button>
-          </div>
+      <div className="player-screen">
+        <div className="player-header">
+          <h2>Нет слайдов для показа</h2>
+          <button onClick={handleClose} className="close-button">
+            Вернуться к редактору
+          </button>
         </div>
       </div>
     );
   }
 
-  if (!currentSlide) {
-    return (
-      <div className={styles.overlay} ref={containerRef}>
-        <div className={styles.modal}>
-          <div className={styles.emptyState}>
-            <h2>Слайд не найден</h2>
-            <p>Слайд с индексом {safeIndex + 1} не существует</p>
-            <button
-              className={styles.closeButton}
-              onClick={onClose}
-            >
-              Вернуться в редактор
-            </button>
-          </div>
+  const renderElement = (element: SlideElement) => {
+    if (element.type === 'text') {
+      return (
+        <div
+          key={element.id}
+          className="player-text-element"
+          style={{
+            position: 'absolute',
+            left: `${element.x}px`,
+            top: `${element.y}px`,
+            width: `${element.width}px`,
+            height: `${element.height}px`,
+            fontFamily: element.fontFamily || 'Arial, sans-serif',
+            fontSize: `${element.fontSize}px`,
+            color: element.color || '#000000',
+            overflow: 'hidden',
+            wordWrap: 'break-word',
+            whiteSpace: 'pre-wrap'
+          }}
+        >
+          {element.content}
         </div>
-      </div>
-    );
-  }
+      );
+    } else if (element.type === 'image') {
+      return (
+        <img
+          key={element.id}
+          src={element.url}
+          alt=""
+          className="player-image-element"
+          style={{
+            position: 'absolute',
+            left: `${element.x}px`,
+            top: `${element.y}px`,
+            width: `${element.width}px`,
+            height: `${element.height}px`,
+            objectFit: 'contain'
+          }}
+          onError={(e) => {
+            console.error('Error loading image:', element.url);
+            (e.target as HTMLImageElement).style.display = 'none';
+          }}
+        />
+      );
+    }
+    return null;
+  };
 
   return (
-    <div className={styles.overlay} onClick={handleClick} ref={containerRef}>
-      <div className={`${styles.modal} ${styles.fullscreen}`}>
-        {/* Кнопка закрытия */}
-        <button
-          className={styles.closeButton}
-          onClick={onClose}
-          title="Закрыть (Esc)"
+    <div className="player-screen" onMouseMove={handleMouseMove}>
+      {/* Шапка плеера (скрывается в полноэкранном режиме) */}
+      {(showControls || !isFullscreen) && (
+        <div className="player-header">
+          <div className="player-title">
+            <h2>{presentation.title}</h2>
+            <span className="slide-counter">
+              Слайд {currentSlideIndex + 1} из {presentation.slides.length}
+            </span>
+          </div>
+
+          <div className="player-controls">
+            <button onClick={handleToggleFullscreen} className="control-button">
+              {isFullscreen ? 'Выйти из полноэкранного' : 'Полноэкранный режим'}
+            </button>
+            <button onClick={handleClose} className="control-button close-button">
+              Вернуться к редактору
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Основная область слайда */}
+      <div className="slide-container">
+        <div
+          className="slide-content"
+          style={{
+            background: currentSlide.background?.type === 'color'
+              ? currentSlide.background.value
+              : currentSlide.background?.type === 'gradient'
+                ? `linear-gradient(${currentSlide.background.direction === 'horizontal' ? 'to right' :
+                  currentSlide.background.direction === 'vertical' ? 'to bottom' :
+                    currentSlide.background.direction === 'radial' ? 'circle' : 'to right'}, 
+                                   ${currentSlide.background.colors?.join(', ') || '#ffffff'})`
+                : currentSlide.background?.type === 'image'
+                  ? `url("${currentSlide.background.url}") center/cover no-repeat`
+                  : '#ffffff'
+          }}
         >
-          ×
-        </button>
-
-        <button
-          className={`${styles.fullscreenButton} ${styles.controlButton}`}
-          onClick={isFullscreen ? exitFullscreen : enterFullscreen}
-          title={isFullscreen ? "Выйти из полноэкранного режима (Esc)" : "Полноэкранный режим (Ctrl+F)"}
-        >
-          {isFullscreen ? "⤓" : "⤢"}
-        </button>
-
-        {/* Счетчик слайдов */}
-        <div className={styles.slideCounter}>
-          {safeIndex + 1} / {slides.length}
+          {currentSlide.elements.map(renderElement)}
         </div>
 
-        {/* Основная область со слайдом */}
-        <div className={styles.slideArea}>
-          <div className={`${styles.slideWrapper} ${
-            slideDirection === 'next' ? styles.slideNext :
-              slideDirection === 'prev' ? styles.slidePrev : ''
-          }`}>
-            <SlideRenderer
-              slide={currentSlide}
-              scale={isFullscreen ? calculateOptimalScale() : 1}
-              interactive={false}
-              showSlideNumber={false}
-              slideIndex={safeIndex}
-            />
-          </div>
-        </div>
+        {/* Управление презентацией (скрывается в полноэкранном режиме) */}
+        {(showControls || !isFullscreen) && (
+          <div className="presentation-controls">
+            <button
+              onClick={handlePrevSlide}
+              disabled={currentSlideIndex === 0}
+              className="nav-button"
+            >
+              ← Предыдущий
+            </button>
 
-        {/* Минимальные подсказки */}
-        <div className={styles.hints}>
-          <div className={styles.hint}>
-            <span className={styles.hintKey}>← →</span>
-            <span className={styles.hintText}>Переключение</span>
+            <div className="playback-controls">
+              {!isPlaying ? (
+                <button onClick={handleStartPresentation} className="play-button">
+                  ▶ Начать презентацию
+                </button>
+              ) : (
+                <button onClick={handleStopPresentation} className="stop-button">
+                  ⏸ Остановить
+                </button>
+              )}
+            </div>
+
+            <button
+              onClick={handleNextSlide}
+              disabled={currentSlideIndex === presentation.slides.length - 1}
+              className="nav-button"
+            >
+              Следующий →
+            </button>
           </div>
-          <div className={styles.hint}>
-            <span className={styles.hintKey}>Пробел</span>
-            <span className={styles.hintText}>Следующий</span>
+        )}
+
+        {/* Навигационные подсказки в полноэкранном режиме */}
+        {isFullscreen && !showControls && (
+          <div className="fullscreen-hint">
+            Наведите мышь для отображения элементов управления
           </div>
-          <div className={styles.hint}>
-            <span className={styles.hintKey}>ESC</span>
-            <span className={styles.hintText}>Выход</span>
-          </div>
-        </div>
+        )}
       </div>
+
+      {/* Миниатюры слайдов (скрываются в полноэкранном режиме) */}
+      {(showControls || !isFullscreen) && (
+        <div className="slide-thumbnails">
+          {presentation.slides.map((slide, index) => (
+            <div
+              key={slide.id}
+              className={`thumbnail ${index === currentSlideIndex ? 'active' : ''}`}
+              onClick={() => setCurrentSlideIndex(index)}
+              title={`Слайд ${index + 1}`}
+            >
+              <div className="thumbnail-content">
+                <span className="thumbnail-number">{index + 1}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
-
-  // Функция для расчета оптимального масштаба в полноэкранном режиме
-  function calculateOptimalScale(): number {
-    const slideAspectRatio = 800 / 600; // 4:3
-    const screenWidth = window.innerWidth;
-    const screenHeight = window.innerHeight;
-    const screenAspectRatio = screenWidth / screenHeight;
-
-    if (screenAspectRatio > slideAspectRatio) {
-      // Широкий экран - ограничиваем по высоте
-      return screenHeight * 0.9 / 600;
-    } else {
-      // Высокий экран - ограничиваем по ширине
-      return screenWidth * 0.9 / 800;
-    }
-  }
-}
+};
 
 export default PlayerScreen;

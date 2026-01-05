@@ -1,36 +1,50 @@
-import React, { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { getCurrentUser } from '../../store/slices/authSlice';
-import AuthScreen from './AuthScreen.tsx';
+import React from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../../store/';
 
 interface AuthGuardProps {
   children: React.ReactNode;
 }
 
 const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
-  const dispatch = useAppDispatch();
-  const { isAuthenticated, loading } = useAppSelector((state) => state.auth);
+  const location = useLocation();
+  const { isAuthenticated, loading, isInitialized } = useSelector(
+    (state: RootState) => state.auth
+  );
 
-  useEffect(() => {
-    // Проверяем авторизацию при загрузке компонента
-    dispatch(getCurrentUser());
-  }, [dispatch]);
-
-  if (loading) {
+  if (loading || !isInitialized) {
     return (
       <div style={{
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        height: '100vh'
+        height: '100vh',
+        flexDirection: 'column',
+        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
       }}>
-        <div>Проверка авторизации...</div>
+        <div style={{
+          width: '50px',
+          height: '50px',
+          border: '3px solid #e9ecef',
+          borderTop: '3px solid #a8d8ea',
+          borderRadius: '50%',
+          animation: 'spin 1s linear infinite',
+          marginBottom: '20px'
+        }}></div>
+        <p>Проверка авторизации...</p>
+        <style>{`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}</style>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    return <AuthScreen />;
+    return <Navigate to="/auth" state={{ from: location }} replace />;
   }
 
   return <>{children}</>;
