@@ -1,0 +1,446 @@
+// src/hooks/usePresentationActions.tsx
+import { useCallback } from 'react';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { appwriteService } from '../services/appwriteService';
+import { PresentationService } from '../services/presentationService';
+import type { Slide } from '../types/slides';
+import type { Background } from '../types/slideContent.ts';
+import type { ToolAction } from '../components/ToolBar/ToolBar';
+import type { BackgroundData } from '../hooks/useBackgroundEditor';
+
+// Импорт действий из слайсов
+import {
+  updatePresentationId,
+  updateTitle as updatePresentationTitle,
+  setCurrentSlideId,
+} from '../store/slices/presentationSlice';
+
+import {
+  addSlide as addSlideAction,
+  deleteSlide as deleteSlideAction,
+  updateSlideBackground as updateSlideBackgroundAction,
+  reorderSlides,
+  updateAllSlides,
+} from '../store/slices/slidesSlice';
+
+import {
+  addTextElement as addTextElementAction,
+  addImageElement as addImageElementAction,
+  updateElementPosition as updateElementPositionAction,
+  updateElementSize as updateElementSizeAction,
+  deleteElement as deleteElementAction,
+  updateSlideElements,
+} from '../store/slices/elementsSlice';
+
+import {
+  selectSlides,
+  selectElements,
+  setActiveSlide,
+  clearElementSelection,
+} from '../store/slices/selectionSlice';
+
+import { addToHistory } from '../store/slices/historySlice';
+
+export function usePresentationActions() {
+  const dispatch = useAppDispatch();
+
+  // Селекторы состояния
+  const presentationState = useAppSelector((state) => state.presentation);
+  const slidesState = useAppSelector((state) => state.slides);
+  const elementsState = useAppSelector((state) => state.elements);
+  const selectionState = useAppSelector((state) => state.selection);
+
+  // Функция для добавления команды в историю
+  const addCommandToHistory = useCallback((command: any) => {
+    if (!command) return;
+
+    const enhancedCommand = {
+      ...command,
+      context: {
+        selectedSlideIds: selectionState.selectedSlideIds,
+        selectedElementIds: selectionState.selectedElementIds,
+        activeSlideId: selectionState.activeSlideId,
+      }
+    };
+
+    dispatch(addToHistory(enhancedCommand));
+  }, [dispatch, selectionState]);
+
+  // Изменение заголовка
+  const handleTitleChange = useCallback((newTitle: string) => {
+    const oldTitle = presentationState.title;
+
+    const command = PresentationService.createHistoryCommand(
+      'UPDATE_TITLE',
+      { oldTitle, newTitle },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+    dispatch(updatePresentationTitle(newTitle));
+  }, [dispatch, presentationState.title, selectionState, addCommandToHistory]);
+
+  // Добавление слайда
+  const handleAddSlide = useCallback(() => {
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+    const insertIndex = currentIndex !== -1 ? currentIndex + 1 : slidesState.slides.length;
+
+    const newSlideId = PresentationService.generateSlideId();
+
+    const command = PresentationService.createHistoryCommand(
+      'ADD_SLIDE',
+      { slideId: newSlideId, index: insertIndex },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    dispatch(addSlideAction({
+      index: insertIndex,
+      slide: {
+        id: newSlideId,
+        background: null,
+        elements: [],
+        date_created: Date.now(),
+        date_updated: Date.now(),
+      }
+    }));
+
+    dispatch(setCurrentSlideId(newSlideId));
+    dispatch(setActiveSlide(newSlideId));
+    dispatch(clearElementSelection());
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
+  // Удаление слайда
+  const handleDeleteSlide = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide || slidesState.slides.length <= 1) {
+      alert('Нельзя удалить последний слайд');
+      return;
+    }
+
+    const slideIndex = slidesState.slides.findIndex(s => s.id === currentSlide.id);
+
+    const command = PresentationService.createHistoryCommand(
+      'DELETE_SLIDE',
+      { slide: { ...currentSlide }, index: slideIndex },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+    dispatch(deleteSlideAction(currentSlide.id));
+
+    const currentOrderIndex = slidesState.slideOrder.indexOf(currentSlide.id);
+    let nextSlideId: string | null = null;
+
+    if (currentOrderIndex < slidesState.slideOrder.length - 1) {
+      nextSlideId = slidesState.slideOrder[currentOrderIndex + 1];
+    } else if (currentOrderIndex > 0) {
+      nextSlideId = slidesState.slideOrder[currentOrderIndex - 1];
+    }
+
+    if (nextSlideId) {
+      dispatch(setCurrentSlideId(nextSlideId));
+      dispatch(setActiveSlide(nextSlideId));
+    }
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
+  // Добавление текстового элемента
+  const handleAddTextElement = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const newElementId = PresentationService.generateElementId();
+
+    const command = PresentationService.createHistoryCommand(
+      'ADD_TEXT_ELEMENT',
+      { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100 },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    dispatch(addTextElementAction({
+      slideId: currentSlide.id,
+      x: 100,
+      y: 100,
+      content: 'Новый текст'
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
+  // Добавление изображения
+  const handleAddImage = useCallback(async (file?: File) => {
+    let selectedFile = file;
+
+    if (!selectedFile) {
+      selectedFile = await new Promise<File | null>((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.style.display = 'none';
+
+        input.onchange = (e) => {
+          const file = (e.target as HTMLInputElement).files?.[0] || null;
+          resolve(file);
+        };
+
+        document.body.appendChild(input);
+        input.click();
+
+        setTimeout(() => {
+          document.body.removeChild(input);
+        }, 1000);
+      });
+    }
+
+    if (!selectedFile) {
+      console.log('Файл не выбран');
+      return;
+    }
+
+    try {
+      const url = await appwriteService.uploadImage(selectedFile);
+
+      const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+      if (!currentSlide) {
+        console.error('Нет текущего слайда для добавления изображения');
+        return;
+      }
+
+      const newElementId = PresentationService.generateElementId();
+
+      const command = PresentationService.createHistoryCommand(
+        'ADD_IMAGE_ELEMENT',
+        { elementId: newElementId, slideId: currentSlide.id, url, x: 200, y: 200, source: 'storage' },
+        selectionState
+      );
+
+      addCommandToHistory(command);
+
+      dispatch(addImageElementAction({
+        slideId: currentSlide.id,
+        url,
+        x: 200,
+        y: 200,
+        source: 'storage'
+      }));
+
+    } catch (error) {
+      console.error('❌ Failed to upload image:', error);
+      alert('Ошибка загрузки изображения: ' + (error as Error).message);
+    }
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
+  // Удаление элемента
+  const handleDeleteElement = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide || selectionState.selectedElementIds.length === 0) return;
+
+    const elementsToDelete = elementsState.elementsBySlide[currentSlide.id]?.filter(el =>
+      selectionState.selectedElementIds.includes(el.id)
+    ) || [];
+
+    if (elementsToDelete.length === 0) return;
+
+    elementsToDelete.forEach(element => {
+      const command = PresentationService.createHistoryCommand(
+        'DELETE_ELEMENT',
+        { element: { ...element }, slideId: currentSlide.id, elementId: element.id },
+        selectionState
+      );
+
+      addCommandToHistory(command);
+    });
+
+    selectionState.selectedElementIds.forEach(elementId => {
+      dispatch(deleteElementAction({
+        slideId: currentSlide.id,
+        elementId
+      }));
+    });
+
+    dispatch(clearElementSelection());
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState.selectedElementIds, elementsState.elementsBySlide, addCommandToHistory]);
+
+  // Перемещение элемента
+  const handleElementMove = useCallback((elementId: string, newX: number, newY: number) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const element = elementsState.elementsBySlide[currentSlide.id]?.find(el => el.id === elementId);
+    if (!element) return;
+
+    const command = PresentationService.createHistoryCommand(
+      'UPDATE_ELEMENT_POSITION',
+      { slideId: currentSlide.id, elementId, previousX: element.x, previousY: element.y, newX, newY },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+    dispatch(updateElementPositionAction({
+      slideId: currentSlide.id,
+      elementId,
+      x: newX,
+      y: newY
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide, selectionState, addCommandToHistory]);
+
+  // Изменение размера элемента
+  const handleElementResize = useCallback((elementId: string, newX: number, newY: number, newWidth: number, newHeight: number) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const element = elementsState.elementsBySlide[currentSlide.id]?.find(el => el.id === elementId);
+    if (!element) return;
+
+    const command = PresentationService.createHistoryCommand(
+      'UPDATE_ELEMENT_SIZE',
+      {
+        slideId: currentSlide.id,
+        elementId,
+        previousX: element.x,
+        previousY: element.y,
+        previousWidth: element.width,
+        previousHeight: element.height,
+        newX,
+        newY,
+        newWidth,
+        newHeight,
+      },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    dispatch(updateElementSizeAction({
+      slideId: currentSlide.id,
+      elementId,
+      x: newX,
+      y: newY,
+      width: newWidth,
+      height: newHeight
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide, selectionState, addCommandToHistory]);
+
+  // Применение фона
+  const handleApplyBackground = useCallback(async (background: Background | null) => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    let finalBackground = background;
+
+    // Если это локальное изображение (blob), загружаем его
+    if (background?.type === 'image' && background.url?.startsWith('blob:')) {
+      try {
+        const response = await fetch(background.url);
+        const blob = await response.blob();
+        const file = new File([blob], 'background.jpg', { type: 'image/jpeg' });
+
+        const uploadedUrl = await appwriteService.uploadImage(file);
+
+        finalBackground = {
+          ...background,
+          url: uploadedUrl,
+          source: 'storage'
+        };
+      } catch (error) {
+        console.error('Ошибка загрузки фонового изображения:', error);
+        return;
+      }
+    }
+
+    const command = PresentationService.createHistoryCommand(
+      'UPDATE_SLIDE_BACKGROUND',
+      { slideId: currentSlide.id, oldBackground: currentSlide.background, newBackground: finalBackground },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    dispatch(updateSlideBackgroundAction({
+      slideId: currentSlide.id,
+      background: finalBackground
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
+  // Изменение порядка слайдов
+  const handleSlideOrderChange = useCallback((newSlides: Slide[]) => {
+    const oldOrder = [...slidesState.slideOrder];
+    const newOrder = newSlides.map(slide => slide.id);
+
+    const command = PresentationService.createHistoryCommand(
+      'REORDER_SLIDES',
+      { previousOrder: oldOrder, newOrder: newOrder },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    dispatch(updateAllSlides(newSlides));
+    dispatch(reorderSlides(newOrder));
+
+  }, [dispatch, slidesState.slideOrder, selectionState, addCommandToHistory]);
+
+  // Обработка действий из ToolBar
+  const handleAction = useCallback((action: ToolAction) => {
+    console.log('Toolbar action:', action);
+
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    switch (action) {
+      case 'add':
+        handleAddSlide();
+        break;
+      case 'delete':
+        handleDeleteSlide();
+        break;
+      case 'addText':
+        handleAddTextElement();
+        break;
+      case 'addImage':
+        handleAddImage();
+        break;
+      case 'deleteElement':
+        handleDeleteElement();
+        break;
+      case 'editBackground':
+        // Обрабатывается в App.tsx через backgroundModal
+        break;
+      default:
+        console.warn('Неизвестное действие:', action);
+    }
+  }, [
+    handleAddSlide,
+    handleDeleteSlide,
+    handleAddTextElement,
+    handleAddImage,
+    handleDeleteElement,
+    slidesState.slides,
+    presentationState.currentSlideId,
+  ]);
+
+  return {
+    // Базовые действия
+    handleTitleChange,
+    handleAddSlide,
+    handleDeleteSlide,
+    handleAddTextElement,
+    handleAddImage,
+    handleDeleteElement,
+    handleElementMove,
+    handleElementResize,
+    handleApplyBackground,
+    handleSlideOrderChange,
+    handleAction,
+
+    // Вспомогательные методы
+    addCommandToHistory,
+  };
+}

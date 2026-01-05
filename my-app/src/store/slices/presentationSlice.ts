@@ -1,5 +1,6 @@
+// presentationSlice.ts - ВОССТАНАВЛИВАЕМ setActiveSlide
 import { createSlice } from '@reduxjs/toolkit';
-import type {PayloadAction} from "@reduxjs/toolkit";
+import type { PayloadAction } from "@reduxjs/toolkit";
 import { ID } from '../../appwrite/config.ts';
 
 interface PresentationState {
@@ -35,6 +36,11 @@ const presentationSlice = createSlice({
       state.currentSlideId = action.payload;
     },
 
+    // ВОССТАНАВЛИВАЕМ этот action
+    setActiveSlide: (state, action: PayloadAction<string | null>) => {
+      state.currentSlideId = action.payload;
+    },
+
     resetPresentation: () => initialState,
 
     updatePresentationDate: (state) => {
@@ -47,6 +53,7 @@ export const {
   updatePresentationId,
   updateTitle,
   setCurrentSlideId,
+  setActiveSlide, // ВОССТАНАВЛИВАЕМ экспорт
   resetPresentation,
   updatePresentationDate,
 } = presentationSlice.actions;

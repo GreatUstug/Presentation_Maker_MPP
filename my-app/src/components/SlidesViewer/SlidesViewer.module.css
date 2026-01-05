@@ -60,3 +60,30 @@
     color: #b22ecb;
     font-size: 14px;
 }
+
+.insertLineBefore {
+    height: 3px;
+    background: #b22ecb;
+    margin: 4px 0;
+    border-radius: 2px;
+    width: 90%;
+    transition: all 0.2s ease;
+}
+
+.insertLineAfter {
+    height: 3px;
+    background: #b22ecb;
+    margin: 4px 0;
+    border-radius: 2px;
+    width: 90%;
+    transition: all 0.2s ease;
+}
+
+.SlidesViewer.dragOver {
+    background-color: rgba(178, 46, 203, 0.05);
+}
+
+.viewerSlideShow.dragOver {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 2px #b22ecb;
+}

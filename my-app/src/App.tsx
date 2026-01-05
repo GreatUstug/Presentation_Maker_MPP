@@ -1,12 +1,12 @@
-// App.tsx - ПОЛНОСТЬЮ ИСПРАВЛЕННЫЙ С ПЛЕЕРОМ
-import React, { useEffect, useState, useRef } from 'react';
+// App.tsx - ИСПРАВЛЕННЫЙ И ИНТЕГРИРОВАННЫЙ
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
 import { store } from './store/';
 import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
-import PlayerScreen from './components/PlayerScreen/PlayerScreen'; // ДОБАВЛЕНО
+import PlayerScreen from './components/PlayerScreen/PlayerScreen';
 import AuthScreen from './components/Auth/AuthScreen';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
@@ -14,13 +14,18 @@ import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
 import { getCurrentUser, logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
+import type { RootState } from './store/';
 
 function PresentationEditor() {
   const dispatch = useDispatch();
-  const { user, isAuthenticated, loading: authLoading, isInitialized } = useSelector((state: any) => state.auth);
+  const { user, isAuthenticated, loading: authLoading, isInitialized } = useSelector((state: RootState) => state.auth);
   const [isSaving, setIsSaving] = useState(false);
   const [appwriteReady, setAppwriteReady] = useState(false);
-  const [connectionCheck, setConnectionCheck] = useState<{ success: boolean; error?: string; missingAttributes?: string[] } | null>(null);
+  const [connectionCheck, setConnectionCheck] = useState<{
+    success: boolean;
+    error?: string;
+    missingAttributes?: string[]
+  } | null>(null);
 
   const initializedRef = useRef(false);
   const authCheckedRef = useRef(false);
@@ -40,7 +45,7 @@ function PresentationEditor() {
   } = usePresentation();
 
   const backgroundModal = useModal();
-  const playerModal = useModal(); // ДОБАВЛЕНО
+  const playerModal = useModal();
 
   // Проверка аутентификации и подключения к Appwrite
   useEffect(() => {
@@ -51,7 +56,7 @@ function PresentationEditor() {
       console.log('Инициализация приложения...');
 
       try {
-        await dispatch(getCurrentUser() as any);
+        await dispatch(getCurrentUser());
         console.log('Проверка подключения к Appwrite...');
         const result = await appwriteService.checkConnection();
         setConnectionCheck(result);
@@ -79,7 +84,7 @@ function PresentationEditor() {
     }
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
-  const handleToolbarAction = React.useCallback((action: ToolAction) => {
+  const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!isAuthenticated) {
       alert('Для выполнения этого действия необходимо войти в систему');
       return;
@@ -112,7 +117,7 @@ function PresentationEditor() {
       case "settings":
         alert('Настройки будут доступны в будущих версиях');
         break;
-      case "playPresentation": // ДОБАВЛЕНО
+      case "playPresentation":
         if (presentation.slides.length === 0) {
           alert('Добавьте хотя бы один слайд для запуска презентации');
           return;
@@ -135,7 +140,7 @@ function PresentationEditor() {
     presentation.slides.length,
   ]);
 
-  const handleBackgroundApply = React.useCallback((newBackgroundData: BackgroundData) => {
+  const handleBackgroundApply = useCallback((newBackgroundData: BackgroundData) => {
     let background: any = null;
 
     switch (newBackgroundData.type) {
@@ -165,7 +170,7 @@ function PresentationEditor() {
     backgroundModal.close();
   }, [backgroundModal, handleApplyBackground]);
 
-  const handleLogout = React.useCallback(async () => {
+  const handleLogout = useCallback(async () => {
     try {
       setIsSaving(true);
       await savePresentation();
@@ -174,7 +179,7 @@ function PresentationEditor() {
     } finally {
       try {
         appwriteService.setLoggingOut(true);
-        dispatch(logoutUser() as any);
+        dispatch(logoutUser());
         resetPresentationState();
         setTimeout(() => {
           appwriteService.setLoggingOut(false);

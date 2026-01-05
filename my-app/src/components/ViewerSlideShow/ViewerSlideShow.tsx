@@ -1,15 +1,18 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import styles from "./ViewerSlideShow.module.css";
 import SlideRenderer from '../SlideRenderer/SlideRenderer';
-import { useAppSelector } from '../../store/hooks';
-import { usePresentation } from '../../hooks/usePresentation';
+import { useAppSelector, useAppDispatch } from '../../store/hooks';
+import { setCurrentSlideId } from '../../store/slices/presentationSlice';
+import { selectSlides, clearElementSelection } from '../../store/slices/selectionSlice';
 
 interface ViewerSlideShowProps {
   index: number;
+  onDragStart?: (index: number) => void;
+  onDragEnd?: () => void;
 }
 
-function ViewerSlideShow({ index }: ViewerSlideShowProps) {
-  const { handleSelectSlide } = usePresentation();
+function ViewerSlideShow({ index, onDragStart, onDragEnd }: ViewerSlideShowProps) {
+  const dispatch = useAppDispatch();
 
   // Получаем состояние из Redux
   const slidesState = useAppSelector((state) => state.slides);
@@ -19,6 +22,10 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
 
   // Получаем ID слайда по порядку из slideOrder
   const slideId = slidesState.slideOrder[index];
+
+  // Состояние для перетаскивания
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<HTMLDivElement>(null);
 
   if (!slideId) {
     console.warn(`Slide ID not found at index ${index}`);
@@ -54,58 +61,120 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
   const isSelected = selectionState.selectedSlideIds.includes(slideId);
   const isCurrent = slideId === currentSlideId;
 
-  const dragRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = React.useState(false);
-  const [isDragOver, setIsDragOver] = React.useState(false);
-
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const isMultiSelect = e.ctrlKey || e.metaKey;
-    handleSelectSlide(index, isMultiSelect);
+    const isMultiSelect = e.ctrlKey || e.metaKey || e.shiftKey;
+
+    if (isMultiSelect) {
+      // Для множественного выбора используем toggle
+    } else {
+      // Для одиночного выбора:
+      // 1. Выделяем слайд
+      dispatch(selectSlides({
+        slideIds: [slideId],
+        clearOthers: true
+      }));
+
+      // 2. Устанавливаем как текущий слайд
+      dispatch(setCurrentSlideId(slideId));
+
+      // 3. Очищаем выделение элементов
+      dispatch(clearElementSelection());
+    }
   };
 
   const handleDragStart = (e: React.DragEvent) => {
+    e.stopPropagation();
+
+    // Устанавливаем данные для перетаскивания
     e.dataTransfer.setData('text/plain', index.toString());
+    e.dataTransfer.setData('slide-id', slideId);
     e.dataTransfer.effectAllowed = 'move';
+
+    // Добавляем данные о выбранных слайдах
+    if (selectionState.selectedSlideIds.length > 1) {
+      e.dataTransfer.setData('selected-slides', JSON.stringify(selectionState.selectedSlideIds));
+      e.dataTransfer.setData('is-multi-drag', 'true');
+    } else {
+      e.dataTransfer.setData('is-multi-drag', 'false');
+    }
+
     setIsDragging(true);
 
+    // Уведомляем родительский компонент
+    if (onDragStart) {
+      onDragStart(index);
+    }
+
+    // Визуальный эффект
     if (dragRef.current) {
       dragRef.current.style.opacity = '0.5';
+    }
+
+    // Устанавливаем изображение для перетаскивания (опционально)
+    const dragImage = dragRef.current?.cloneNode(true) as HTMLElement;
+    if (dragImage) {
+      dragImage.style.width = '200px';
+      dragImage.style.height = '150px';
+      dragImage.style.position = 'fixed';
+      dragImage.style.top = '-1000px';
+      document.body.appendChild(dragImage);
+      e.dataTransfer.setDragImage(dragImage, 100, 75);
+      setTimeout(() => document.body.removeChild(dragImage), 0);
     }
   };
 
   const handleDragEnd = (e: React.DragEvent) => {
+    e.stopPropagation();
+
     if (dragRef.current) {
       dragRef.current.style.opacity = '1';
     }
     setIsDragging(false);
-    setIsDragOver(false);
+
+    // Уведомляем родительский компонент
+    if (onDragEnd) {
+      onDragEnd();
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragOver(true);
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragOver(false);
+    e.stopPropagation();
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    setIsDragOver(false);
-    // Логика перемещения обрабатывается в SlidesViewer
+    e.stopPropagation();
+
+    // Получаем данные о перетаскиваемом слайде
+    const draggedIndex = parseInt(e.dataTransfer.getData('text/plain'));
+    const isMultiDrag = e.dataTransfer.getData('is-multi-drag') === 'true';
+
+    if (draggedIndex !== undefined && draggedIndex !== index) {
+      // Уведомляем родительский компонент о перетаскивании
+      // Реальная логика перемещения будет в SlidesViewer
+    }
   };
+
+  // Определяем классы в зависимости от состояния
+  const slideClasses = [
+    styles.viewerSlideShow,
+    isCurrent ? styles.currSlide : '',
+    isDragging ? styles.dragging : '',
+    isSelected ? styles.selected : ''
+  ].filter(Boolean).join(' ');
 
   return (
     <div
       ref={dragRef}
-      className={`${styles.viewerSlideShow} 
-        ${isCurrent ? styles.currSlide : ''} 
-        ${isDragging ? styles.dragging : ''} 
-        ${isDragOver ? styles.dragOver : ''}
-        ${isSelected ? styles.selected : ''}`}
+      className={slideClasses}
       onClick={handleClick}
       draggable={true}
       onDragStart={handleDragStart}
@@ -113,6 +182,8 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onDragEnd={handleDragEnd}
+      data-slide-id={slideId}
+      data-index={index}
     >
       <div className={styles.slideHeader}>
         <div className={styles.viewerSlideShowNum}>
@@ -124,7 +195,11 @@ function ViewerSlideShow({ index }: ViewerSlideShowProps) {
           )}
         </div>
 
-        <div className={styles.dragHandle} title="Перетащите для изменения порядка">
+        <div
+          className={styles.dragHandle}
+          title="Перетащите для изменения порядка"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           ⋮⋮
         </div>
       </div>
