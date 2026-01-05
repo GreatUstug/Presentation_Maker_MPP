@@ -11,6 +11,7 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev' | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const slides = presentation?.slides || [];
 
@@ -31,6 +32,33 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
     : 0;
 
   const currentSlide = slides[safeIndex] || null;
+
+  // Функция для перехода в полноэкранный режим
+  const enterFullscreen = useCallback(() => {
+    const elem = containerRef.current;
+    if (!elem) return;
+
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen();
+    } else if ((elem as any).webkitRequestFullscreen) { /* Safari */
+      (elem as any).webkitRequestFullscreen();
+    } else if ((elem as any).msRequestFullscreen) { /* IE/Edge */
+      (elem as any).msRequestFullscreen();
+    }
+    setIsFullscreen(true);
+  }, []);
+
+  // Выйти из полноэкранного режима
+  const exitFullscreen = useCallback(() => {
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    } else if ((document as any).webkitExitFullscreen) { /* Safari */
+      (document as any).webkitExitFullscreen();
+    } else if ((document as any).msExitFullscreen) { /* IE/Edge */
+      (document as any).msExitFullscreen();
+    }
+    setIsFullscreen(false);
+  }, []);
 
   const goToNextSlide = useCallback(() => {
     if (slides.length === 0) return;
@@ -61,7 +89,6 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
       }
     });
 
-    // Сбрасываем направление анимации
     setTimeout(() => {
       setSlideDirection(null);
     }, 300);
@@ -69,7 +96,11 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-      onClose();
+      if (isFullscreen) {
+        exitFullscreen();
+      } else {
+        onClose();
+      }
       return;
     }
 
@@ -86,13 +117,25 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
         e.preventDefault();
         goToPrevSlide();
         break;
+      case 'f':
+      case 'F':
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          if (isFullscreen) {
+            exitFullscreen();
+          } else {
+            enterFullscreen();
+          }
+        }
+        break;
     }
-  }, [goToNextSlide, goToPrevSlide, onClose]);
+  }, [goToNextSlide, goToPrevSlide, onClose, isFullscreen, enterFullscreen, exitFullscreen]);
 
   const handleClick = useCallback((e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
 
-    if (target.closest(`.${styles.closeButton}`)) {
+    if (target.closest(`.${styles.closeButton}`) ||
+      target.closest(`.${styles.fullscreenButton}`)) {
       return;
     }
 
@@ -109,6 +152,23 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
     }
   }, [goToNextSlide, goToPrevSlide]);
 
+  // Обработчик изменения полноэкранного режима
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('msfullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('msfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
     document.body.style.overflow = 'hidden';
@@ -121,7 +181,7 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
 
   if (slides.length === 0) {
     return (
-      <div className={styles.overlay}>
+      <div className={styles.overlay} ref={containerRef}>
         <div className={styles.modal}>
           <div className={styles.emptyState}>
             <h2>Нет слайдов для показа</h2>
@@ -140,7 +200,7 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
 
   if (!currentSlide) {
     return (
-      <div className={styles.overlay}>
+      <div className={styles.overlay} ref={containerRef}>
         <div className={styles.modal}>
           <div className={styles.emptyState}>
             <h2>Слайд не найден</h2>
@@ -169,6 +229,14 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
           ×
         </button>
 
+        <button
+          className={`${styles.fullscreenButton} ${styles.controlButton}`}
+          onClick={isFullscreen ? exitFullscreen : enterFullscreen}
+          title={isFullscreen ? "Выйти из полноэкранного режима (Esc)" : "Полноэкранный режим (Ctrl+F)"}
+        >
+          {isFullscreen ? "⤓" : "⤢"}
+        </button>
+
         {/* Счетчик слайдов */}
         <div className={styles.slideCounter}>
           {safeIndex + 1} / {slides.length}
@@ -182,7 +250,7 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
           }`}>
             <SlideRenderer
               slide={currentSlide}
-              scale={1}
+              scale={isFullscreen ? calculateOptimalScale() : 1}
               interactive={false}
               showSlideNumber={false}
               slideIndex={safeIndex}
@@ -208,6 +276,22 @@ function PlayerScreen({ presentation, onClose }: PlayerScreenProps) {
       </div>
     </div>
   );
+
+  // Функция для расчета оптимального масштаба в полноэкранном режиме
+  function calculateOptimalScale(): number {
+    const slideAspectRatio = 800 / 600; // 4:3
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+    const screenAspectRatio = screenWidth / screenHeight;
+
+    if (screenAspectRatio > slideAspectRatio) {
+      // Широкий экран - ограничиваем по высоте
+      return screenHeight * 0.9 / 600;
+    } else {
+      // Высокий экран - ограничиваем по ширине
+      return screenWidth * 0.9 / 800;
+    }
+  }
 }
 
 export default PlayerScreen;
