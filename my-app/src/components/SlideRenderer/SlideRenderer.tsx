@@ -255,6 +255,7 @@ function SlideRenderer({
       };
     }
 
+    // Для изображений - делаем прозрачным для выделения, но сохраняем видимость
     return baseStyle;
   }, [interactive, draggingElements, calculateFontSize]);
 
@@ -332,6 +333,9 @@ function SlideRenderer({
             height: "100%",
             objectFit: (el as any).objectFit || "contain",
             // borderRadius: "4px",
+            // Делаем изображение прозрачным для pointer-events, но сохраняем видимость
+            pointerEvents: 'none',
+            userSelect: 'none',
           }}
           onError={(e) => {
             const target = e.target as HTMLImageElement;
@@ -409,6 +413,18 @@ function SlideRenderer({
           onMouseDown={(e) => handleElementMouseDownEvent(e, el)}
           draggable={false}
           data-element-id={el.id}
+          // Для изображений - делаем контейнер прозрачным для событий мыши
+          // но сохраняем возможность взаимодействия через дочерние элементы
+          onMouseEnter={(e) => {
+            if (el.type === 'image') {
+              e.currentTarget.style.border = '1px solid rgba(138, 43, 226, 0.5)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (el.type === 'image' && !selectedElementIds.includes(el.id)) {
+              e.currentTarget.style.border = 'none';
+            }
+          }}
         >
           {renderElementContent(el)}
           {renderResizeHandles(el)}
