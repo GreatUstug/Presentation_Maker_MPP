@@ -7,7 +7,6 @@ import App from './App.tsx';
 import PlayerScreen from './components/PlayerScreen/PlayerScreen';
 import AuthScreen from './components/Auth/AuthScreen';
 
-// Компонент для инициализации аутентификации
 const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
   const authState = useSelector((state: any) => state.auth);
@@ -15,7 +14,7 @@ const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     const initializeAuth = async () => {
-      console.log('🚀 Инициализация аутентификации...');
+      console.log('Инициализация аутентификации...');
       try {
         await dispatch(getCurrentUser() as any);
       } catch (error) {
