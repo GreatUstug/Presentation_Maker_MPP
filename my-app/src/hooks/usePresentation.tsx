@@ -1,5 +1,3 @@
-// src/hooks/usePresentation.tsx
-// usePresentation.tsx - обновленный импорт
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { usePresentationActions } from './usePresentationActions';
@@ -16,7 +14,7 @@ import {
 } from '../store/slices/presentationSlice';
 
 import { initializeSlideElements, resetElements } from '../store/slices/elementsSlice';
-import { initializeSlideOrder, resetSlides } from '../store/slices/slidesSlice'; // <-- initializeSlideOrder из slidesSlice
+import { initializeSlideOrder, resetSlides } from '../store/slices/slidesSlice';
 import { resetHistory } from '../store/slices/historySlice';
 import { resetSelection } from '../store/slices/selectionSlice';
 
@@ -52,14 +50,18 @@ export function usePresentation() {
 
   // Инициализация при первом рендере
   useEffect(() => {
+    // Инициализируем порядок слайдов, если он пустой
     if (slidesState.slideOrder.length === 0 && slidesState.slides.length > 0) {
       dispatch(initializeSlideOrder());
     }
 
-    if (!presentationState.currentSlideId && slidesState.slideOrder.length > 0) {
-      const firstSlideId = slidesState.slideOrder[0];
-      dispatch(setCurrentSlideId(firstSlideId));
-      dispatch(setActiveSlide(firstSlideId));
+    // Устанавливаем текущий слайд, если его нет
+    if (!presentationState.currentSlideId && slidesState.slides.length > 0) {
+      const firstSlide = slidesState.slides[0];
+      if (firstSlide) {
+        dispatch(setCurrentSlideId(firstSlide.id));
+        dispatch(setActiveSlide(firstSlide.id));
+      }
     }
 
     // Инициализация элементов для каждого слайда
@@ -68,7 +70,7 @@ export function usePresentation() {
         dispatch(initializeSlideElements(slide.id));
       }
     });
-  }, [dispatch, slidesState.slides, slidesState.slideOrder, presentationState.currentSlideId, elementsState.elementsBySlide]);
+  }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide]);
 
   // Функция сброса состояния презентации
   const resetPresentationState = () => {
@@ -113,8 +115,7 @@ export function usePresentation() {
     resetPresentationState,
     clearAllSelections: selection.clearAllSelections,
 
-    // Геттеры для совместимости со старым кодом
-    presentation: state.getFullPresentationState(),
+    // Геттер для совместимости со старым кодом - исправляем!
     getCurrentSlide: state.getCurrentSlide,
 
     // Статистика
@@ -124,5 +125,19 @@ export function usePresentation() {
       selectedSlides: selection.getSelectedSlideCount(),
       history: state.getHistoryStats(),
     },
+
+    // Свойства для App.tsx - исправляем!
+    presentation: {
+      id: presentationState.id,
+      title: presentationState.title,
+      slides: slidesState.slides.map(slide => ({
+        ...slide,
+        elements: elementsState.elementsBySlide[slide.id] || []
+      })),
+      history: historyState,
+      currentIndex: slidesState.slideOrder.indexOf(presentationState.currentSlideId || ''),
+      date_created: presentationState.date_created,
+      date_updated: presentationState.date_updated,
+    }
   };
 }

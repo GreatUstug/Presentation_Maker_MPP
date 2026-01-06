@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Provider, useDispatch } from 'react-redux';
+import { Provider, useSelector, useDispatch } from 'react-redux';
 import { store } from './store/';
 import { getCurrentUser } from './store/slices/authSlice';
 import App from './App.tsx';
@@ -10,6 +10,7 @@ import AuthScreen from './components/Auth/AuthScreen';
 // Компонент для инициализации аутентификации
 const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
+  const authState = useSelector((state: any) => state.auth);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -24,8 +25,12 @@ const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
       }
     };
 
-    initializeAuth();
-  }, [dispatch]);
+    if (!authState.isInitialized) {
+      initializeAuth();
+    } else {
+      setIsReady(true);
+    }
+  }, [dispatch, authState.isInitialized]);
 
   if (!isReady) {
     return (
@@ -60,9 +65,9 @@ const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Упрощенный защищенный маршрут
+// Защищенный маршрут
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const authState = store.getState().auth;
+  const authState = useSelector((state: any) => state.auth);
 
   if (!authState.isAuthenticated) {
     return <Navigate to="/auth" replace />;
@@ -71,9 +76,9 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Упрощенный публичный маршрут
+// Публичный маршрут
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
-  const authState = store.getState().auth;
+  const authState = useSelector((state: any) => state.auth);
 
   if (authState.isAuthenticated) {
     return <Navigate to="/" replace />;

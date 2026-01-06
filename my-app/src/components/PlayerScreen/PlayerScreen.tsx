@@ -1,58 +1,54 @@
-// PlayerScreen.tsx - ПОЛНЫЙ ФАЙЛ С РОУТИНГОМ
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import type { Presentation } from '../../types/presentation';
-import type { SlideElement } from '../../types/slideContent';
 import type { RootState } from '../../store/';
 import './PlayerScreen.css';
 
-interface PlayerScreenProps {
-  presentation?: Presentation;
-}
-
-const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentation }) => {
+const PlayerScreen: React.FC = () => {
   const navigate = useNavigate();
   const { presentationId } = useParams<{ presentationId?: string }>();
 
-  // Получаем презентацию из Redux store
-  const reduxPresentation = useSelector((state: RootState) => {
-    const presentationState = state.presentation;
-    const slidesState = state.slides;
-    const elementsState = state.elements;
-    const historyState = state.history;
-    const selectionState = state.selection;
+  // Получаем данные из всех нужных слайсов
+  const presentationState = useSelector((state: RootState) => state.presentation);
+  const slidesState = useSelector((state: RootState) => state.slides);
+  const elementsState = useSelector((state: RootState) => state.elements);
 
-    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+  // Создаем полные слайды с элементами
+  const slides = React.useMemo(() => {
+    if (!slidesState.slides || slidesState.slides.length === 0) {
+      return [];
+    }
 
-    const slidesWithElements = slidesState.slides.map(slide => ({
+    return slidesState.slides.map(slide => ({
       ...slide,
-      elements: elementsState.elementsBySlide[slide.id] || []
+      elements: elementsState.elementsBySlide?.[slide.id] || []
     }));
+  }, [slidesState.slides, elementsState.elementsBySlide]);
 
-    return {
-      id: presentationState.id,
-      title: presentationState.title,
-      slides: slidesWithElements,
-      history: historyState,
-      currentIndex,
-      selectedContent: {
-        slideIds: selectionState.selectedSlideIds,
-        elementIds: selectionState.selectedElementIds,
-        activeSlideId: selectionState.activeSlideId
-      },
-      date_created: presentationState.date_created,
-      date_updated: presentationState.date_updated,
-    };
-  });
-
-  // Используем презентацию из пропсов или из Redux store
-  const presentation = propPresentation || reduxPresentation;
-
-  const [currentSlideIndex, setCurrentSlideIndex] = useState(presentation.currentIndex);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const [slideAnimation, setSlideAnimation] = useState<'next' | 'prev' | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Инициализация при загрузке
+  useEffect(() => {
+    if (slides.length > 0) {
+      let initialIndex = 0;
+
+      if (presentationState.currentSlideId) {
+        const index = slides.findIndex(slide => slide.id === presentationState.currentSlideId);
+        if (index !== -1) {
+          initialIndex = index;
+        }
+      }
+
+      setCurrentSlideIndex(initialIndex);
+      setIsLoading(false);
+    } else {
+      setIsLoading(false);
+    }
+  }, [slides, presentationState.currentSlideId]);
 
   // Таймер для скрытия контролов
   useEffect(() => {
@@ -69,45 +65,49 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentat
     };
   }, [isFullscreen, showControls]);
 
-  // Синхронизация с пропсами, если презентация передана извне
-  useEffect(() => {
-    if (propPresentation) {
-      setCurrentSlideIndex(propPresentation.currentIndex);
-    }
-  }, [propPresentation]);
-
-  const currentSlide = presentation.slides[currentSlideIndex];
-
   const handleClose = useCallback(() => {
-    navigate('/editor'); // Возвращаемся к редактору
+    navigate('/editor');
   }, [navigate]);
 
+  // Функция для переключения на следующий слайд (по кругу)
   const handleNextSlide = useCallback(() => {
-    if (currentSlideIndex < presentation.slides.length - 1) {
-      setCurrentSlideIndex(prev => prev + 1);
-    }
-  }, [currentSlideIndex, presentation.slides.length]);
+    if (slides.length === 0) return;
 
+    setSlideAnimation('next');
+    setTimeout(() => {
+      if (currentSlideIndex === slides.length - 1) {
+        // Если это последний слайд, переходим к первому
+        setCurrentSlideIndex(0);
+      } else {
+        setCurrentSlideIndex(prev => prev + 1);
+      }
+      setSlideAnimation(null);
+    }, 300);
+  }, [currentSlideIndex, slides.length]);
+
+  // Функция для переключения на предыдущий слайд (по кругу)
   const handlePrevSlide = useCallback(() => {
-    if (currentSlideIndex > 0) {
-      setCurrentSlideIndex(prev => prev - 1);
-    }
-  }, [currentSlideIndex]);
+    if (slides.length === 0) return;
 
-  const handleStartPresentation = useCallback(() => {
-    setIsPlaying(true);
-    setCurrentSlideIndex(0);
-  }, []);
-
-  const handleStopPresentation = useCallback(() => {
-    setIsPlaying(false);
-  }, []);
+    setSlideAnimation('prev');
+    setTimeout(() => {
+      if (currentSlideIndex === 0) {
+        // Если это первый слайд, переходим к последнему
+        setCurrentSlideIndex(slides.length - 1);
+      } else {
+        setCurrentSlideIndex(prev => prev - 1);
+      }
+      setSlideAnimation(null);
+    }, 300);
+  }, [currentSlideIndex, slides.length]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (!isFullscreen) {
       const elem = document.documentElement;
       if (elem.requestFullscreen) {
-        elem.requestFullscreen();
+        elem.requestFullscreen().catch(err => {
+          console.error(`Ошибка при переходе в полноэкранный режим: ${err.message}`);
+        });
       }
       setIsFullscreen(true);
     } else {
@@ -137,29 +137,25 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentat
           break;
         case 'ArrowRight':
         case ' ':
+        case 'PageDown':
+          e.preventDefault();
           handleNextSlide();
           break;
         case 'ArrowLeft':
+        case 'PageUp':
+          e.preventDefault();
           handlePrevSlide();
           break;
-        case 'F11':
         case 'f':
+        case 'F':
           e.preventDefault();
           handleToggleFullscreen();
-          break;
-        case 'p':
-        case 'P':
-          if (isPlaying) {
-            handleStopPresentation();
-          } else {
-            handleStartPresentation();
-          }
           break;
         case 'Home':
           setCurrentSlideIndex(0);
           break;
         case 'End':
-          setCurrentSlideIndex(presentation.slides.length - 1);
+          setCurrentSlideIndex(slides.length - 1);
           break;
       }
     };
@@ -171,11 +167,8 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentat
     handleNextSlide,
     handlePrevSlide,
     handleToggleFullscreen,
-    handleStartPresentation,
-    handleStopPresentation,
     isFullscreen,
-    isPlaying,
-    presentation.slides.length
+    slides.length
   ]);
 
   // Обработка выхода из полноэкранного режима
@@ -188,189 +181,257 @@ const PlayerScreen: React.FC<PlayerScreenProps> = ({ presentation: propPresentat
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  // Автоматическое переключение слайдов в режиме презентации
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isPlaying && currentSlideIndex < presentation.slides.length - 1) {
-      interval = setInterval(() => {
-        setCurrentSlideIndex(prev => {
-          if (prev >= presentation.slides.length - 1) {
-            clearInterval(interval);
-            setIsPlaying(false);
-            return prev;
-          }
-          return prev + 1;
-        });
-      }, 3000); // 3 секунды на слайд
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isPlaying, currentSlideIndex, presentation.slides.length]);
-
-  // Если нет слайдов, показываем сообщение
-  if (!presentation.slides || presentation.slides.length === 0) {
+  // Показываем загрузку
+  if (isLoading) {
     return (
-      <div className="player-screen">
-        <div className="player-header">
-          <h2>Нет слайдов для показа</h2>
-          <button onClick={handleClose} className="close-button">
-            Вернуться к редактору
-          </button>
+      <div className="overlay">
+        <div className="modal">
+          <div className="loadingState">
+            <div className="spinner"></div>
+            <h2>Загрузка презентации...</h2>
+            <p>Пожалуйста, подождите</p>
+          </div>
         </div>
       </div>
     );
   }
 
-  const renderElement = (element: SlideElement) => {
+  // Если нет слайдов
+  if (!slides || slides.length === 0) {
+    return (
+      <div className="overlay">
+        <div className="modal">
+          <div className="emptyState">
+            <h2>Нет данных для презентации</h2>
+            <p>Создайте слайды в редакторе, чтобы запустить презентацию</p>
+            <button
+              onClick={handleClose}
+              className="closeButton"
+            >
+              Вернуться в редактор
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const currentSlide = slides[currentSlideIndex] || {};
+  const elements = currentSlide?.elements || [];
+
+  // Рендер элементов слайда
+  const renderElement = (element: any, index: number) => {
+    if (!element) return null;
+
+    const key = element.id || `element-${index}`;
+
     if (element.type === 'text') {
       return (
         <div
-          key={element.id}
+          key={key}
           className="player-text-element"
           style={{
             position: 'absolute',
-            left: `${element.x}px`,
-            top: `${element.y}px`,
-            width: `${element.width}px`,
-            height: `${element.height}px`,
+            left: `${element.x || 0}px`,
+            top: `${element.y || 0}px`,
+            width: `${element.width || 200}px`,
+            height: `${element.height || 50}px`,
             fontFamily: element.fontFamily || 'Arial, sans-serif',
-            fontSize: `${element.fontSize}px`,
+            fontSize: `${element.fontSize || 16}px`,
             color: element.color || '#000000',
             overflow: 'hidden',
             wordWrap: 'break-word',
-            whiteSpace: 'pre-wrap'
+            whiteSpace: 'pre-wrap',
+            padding: '10px',
+            boxSizing: 'border-box'
           }}
         >
-          {element.content}
+          {element.content || 'Текст'}
         </div>
       );
     } else if (element.type === 'image') {
       return (
         <img
-          key={element.id}
-          src={element.url}
+          key={key}
+          src={element.url || ''}
           alt=""
           className="player-image-element"
           style={{
             position: 'absolute',
-            left: `${element.x}px`,
-            top: `${element.y}px`,
-            width: `${element.width}px`,
-            height: `${element.height}px`,
+            left: `${element.x || 0}px`,
+            top: `${element.y || 0}px`,
+            width: `${element.width || 200}px`,
+            height: `${element.height || 200}px`,
             objectFit: 'contain'
           }}
           onError={(e) => {
-            console.error('Error loading image:', element.url);
             (e.target as HTMLImageElement).style.display = 'none';
           }}
         />
       );
     }
+
     return null;
   };
 
+  // Получаем стиль фона
+  const getBackgroundStyle = () => {
+    const background = currentSlide?.background;
+
+    if (!background) return '#ffffff';
+
+    switch (background.type) {
+      case 'color':
+        return background.value || '#ffffff';
+      case 'gradient':
+        const direction = background.direction === 'horizontal' ? 'to right' :
+          background.direction === 'vertical' ? 'to bottom' :
+            background.direction === 'radial' ? 'circle' : 'to right';
+        const colors = background.colors?.join(', ') || '#ffffff, #ffffff';
+        return `linear-gradient(${direction}, ${colors})`;
+      case 'image':
+        return `url("${background.url || ''}") center/cover no-repeat`;
+      default:
+        return '#ffffff';
+    }
+  };
+
   return (
-    <div className="player-screen" onMouseMove={handleMouseMove}>
-      {/* Шапка плеера (скрывается в полноэкранном режиме) */}
-      {(showControls || !isFullscreen) && (
-        <div className="player-header">
-          <div className="player-title">
-            <h2>{presentation.title}</h2>
-            <span className="slide-counter">
-              Слайд {currentSlideIndex + 1} из {presentation.slides.length}
-            </span>
-          </div>
+    <div className="overlay" onMouseMove={handleMouseMove}>
+      <div className="modal">
+        {/* Кнопка закрытия */}
+        <button onClick={handleClose} className="closeButton">
+          ×
+        </button>
 
-          <div className="player-controls">
-            <button onClick={handleToggleFullscreen} className="control-button">
-              {isFullscreen ? 'Выйти из полноэкранного' : 'Полноэкранный режим'}
-            </button>
-            <button onClick={handleClose} className="control-button close-button">
-              Вернуться к редактору
-            </button>
-          </div>
-        </div>
-      )}
+        {/* Кнопка полноэкранного режима */}
+        <button onClick={handleToggleFullscreen} className="controlButton">
+          {isFullscreen ? '⛶' : '⛶'}
+        </button>
 
-      {/* Основная область слайда */}
-      <div className="slide-container">
-        <div
-          className="slide-content"
-          style={{
-            background: currentSlide.background?.type === 'color'
-              ? currentSlide.background.value
-              : currentSlide.background?.type === 'gradient'
-                ? `linear-gradient(${currentSlide.background.direction === 'horizontal' ? 'to right' :
-                  currentSlide.background.direction === 'vertical' ? 'to bottom' :
-                    currentSlide.background.direction === 'radial' ? 'circle' : 'to right'}, 
-                                   ${currentSlide.background.colors?.join(', ') || '#ffffff'})`
-                : currentSlide.background?.type === 'image'
-                  ? `url("${currentSlide.background.url}") center/cover no-repeat`
-                  : '#ffffff'
-          }}
-        >
-          {currentSlide.elements.map(renderElement)}
+        {/* Счетчик слайдов */}
+        <div className="slideCounter">
+          {currentSlideIndex + 1} / {slides.length}
         </div>
 
-        {/* Управление презентацией (скрывается в полноэкранном режиме) */}
-        {(showControls || !isFullscreen) && (
-          <div className="presentation-controls">
-            <button
-              onClick={handlePrevSlide}
-              disabled={currentSlideIndex === 0}
-              className="nav-button"
+        {/* Область слайда */}
+        <div className="slideArea" onClick={handleNextSlide}>
+          <div className={`slideWrapper ${slideAnimation ? (slideAnimation === 'next' ? 'slideNext' : 'slidePrev') : ''}`}>
+            <div
+              className="slideContent"
+              style={{
+                width: '1280px',
+                height: '720px',
+                background: getBackgroundStyle(),
+                position: 'relative',
+                borderRadius: '8px',
+                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
+                overflow: 'hidden'
+              }}
             >
-              ← Предыдущий
-            </button>
-
-            <div className="playback-controls">
-              {!isPlaying ? (
-                <button onClick={handleStartPresentation} className="play-button">
-                  ▶ Начать презентацию
-                </button>
-              ) : (
-                <button onClick={handleStopPresentation} className="stop-button">
-                  ⏸ Остановить
-                </button>
-              )}
+              {/* Рендерим элементы слайда */}
+              {elements.map(renderElement)}
             </div>
-
-            <button
-              onClick={handleNextSlide}
-              disabled={currentSlideIndex === presentation.slides.length - 1}
-              className="nav-button"
-            >
-              Следующий →
-            </button>
           </div>
-        )}
+        </div>
 
-        {/* Навигационные подсказки в полноэкранном режиме */}
-        {isFullscreen && !showControls && (
-          <div className="fullscreen-hint">
-            Наведите мышь для отображения элементов управления
+        {/* Кнопки навигации по бокам */}
+        <div className="navigationButtons">
+          <button
+            className="navButton leftNavButton"
+            onClick={handlePrevSlide}
+            style={{
+              position: 'absolute',
+              left: '20px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              background: 'rgba(0, 0, 0, 0.5)',
+              color: 'white',
+              border: '2px solid rgba(255, 255, 255, 0.3)',
+              borderRadius: '50%',
+              width: '60px',
+              height: '60px',
+              fontSize: '24px',
+              cursor: 'pointer',
+              zIndex: 100,
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
+              e.currentTarget.style.borderColor = 'white';
+              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)';
+              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+            }}
+          >
+            ←
+          </button>
+
+          <button
+            className="navButton rightNavButton"
+            onClick={handleNextSlide}
+            style={{
+              position: 'absolute',
+              right: '20px',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              background: 'rgba(0, 0, 0, 0.5)',
+              color: 'white',
+              border: '2px solid rgba(255, 255, 255, 0.3)',
+              borderRadius: '50%',
+              width: '60px',
+              height: '60px',
+              fontSize: '24px',
+              cursor: 'pointer',
+              zIndex: 100,
+              transition: 'all 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
+              e.currentTarget.style.borderColor = 'white';
+              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)';
+              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
+            }}
+          >
+            →
+          </button>
+        </div>
+
+        {/* Подсказки */}
+        {(showControls || !isFullscreen) && (
+          <div className="hints">
+            <div className="hint">
+              <span className="hintKey">←</span>
+              <span className="hintText">Предыдущий</span>
+            </div>
+            <div className="hint">
+              <span className="hintKey">→</span>
+              <span className="hintText">Следующий</span>
+            </div>
+            <div className="hint">
+              <span className="hintKey">F</span>
+              <span className="hintText">Полный экран</span>
+            </div>
+            <div className="hint">
+              <span className="hintKey">ESC</span>
+              <span className="hintText">Выход</span>
+            </div>
           </div>
         )}
       </div>
-
-      {/* Миниатюры слайдов (скрываются в полноэкранном режиме) */}
-      {(showControls || !isFullscreen) && (
-        <div className="slide-thumbnails">
-          {presentation.slides.map((slide, index) => (
-            <div
-              key={slide.id}
-              className={`thumbnail ${index === currentSlideIndex ? 'active' : ''}`}
-              onClick={() => setCurrentSlideIndex(index)}
-              title={`Слайд ${index + 1}`}
-            >
-              <div className="thumbnail-content">
-                <span className="thumbnail-number">{index + 1}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

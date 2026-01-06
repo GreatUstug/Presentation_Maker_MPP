@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useAppSelector } from '../store/hooks';
-import type { Presentation} from '../types/presentation';
-import type {Slide} from "../types/slides.ts";
+import type { Presentation } from '../types/presentation';
+import type { Slide } from "../types/slides.ts";
 
 export function usePresentationState() {
   // Селекторы состояния
@@ -13,15 +13,12 @@ export function usePresentationState() {
 
   // Получение текущего слайда
   const getCurrentSlide = useCallback((): Slide | null => {
-    if (!presentationState.currentSlideId) {
-      const firstSlideId = slidesState.slideOrder[0];
-      if (firstSlideId) {
-        return slidesState.slides.find(s => s.id === firstSlideId) || null;
-      }
-      return null;
+    if (!presentationState.currentSlideId && slidesState.slides.length > 0) {
+      return slidesState.slides[0];
     }
+
     return slidesState.slides.find(s => s.id === presentationState.currentSlideId) || null;
-  }, [presentationState.currentSlideId, slidesState.slides, slidesState.slideOrder]);
+  }, [presentationState.currentSlideId, slidesState.slides]);
 
   // Получение элементов текущего слайда
   const getCurrentSlideElements = useCallback(() => {
@@ -33,7 +30,6 @@ export function usePresentationState() {
 
   // Получение полного состояния презентации
   const getFullPresentationState = useCallback((): Presentation => {
-    const currentSlide = getCurrentSlide();
     const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
 
     const slidesWithElements: Slide[] = slidesState.slides.map(slide => ({
@@ -46,7 +42,7 @@ export function usePresentationState() {
       title: presentationState.title,
       slides: slidesWithElements,
       history: historyState,
-      currentIndex: currentIndex,
+      currentIndex: currentIndex >= 0 ? currentIndex : 0,
       selectedContent: {
         slideIds: selectionState.selectedSlideIds,
         elementIds: selectionState.selectedElementIds,
@@ -58,13 +54,13 @@ export function usePresentationState() {
   }, [
     presentationState,
     slidesState.slides,
+    slidesState.slideOrder,
     elementsState.elementsBySlide,
     historyState,
     selectionState,
-    getCurrentSlide,
   ]);
 
-  // Получение информации о выбранных элементах
+  // Остальные функции без изменений...
   const getSelectedElementsInfo = useCallback(() => {
     const currentSlide = getCurrentSlide();
     if (!currentSlide) return [];
@@ -77,28 +73,23 @@ export function usePresentationState() {
       .filter(Boolean);
   }, [getCurrentSlide, selectionState.selectedElementIds, elementsState.elementsBySlide]);
 
-  // Проверка, есть ли выбранные элементы
   const hasSelectedElements = useCallback(() => {
     return selectionState.selectedElementIds.length > 0;
   }, [selectionState.selectedElementIds]);
 
-  // Проверка, есть ли выбранные слайды
   const hasSelectedSlides = useCallback(() => {
     return selectionState.selectedSlideIds.length > 0;
   }, [selectionState.selectedSlideIds]);
 
-  // Получение индекса текущего слайда
   const getCurrentSlideIndex = useCallback(() => {
     if (!presentationState.currentSlideId) return 0;
     return slidesState.slideOrder.indexOf(presentationState.currentSlideId);
   }, [presentationState.currentSlideId, slidesState.slideOrder]);
 
-  // Получение общего количества слайдов
   const getTotalSlidesCount = useCallback(() => {
     return slidesState.slides.length;
   }, [slidesState.slides.length]);
 
-  // Получение истории изменений
   const getHistoryStats = useCallback(() => {
     return {
       pastCount: historyState.past.length,
@@ -119,7 +110,7 @@ export function usePresentationState() {
     getTotalSlidesCount,
     getHistoryStats,
 
-    // Доступ к сырому состоянию (если нужно)
+    // Доступ к сырому состоянию
     presentationState,
     slidesState,
     elementsState,
