@@ -1,3 +1,4 @@
+// hooks/usePresentation.tsx
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { usePresentationActions } from './usePresentationActions';
@@ -108,6 +109,8 @@ export function usePresentation() {
     // Явно экспортируем нужные методы для App.tsx
     handleApplyBackground: actions.handleApplyBackground,
     handleAddImage: actions.handleAddImage,
+    handleAddTextElement: actions.handleAddTextElement,
+    handleAddRichTextElement: actions.handleAddRichTextElement, // Добавляем
     handleUndo: history.handleUndo,
     handleRedo: history.handleRedo,
     savePresentation: save.savePresentation,
@@ -115,7 +118,7 @@ export function usePresentation() {
     resetPresentationState,
     clearAllSelections: selection.clearAllSelections,
 
-    // Геттер для совместимости со старым кодом - исправляем!
+    // Геттер для совместимости со старым кодом
     getCurrentSlide: state.getCurrentSlide,
 
     // Статистика
@@ -126,7 +129,7 @@ export function usePresentation() {
       history: state.getHistoryStats(),
     },
 
-    // Свойства для App.tsx - исправляем!
+    // Свойства для App.tsx
     presentation: {
       id: presentationState.id,
       title: presentationState.title,

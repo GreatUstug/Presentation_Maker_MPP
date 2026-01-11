@@ -1,4 +1,4 @@
-// src/hooks/usePresentationActions.tsx
+// hooks/usePresentationActions.tsx
 import { useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { appwriteService } from '../services/appwriteService';
@@ -7,6 +7,7 @@ import type { Slide } from '../types/slides';
 import type { Background } from '../types/slideContent.ts';
 import type { ToolAction } from '../components/ToolBar/ToolBar';
 import type { BackgroundData } from '../hooks/useBackgroundEditor';
+import { createRichTextContent, serializeRichText } from '../utils/htmlContentUtils';
 
 // Импорт действий из слайсов
 import {
@@ -29,6 +30,7 @@ import {
   updateElementPosition as updateElementPositionAction,
   updateElementSize as updateElementSizeAction,
   deleteElement as deleteElementAction,
+  updateTextElement as updateTextElementAction,
   updateSlideElements,
 } from '../store/slices/elementsSlice';
 
@@ -146,7 +148,7 @@ export function usePresentationActions() {
     }
   }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
 
-  // Добавление текстового элемента
+  // Добавление простого текстового элемента
   const handleAddTextElement = useCallback(() => {
     const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
     if (!currentSlide) return;
@@ -155,7 +157,7 @@ export function usePresentationActions() {
 
     const command = PresentationService.createHistoryCommand(
       'ADD_TEXT_ELEMENT',
-      { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100 },
+      { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100, isRichText: false },
       selectionState
     );
 
@@ -165,7 +167,8 @@ export function usePresentationActions() {
       slideId: currentSlide.id,
       x: 100,
       y: 100,
-      content: 'Новый текст'
+      content: 'Новый текст',
+      isRichText: false
     }));
 
   }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
@@ -327,6 +330,18 @@ export function usePresentationActions() {
 
   }, [dispatch, slidesState, presentationState.currentSlideId, elementsState.elementsBySlide, selectionState, addCommandToHistory]);
 
+  // Обновление текстового элемента (для RichTextEditor)
+  const handleTextElementUpdate = useCallback((slideId: string, elementId: string, updates: any) => {
+    const command = PresentationService.createHistoryCommand(
+      'UPDATE_TEXT_ELEMENT',
+      { slideId, elementId, oldValues: {}, newValues: updates },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+    dispatch(updateTextElementAction({ slideId, elementId, updates }));
+  }, [dispatch, selectionState, addCommandToHistory]);
+
   // Применение фона
   const handleApplyBackground = useCallback(async (background: Background | null) => {
     const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
@@ -369,23 +384,27 @@ export function usePresentationActions() {
 
   }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
 
-  // Изменение порядка слайдов
-  const handleSlideOrderChange = useCallback((newSlides: Slide[]) => {
-    const oldOrder = [...slidesState.slideOrder];
-    const newOrder = newSlides.map(slide => slide.id);
+  // Выбор элемента
+  const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
+    if (!elementId) {
+      dispatch(clearElementSelection());
+      return;
+    }
 
-    const command = PresentationService.createHistoryCommand(
-      'REORDER_SLIDES',
-      { previousOrder: oldOrder, newOrder: newOrder },
-      selectionState
-    );
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
 
-    addCommandToHistory(command);
-
-    dispatch(updateAllSlides(newSlides));
-    dispatch(reorderSlides(newOrder));
-
-  }, [dispatch, slidesState.slideOrder, selectionState, addCommandToHistory]);
+    // Используем функцию из selection slice
+    if (isMultiSelect) {
+      // TODO: Implement toggle selection
+      // dispatch(toggleElementSelection(elementId));
+    } else {
+      dispatch(selectElements({
+        elementIds: [elementId],
+        clearOthers: true
+      }));
+    }
+  }, [dispatch, slidesState, presentationState.currentSlideId]);
 
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
@@ -403,6 +422,9 @@ export function usePresentationActions() {
         break;
       case 'addText':
         handleAddTextElement();
+        break;
+      case 'addRichText':
+        handleAddRichTextElement();
         break;
       case 'addImage':
         handleAddImage();
@@ -436,8 +458,9 @@ export function usePresentationActions() {
     handleDeleteElement,
     handleElementMove,
     handleElementResize,
+    handleTextElementUpdate,
     handleApplyBackground,
-    handleSlideOrderChange,
+    handleElementSelect,
     handleAction,
 
     // Вспомогательные методы

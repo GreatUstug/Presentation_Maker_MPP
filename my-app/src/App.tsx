@@ -40,6 +40,7 @@ function App() {
     handleRedo,
     handleApplyBackground,
     handleAddImage,
+    handleAddTextElement, // Добавьте эту строку
   } = usePresentation();
 
   const backgroundModal = useModal();
@@ -77,6 +78,7 @@ function App() {
     }
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
+  // App.tsx - обновляем handleToolbarAction
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
@@ -102,6 +104,9 @@ function App() {
       case "addImage":
         handleAddImage();
         break;
+      case "addText":
+        handleAddTextElement();
+        break;
       case "settings":
         alert('Настройки будут доступны в будущих версиях');
         break;
@@ -123,6 +128,7 @@ function App() {
     handleUndo,
     handleRedo,
     handleAddImage,
+    handleAddTextElement,
     presentation.slides.length,
     presentation.id,
     navigate,

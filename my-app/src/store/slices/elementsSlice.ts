@@ -1,10 +1,15 @@
+// store/slices/elementsSlice.ts
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { SlideElement, TextElement, ImageElement } from '../../types/slideContent.ts';
 import generateId from '../../utils/generateId';
+import {
+  createRichTextContent,
+  serializeRichText,
+} from '../../utils/htmlContentUtils';
+import type {TextStyles} from "../../utils/htmlContentUtils";
 
 interface ElementsState {
-  // Элементы группируются по slideId
   elementsBySlide: Record<string, SlideElement[]>;
 }
 
@@ -16,7 +21,6 @@ const elementsSlice = createSlice({
   name: 'elements',
   initialState,
   reducers: {
-    // Инициализация элементов для слайда
     initializeSlideElements: (state, action: PayloadAction<string>) => {
       const slideId = action.payload;
       if (!state.elementsBySlide[slideId]) {
@@ -24,14 +28,23 @@ const elementsSlice = createSlice({
       }
     },
 
-    // Добавление текстового элемента
+    // Добавление простого текстового элемента
     addTextElement: (state, action: PayloadAction<{
       slideId: string;
       x?: number;
       y?: number;
       content?: string;
+      backgroundColor?: string;
+      isRichText?: boolean; // Флаг для rich text
     }>) => {
-      const { slideId, x = 100, y = 100, content = 'Новый текст' } = action.payload;
+      const {
+        slideId,
+        x = 100,
+        y = 100,
+        content = 'Новый текст',
+        backgroundColor = 'transparent',
+        isRichText = false
+      } = action.payload;
 
       if (!state.elementsBySlide[slideId]) {
         state.elementsBySlide[slideId] = [];
@@ -44,6 +57,7 @@ const elementsSlice = createSlice({
         fontFamily: 'Arial',
         fontSize: 24,
         color: '#000000',
+        backgroundColor,
         x,
         y,
         width: 200,
@@ -51,6 +65,19 @@ const elementsSlice = createSlice({
         date_created: Date.now(),
         date_updated: Date.now(),
       };
+
+      // Если это rich text, создаем начальное форматирование
+      if (isRichText) {
+        const styles: TextStyles = {
+          fontFamily: 'Arial',
+          fontSize: 24,
+          color: '#000000',
+          backgroundColor,
+        };
+
+        const richContent = createRichTextContent(content, styles);
+        newElement.richTextContent = serializeRichText(richContent);
+      }
 
       state.elementsBySlide[slideId].push(newElement);
     },
@@ -144,11 +171,11 @@ const elementsSlice = createSlice({
       }
     },
 
-    // Обновление текстового элемента
+    // Обновление текстового элемента (полная поддержка всех полей)
     updateTextElement: (state, action: PayloadAction<{
       slideId: string;
       elementId: string;
-      updates: Partial<Pick<TextElement, 'content' | 'fontFamily' | 'fontSize' | 'color'>>;
+      updates: Partial<TextElement>;
     }>) => {
       const { slideId, elementId, updates } = action.payload;
       const elements = state.elementsBySlide[slideId];
@@ -156,6 +183,7 @@ const elementsSlice = createSlice({
       if (elements) {
         const element = elements.find(el => el.id === elementId);
         if (element && element.type === 'text') {
+          // Сохраняем все поля TextElement
           Object.assign(element, updates);
           element.date_updated = Date.now();
         }
@@ -177,6 +205,7 @@ const elementsSlice = createSlice({
       state.elementsBySlide[slideId] = elements;
     },
 
+    // Сброс всех элементов
     resetElements: () => initialState,
   },
 });

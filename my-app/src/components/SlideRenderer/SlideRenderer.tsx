@@ -1,13 +1,21 @@
-import { useRef, useCallback } from 'react';
+// components/SlideRenderer/SlideRenderer.tsx
+import { useRef, useCallback, useState } from 'react';
 import styles from "./SlideRenderer.module.css";
 import type { Slide } from "../../types/slides.ts";
-import type { SlideElement } from "../../types/slideContent.ts";
+import type { SlideElement, TextElement } from "../../types/slideContent.ts";
 import { useMultiDragAndDrop } from '../../hooks/useMultiDragAndDrop';
 import { useResize } from '../../hooks/useResize';
 import type { ResizeDirection } from '../../hooks/useResize';
 import { useAreaSelection } from '../../hooks/useAreaSelection';
-import { useAppSelector } from '../../store/hooks';
+import { useAppSelector, useAppDispatch } from '../../store/hooks';
 import { usePresentation } from '../../hooks/usePresentation';
+import RichTextEditor from '../RichTextEditor/RichTextEditor';
+import { updateTextElement } from '../../store/slices/elementsSlice';
+import {
+  getPlainTextFromRichText,
+  safeRenderHtml,
+  deserializeRichText
+} from '../../utils/htmlContentUtils';
 
 interface SlideRendererProps {
   slide: Slide;
@@ -36,8 +44,13 @@ function SlideRenderer({
                        }: SlideRendererProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isAreaSelectingRef = useRef(false);
+  const dispatch = useAppDispatch();
 
   const { handleElementSelect, handleElementMove, handleElementResize } = usePresentation();
+
+  // Состояние для редактора
+  const [editingElementId, setEditingElementId] = useState<string | null>(null);
+  const [editingElement, setEditingElement] = useState<TextElement | null>(null);
 
   // Получаем выбранные элементы из Redux
   const selectionState = useAppSelector((state) => state.selection);
@@ -131,6 +144,29 @@ function SlideRenderer({
     }
   }, []);
 
+  // Функция для открытия редактора
+  const handleTextDoubleClick = useCallback((e: React.MouseEvent, element: SlideElement) => {
+    e.stopPropagation();
+    if (element.type === 'text' && interactive) {
+      setEditingElement(element as TextElement);
+      setEditingElementId(element.id);
+    }
+  }, [interactive]);
+
+  // Функция сохранения текста из редактора
+  const handleRichTextSave = useCallback((updates: Partial<TextElement>) => {
+    if (editingElement) {
+      // Обновляем элемент через Redux
+      dispatch(updateTextElement({
+        slideId: slide.id,
+        elementId: editingElement.id,
+        updates
+      }));
+      setEditingElementId(null);
+      setEditingElement(null);
+    }
+  }, [dispatch, editingElement, slide.id]);
+
   const handleElementClick = useCallback((e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
     if (isAreaSelectingRef.current) return;
@@ -182,7 +218,9 @@ function SlideRenderer({
   ): number => {
     if (!text || text.length === 0) return originalFontSize;
 
-    const words = text.split(' ');
+    const plainText = getPlainTextFromRichText(text);
+
+    const words = plainText.split(' ');
     let estimatedLines = 1;
     let currentLineLength = 0;
 
@@ -197,7 +235,7 @@ function SlideRenderer({
     }
 
     const maxHeightBasedSize = availableHeight * 0.8 / estimatedLines;
-    const avgCharsPerLine = Math.max(1, text.length / estimatedLines);
+    const avgCharsPerLine = Math.max(1, plainText.length / estimatedLines);
     const maxWidthBasedSize = availableWidth * 0.9 / avgCharsPerLine * 1.6;
 
     let optimalSize = Math.min(maxHeightBasedSize, maxWidthBasedSize, originalFontSize);
@@ -209,9 +247,11 @@ function SlideRenderer({
   const calculateFontSize = useCallback((element: SlideElement, width: number, height: number): number => {
     if (element.type !== 'text') return 16;
 
-    const textElement = element as any;
+    const textElement = element as TextElement;
     const originalFontSize = textElement.fontSize || 24;
-    const content = textElement.content || '';
+    const content = textElement.richTextContent
+      ? getPlainTextFromRichText(textElement.richTextContent)
+      : textElement.content || '';
 
     const minWidthForText = Math.max(40, content.length * 3);
     const minHeightForText = Math.max(30, originalFontSize * 1.2);
@@ -234,7 +274,7 @@ function SlideRenderer({
 
     if (el.type === 'text') {
       const fontSize = calculateFontSize(el, el.width, el.height);
-      const textElement = el as any;
+      const textElement = el as TextElement;
 
       return {
         ...baseStyle,
@@ -242,7 +282,7 @@ function SlideRenderer({
         color: textElement.color || '#2d3748',
         fontFamily: textElement.fontFamily || "'Segoe UI', 'Roboto', sans-serif",
         fontSize: `${fontSize}px`,
-        fontWeight: textElement.fontWeight || 'normal',
+        fontWeight: 'normal',
         overflow: 'hidden',
         wordWrap: 'break-word',
         padding: '4px',
@@ -255,7 +295,7 @@ function SlideRenderer({
       };
     }
 
-    // Для изображений - делаем прозрачным для выделения, но сохраняем видимость
+    // Для изображений
     return baseStyle;
   }, [interactive, draggingElements, calculateFontSize]);
 
@@ -293,12 +333,51 @@ function SlideRenderer({
 
   const renderElementContent = useCallback((el: SlideElement) => {
     if (el.type === "text") {
+      const textElement = el as TextElement;
       const fontSize = calculateFontSize(el, el.width, el.height);
-      const textElement = el as any;
       const isVerySmall = fontSize <= MIN_FONT_SIZE + 2;
 
+      // Проверяем есть ли форматированный текст
+      const hasRichText = textElement.richTextContent && textElement.richTextContent.trim() !== '';
+
+      if (hasRichText) {
+        try {
+          const richContent = deserializeRichText(textElement.richTextContent!);
+          if (richContent?.html) {
+            const safeHtml = safeRenderHtml(richContent.html);
+
+            return (
+              <div
+                onDoubleClick={(e) => handleTextDoubleClick(e, el)}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  padding: isVerySmall ? "1px 2px" : "2px 4px",
+                  boxSizing: "border-box",
+                  overflow: "hidden",
+                  fontFamily: textElement.fontFamily,
+                  color: textElement.color,
+                  backgroundColor: textElement.backgroundColor || "transparent",
+                  fontSize: `${fontSize}px`,
+                  lineHeight: isVerySmall ? "1.1" : "1.3",
+                  cursor: interactive ? 'text' : 'default',
+                  userSelect: 'none',
+                }}
+                title="Двойной клик для редактирования"
+                dangerouslySetInnerHTML={{ __html: safeHtml }}
+              />
+            );
+          }
+        } catch (error) {
+          console.error('Error rendering rich text:', error);
+          // Fallback to plain text
+        }
+      }
+
+      // Plain text rendering
       return (
         <div
+          onDoubleClick={(e) => handleTextDoubleClick(e, el)}
           className={isVerySmall ? styles.smallText : ''}
           style={{
             width: "100%",
@@ -309,15 +388,17 @@ function SlideRenderer({
             wordWrap: "break-word",
             whiteSpace: "pre-wrap",
             lineHeight: isVerySmall ? "1.1" : "1.3",
-            fontFamily: textElement.fontFamily || "'Segoe UI', 'Roboto', sans-serif",
-            color: textElement.color || "#2d3748",
+            fontFamily: textElement.fontFamily,
+            color: textElement.color,
             backgroundColor: textElement.backgroundColor || "transparent",
             fontSize: `${fontSize}px`,
             display: "flex",
             alignItems: "center",
             justifyContent: "flex-start",
             wordBreak: "break-word",
+            cursor: interactive ? 'text' : 'default',
           }}
+          title="Двойной клик для редактирования"
         >
           {textElement.content || "Текст"}
         </div>
@@ -332,8 +413,6 @@ function SlideRenderer({
             width: "100%",
             height: "100%",
             objectFit: (el as any).objectFit || "contain",
-            // borderRadius: "4px",
-            // Делаем изображение прозрачным для pointer-events, но сохраняем видимость
             pointerEvents: 'none',
             userSelect: 'none',
           }}
@@ -346,13 +425,13 @@ function SlideRenderer({
       );
     }
     return null;
-  }, [calculateFontSize]);
+  }, [calculateFontSize, handleTextDoubleClick, interactive]);
 
   const shouldShowSelectionBorder = useCallback((elementId: string) => {
     return selectedElementIds.includes(elementId) && !draggingElements.includes(elementId);
   }, [selectedElementIds, draggingElements]);
 
-  // Если слайд пустой (нет элементов), показываем информационное сообщение
+  // Если слайд пустой
   if (!slide || !slide.elements) {
     return (
       <div
@@ -413,8 +492,6 @@ function SlideRenderer({
           onMouseDown={(e) => handleElementMouseDownEvent(e, el)}
           draggable={false}
           data-element-id={el.id}
-          // Для изображений - делаем контейнер прозрачным для событий мыши
-          // но сохраняем возможность взаимодействия через дочерние элементы
           onMouseEnter={(e) => {
             if (el.type === 'image') {
               e.currentTarget.style.border = '1px solid rgba(138, 43, 226, 0.5)';
@@ -446,6 +523,19 @@ function SlideRenderer({
             width: selectionRect.width,
             height: selectionRect.height,
           }}
+        />
+      )}
+
+      {/* Добавляем RichTextEditor */}
+      {editingElement && (
+        <RichTextEditor
+          element={editingElement}
+          onSave={handleRichTextSave}
+          onClose={() => {
+            setEditingElementId(null);
+            setEditingElement(null);
+          }}
+          isOpen={true}
         />
       )}
     </div>

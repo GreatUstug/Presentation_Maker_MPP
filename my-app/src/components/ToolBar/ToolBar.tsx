@@ -1,3 +1,4 @@
+// components/ToolBar/ToolBar.tsx
 import styles from './ToolBar.module.css';
 import settingsIcon from '../../assets/icons/settings.png';
 import safeIcon from '../../assets/icons/safe.png';
@@ -9,7 +10,7 @@ import editBackgroundIcon from '../../assets/icons/editBackground.png';
 import addTextIcon from '../../assets/icons/addText.png';
 import addImageIcon from '../../assets/icons/addImage.png';
 import deleteElementIcon from '../../assets/icons/deleteElement.png';
-import playIcon from '../../assets/icons/play.png'; // ДОБАВЛЕНО: иконка запуска
+import playIcon from '../../assets/icons/play.png';
 
 type ToolAction =
   | 'settings'
@@ -22,7 +23,7 @@ type ToolAction =
   | 'addText'
   | 'addImage'
   | 'deleteElement'
-  | 'playPresentation'; // ДОБАВЛЕНО
+  | 'playPresentation';
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
@@ -40,11 +41,11 @@ const actions: {
   { id: 'safe', label: 'Сохранить изменения', icon: safeIcon },
   { id: 'undo', label: 'Отменить (Ctrl+Z)', icon: undoIcon },
   { id: 'redo', label: 'Повторить (Ctrl+Y)', icon: redoIcon },
-  { id: 'playPresentation', label: 'Запустить презентацию', icon: playIcon }, // ДОБАВЛЕНО
+  { id: 'playPresentation', label: 'Запустить презентацию', icon: playIcon },
   { id: 'add', label: 'Добавить слайд', icon: addIcon },
   { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
   { id: 'editBackground', label: 'Изменить фон слайда', icon: editBackgroundIcon },
-  { id: 'addText', label: 'Добавить текст', icon: addTextIcon },
+  { id: 'addText', label: 'Добавить простой текст', icon: addTextIcon },
   { id: 'addImage', label: 'Добавить изображение', icon: addImageIcon },
   { id: 'deleteElement', label: 'Удалить элемент', icon: deleteElementIcon },
 ];

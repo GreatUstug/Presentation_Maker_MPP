@@ -1,0 +1,286 @@
+/* components/RichTextEditor/RichTextEditor.module.css */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+    backdrop-filter: blur(2px);
+}
+
+.modal {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    width: 850px;
+    max-width: 95vw;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalAppear 0.2s ease-out;
+}
+
+@keyframes modalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.toolbar {
+    background: linear-gradient(135deg, #8a2be2 0%, #b22ecb 100%);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #e0e0e0;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.toolbarGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
+}
+
+.toolbarGroup label {
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.toolbarSelect {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-size: 14px;
+    min-width: 120px;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.toolbarSelect:hover {
+    border-color: #8a2be2;
+}
+
+.toolbarSelect:focus {
+    outline: none;
+    border-color: #8a2be2;
+    box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.2);
+}
+
+.toolbarButton {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.toolbarButton:hover {
+    background: #f5f5f5;
+    border-color: #8a2be2;
+}
+
+.toolbarButton.active {
+    background: #8a2be2;
+    color: white;
+    border-color: #8a2be2;
+}
+
+.toolbarButton:active {
+    transform: scale(0.95);
+}
+
+.fontSizeInput {
+    width: 60px;
+    padding: 6px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.colorPicker {
+    width: 40px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.colorPicker::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+.colorPicker::-webkit-color-swatch {
+    border: none;
+    border-radius: 2px;
+}
+
+.editorContainer {
+    flex: 1;
+    padding: 20px;
+    overflow: auto;
+    background: #f9f9f9;
+    min-height: 300px;
+    max-height: 60vh;
+    display: flex;
+}
+
+.editor {
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    outline: none;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    overflow: auto;
+    line-height: 1.6;
+    flex: 1;
+    min-height: 200px;
+    font-family: inherit;
+}
+
+.editor:focus {
+    border-color: #8a2be2;
+    box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.2);
+}
+
+.editor:empty:before {
+    content: attr(placeholder);
+    color: #999;
+    pointer-events: none;
+}
+
+/* Стили для HTML тегов внутри редактора */
+.editor strong,
+.editor b {
+    font-weight: bold;
+}
+
+.editor em,
+.editor i {
+    font-style: italic;
+}
+
+.editor u {
+    text-decoration: underline;
+}
+
+.editor h1 {
+    font-size: 2em;
+    margin: 0.67em 0;
+    font-weight: bold;
+}
+
+.editor h2 {
+    font-size: 1.5em;
+    margin: 0.75em 0;
+    font-weight: bold;
+}
+
+.editor h3 {
+    font-size: 1.17em;
+    margin: 0.83em 0;
+    font-weight: bold;
+}
+
+.editor p {
+    margin: 1em 0;
+}
+
+.footer {
+    padding: 16px 20px;
+    background: #f8f9fa;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.charCount {
+    font-size: 14px;
+    color: #666;
+    padding: 8px 12px;
+    background: #f1f3f4;
+    border-radius: 4px;
+}
+
+.footerButtons {
+    display: flex;
+    gap: 12px;
+}
+
+.cancelButton {
+    padding: 10px 20px;
+    background: #f1f3f4;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    color: #5f6368;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 80px;
+}
+
+.cancelButton:hover {
+    background: #e8eaed;
+}
+
+.saveButton {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #8a2be2 0%, #b22ecb 100%);
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 2px 6px rgba(138, 43, 226, 0.3);
+    min-width: 80px;
+}
+
+.saveButton:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(138, 43, 226, 0.4);
+}
+
+.saveButton:active {
+    transform: translateY(0);
+}

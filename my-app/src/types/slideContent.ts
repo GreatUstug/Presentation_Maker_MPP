@@ -1,3 +1,4 @@
+// types/slideContent.ts
 type BackgroundColor = {
   type: "color";
   value: string;
@@ -21,9 +22,11 @@ export type TextElement = {
   id: string;
   type: "text";
   content: string;
+  richTextContent?: string; // Добавляем поле для форматированного текста
   fontFamily: string;
   fontSize: number;
   color: string;
+  backgroundColor?: string; // Добавляем опциональный фон
   x: number;
   y: number;
   width: number;
