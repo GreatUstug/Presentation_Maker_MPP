@@ -1,12 +1,14 @@
 .body {
     display: flex;
-    width: 100vw;
-    height: 90vh;
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4edf5 100%);
+    width: 100%;
+    height: calc(100vh - 10vh - 20px);
+    background: var(--bg-tertiary);
     align-items: center;
     overflow: hidden;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     gap: 10px;
-    padding: 0 10px;
+    padding: 10px;
     box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
 }

@@ -1,3 +1,4 @@
+// App.tsx
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -5,19 +6,37 @@ import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
+import ThemeToggle from './components/ThemeToggle/ThemeToggle';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
 import { logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
+import { updateSystemTheme } from './store/slices/themeSlice';
 import type { RootState } from './store/';
+import './components/styles/global.css';
+
+// Функция для применения темы к body
+const applyThemeToBody = (isDark: boolean) => {
+  if (isDark) {
+    document.body.setAttribute('data-theme', 'dark');
+    document.body.classList.add('dark-theme');
+    document.body.classList.remove('light-theme');
+  } else {
+    document.body.setAttribute('data-theme', 'light');
+    document.body.classList.add('light-theme');
+    document.body.classList.remove('dark-theme');
+  }
+};
 
 function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const { user, isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
+  const { isDark, mode } = useSelector((state: RootState) => state.theme);
+
   const [isSaving, setIsSaving] = useState(false);
   const [appwriteReady, setAppwriteReady] = useState(false);
   const [connectionCheck, setConnectionCheck] = useState<{
@@ -27,6 +46,7 @@ function App() {
   } | null>(null);
 
   const initializedRef = useRef(false);
+  const mediaQueryRef = useRef<MediaQueryList | null>(null);
 
   const {
     presentation,
@@ -40,10 +60,42 @@ function App() {
     handleRedo,
     handleApplyBackground,
     handleAddImage,
-    handleAddTextElement, // Добавьте эту строку
+    handleAddTextElement,
+    getCurrentSlide,
   } = usePresentation();
 
   const backgroundModal = useModal();
+  const currentSlide = getCurrentSlide();
+
+  // Эффект для применения темы при загрузке и изменении
+  useEffect(() => {
+    applyThemeToBody(isDark);
+
+    return () => {
+      if (mediaQueryRef.current) {
+        mediaQueryRef.current.removeEventListener('change', handleSystemThemeChange);
+      }
+    };
+  }, [isDark]);
+
+  // Слушатель изменения системной темы
+  useEffect(() => {
+    if (mode === 'system') {
+      mediaQueryRef.current = window.matchMedia('(prefers-color-scheme: dark)');
+
+      const handleSystemThemeChange = (e: MediaQueryListEvent) => {
+        dispatch(updateSystemTheme());
+      };
+
+      mediaQueryRef.current.addEventListener('change', handleSystemThemeChange);
+
+      return () => {
+        if (mediaQueryRef.current) {
+          mediaQueryRef.current.removeEventListener('change', handleSystemThemeChange);
+        }
+      };
+    }
+  }, [mode, dispatch]);
 
   // Проверка подключения к Appwrite после успешной аутентификации
   useEffect(() => {
@@ -78,7 +130,6 @@ function App() {
     }
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
-  // App.tsx - обновляем handleToolbarAction
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
@@ -190,109 +241,45 @@ function App() {
   // Если Appwrite не готов, показываем ошибку подключения
   if (!appwriteReady && isAuthenticated) {
     return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        textAlign: 'center',
-        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
-        color: '#495057'
-      }}>
-        <h2>Проблема с подключением</h2>
-        {connectionCheck && !connectionCheck.success && (
-          <>
-            <div style={{
-              background: 'rgba(255, 255, 255, 0.9)',
-              border: '1px solid #e9ecef',
-              borderRadius: '12px',
-              margin: '20px 0',
-              maxWidth: '500px',
-              textAlign: 'left'
-            }}>
-              <h3 style={{ marginTop: 0, color: '#d63031' }}>Ошибка подключения</h3>
-              <p>{connectionCheck.error}</p>
-              {connectionCheck.missingAttributes && connectionCheck.missingAttributes.length > 0 && (
-                <>
-                  <p><strong>Отсутствуют атрибуты:</strong></p>
-                  <ul>
-                    {connectionCheck.missingAttributes.map(attr => (
-                      <li key={attr}><code>{attr}</code></li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <button
-                onClick={() => window.location.reload()}
-                style={{
-                  padding: '10px 20px',
-                  background: '#a8d8ea',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: '600',
-                  marginTop: '15px'
-                }}
-              >
-                Обновить страницу
-              </button>
+      <div className="appwrite-error-container">
+        <div className="appwrite-error">
+          <h2>Ошибка подключения к Appwrite</h2>
+          <p>{connectionCheck?.error || 'Не удалось подключиться к серверу'}</p>
+          {connectionCheck?.missingAttributes && (
+            <div className="missing-attributes">
+              <p>Отсутствуют атрибуты:</p>
+              <ul>
+                {connectionCheck.missingAttributes.map(attr => (
+                  <li key={attr}>{attr}</li>
+                ))}
+              </ul>
             </div>
-          </>
-        )}
+          )}
+          <button onClick={() => window.location.reload()}>
+            Перезагрузить страницу
+          </button>
+        </div>
       </div>
     );
   }
 
-  // Загрузка при проверке аутентификации
-  if (authLoading || !isAuthenticated || !user) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        padding: '20px',
-        textAlign: 'center',
-        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
-        color: '#495057'
-      }}>
-        <div style={{
-          width: '50px',
-          height: '50px',
-          border: '3px solid #e9ecef',
-          borderTop: '3px solid #a8d8ea',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          marginBottom: '20px'
-        }}></div>
-        <h2>Загрузка редактора презентаций...</h2>
-        <p>Проверка аутентификации и подключения</p>
-
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
-      </div>
-    );
+  // Если не аутентифицирован, редирект произойдет через AuthGuard
+  if (!isAuthenticated) {
+    return null;
   }
 
   return (
-    <>
-      {/* Основной интерфейс редактора */}
-      <div onClick={clearAllSelections}>
-        <Header
-          title={presentation.title}
-          onTitleChange={handleTitleChange}
-          user={user}
-          onLogout={handleLogout}
-          loading={authLoading}
-          isSaving={isSaving}
-        />
+    <div className="app-container" onClick={clearAllSelections}>
+      <Header
+        title={presentation.title}
+        onTitleChange={handleTitleChange}
+        user={user}
+        onLogout={handleLogout}
+        loading={authLoading}
+        isSaving={isSaving}
+      />
+
+      <div className="main-content">
         <ToolBar
           onAction={handleToolbarAction}
           canUndo={presentation.history.past.length > 0}
@@ -300,16 +287,16 @@ function App() {
         />
 
         <BodyPresentationMaker />
-
-        {backgroundModal.isOpen && (
-          <BackgroundEditorModal
-            initialBackground={presentation.slides[presentation.currentIndex]?.background}
-            onApply={handleBackgroundApply}
-            onClose={backgroundModal.close}
-          />
-        )}
       </div>
-    </>
+
+      {backgroundModal.isOpen && currentSlide && (
+        <BackgroundEditorModal
+          initialBackground={currentSlide.background}
+          onApply={handleBackgroundApply}
+          onClose={backgroundModal.close}
+        />
+      )}
+    </div>
   );
 }
 

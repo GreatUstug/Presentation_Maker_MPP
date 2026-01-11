@@ -4,75 +4,42 @@
     flex-direction: column;
     width: 25%;
     height: 100%;
-    border-right: 1px solid #b22ecb;
+    border-right: 1px solid var(--border-color);
     justify-content: flex-start;
     align-items: center;
-    background-color: #f9f1ff;
+    background-color: var(--bg-secondary);
     padding: 8px 5px;
     box-sizing: border-box;
     overflow-y: auto;
     gap: 5px;
+    border-radius: 8px;
 }
 
-.placeholder {
-    width: 90%;
-    height: 10px;
-    background-color: #b22ecb;
-    border: 1px dashed #8a2be2;
-    margin: 1.5% 5%;
-    border-radius: 4px;
-}
-
-.viewerSlideShow.dragging {
-    opacity: 0.8;
-    z-index: 1000;
-    position: absolute;
-}
-
-.SlidesViewer::-webkit-scrollbar-track {
-    background: #f1e6f5;
-    border-radius: 10px;
-}
-
-.SlidesViewer::-webkit-scrollbar-thumb {
-    background: #b22ecb; /* Цвет бегунка, например, фиолетовый */
-    border-radius: 10px; /* Скругление углов бегунка */
-}
-
-.SlidesViewer::-webkit-scrollbar-thumb:hover {
-    background: #8a2be2; /* Более темный фиолетовый при наведении */
-}
-
-.SlidesViewer::-webkit-scrollbar {
-    width: 12px;
+.viewerTitle {
+    color: var(--text-primary);
+    margin: 10px 0;
+    font-size: 1.2em;
+    font-weight: 600;
 }
 
 .placeholder {
     width: 90%;
     height: 60px;
     background-color: rgba(178, 46, 203, 0.1);
-    border: 2px dashed #b22ecb;
+    border: 2px dashed var(--primary-color);
     margin: 8px 5%;
     border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #b22ecb;
+    color: var(--primary-color);
     font-size: 14px;
 }
 
-.insertLineBefore {
-    height: 3px;
-    background: #b22ecb;
-    margin: 4px 0;
-    border-radius: 2px;
-    width: 90%;
-    transition: all 0.2s ease;
-}
-
+.insertLineBefore,
 .insertLineAfter {
     height: 3px;
-    background: #b22ecb;
+    background: var(--primary-color);
     margin: 4px 0;
     border-radius: 2px;
     width: 90%;
@@ -83,7 +50,26 @@
     background-color: rgba(178, 46, 203, 0.05);
 }
 
-.viewerSlideShow.dragOver {
-    transform: scale(1.02);
-    box-shadow: 0 0 0 2px #b22ecb;
+.SlidesViewer::-webkit-scrollbar-track {
+    background: var(--bg-tertiary);
+    border-radius: 10px;
+}
+
+.SlidesViewer::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 10px;
+}
+
+.SlidesViewer::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-hover);
+}
+
+.SlidesViewer::-webkit-scrollbar {
+    width: 8px;
+}
+
+[data-theme="dark"] .placeholder {
+    background-color: rgba(187, 134, 252, 0.1);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
 }

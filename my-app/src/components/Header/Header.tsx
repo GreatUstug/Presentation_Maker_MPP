@@ -1,6 +1,7 @@
 // components/Header/Header.tsx
 import React from 'react';
 import styles from './Header.module.css';
+import ThemeToggle from '../ThemeToggle/ThemeToggle'; // Добавьте этот импорт
 
 type HeaderProps = {
   title: string;
@@ -38,6 +39,11 @@ function Header({ title, onTitleChange, user, onLogout, loading, isSaving }: Hea
         </div>
 
         <div className={styles.userSection}>
+          {/* Добавьте ThemeToggle здесь */}
+          <div className={styles.themeToggleContainer}>
+            <ThemeToggle />
+          </div>
+
           {loading ? (
             <div>Загрузка...</div>
           ) : user ? (

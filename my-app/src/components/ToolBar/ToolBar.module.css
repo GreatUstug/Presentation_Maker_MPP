@@ -3,12 +3,15 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
-    background: linear-gradient(135deg, #b22ecb 0%, #8a2be2 100%);
+    background: var(--toolbar-gradient);
     border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 2px 8px var(--shadow-color);
     height: 5vh;
+    min-height: 50px;
     width: 100%;
     box-sizing: border-box;
+    padding: 0 10px;
+    border: 1px solid var(--border-color);
 }
 
 .toolButton {
@@ -18,24 +21,22 @@
     width: 36px;
     height: 36px;
     padding: 6px;
-    margin-left: 4px;
-    margin-right: 4px;
+    margin: 0 2px;
     background-color: rgba(255, 255, 255, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 6px;
     cursor: pointer;
-    transition: all 0.2s ease; /* Плавный переход для всех изменений */
-    position: relative; /* Для позиционирования тултипа */
-    flex-shrink: 0; /* Предотвращает сжатие кнопки */
-    box-sizing: border-box; /* Учитывает padding и border в размере */
+    transition: all 0.2s ease;
+    position: relative;
+    flex-shrink: 0;
+    box-sizing: border-box;
 }
 
-/* Стили для активной кнопки */
 .toolButton:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.25); /* Более светлый фон */
-    border-color: rgba(255, 255, 255, 0.4); /* Более заметная обводка */
-    transform: scale(1.05); /* Легкое увеличение */
-    box-shadow: 0 0 8px rgba(178, 46, 203, 0.4); /* Светящийся эффект фиолетового цвета */
+    background-color: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.4);
+    transform: scale(1.05);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
 }
 
 .toolButton:active:not(:disabled) {
@@ -43,7 +44,6 @@
     transition: transform 0.1s ease;
 }
 
-/* Стили для отключенной кнопки */
 .toolButton:disabled {
     cursor: not-allowed;
     opacity: 0.4;
@@ -53,7 +53,6 @@
     box-shadow: none;
 }
 
-/* Стили для иконки */
 .toolIcon {
     width: 100%;
     height: 100%;
@@ -62,8 +61,15 @@
     pointer-events: none;
 }
 
-/* Дополнительный стиль для отключенной иконки */
 .toolButton:disabled .toolIcon {
     opacity: 0.6;
+    filter: invert(80%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(90%) contrast(100%);
+}
+
+[data-theme="dark"] .toolIcon {
+    filter: invert(100%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(100%) contrast(100%);
+}
+
+[data-theme="dark"] .toolButton:disabled .toolIcon {
     filter: invert(80%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(90%) contrast(100%);
 }

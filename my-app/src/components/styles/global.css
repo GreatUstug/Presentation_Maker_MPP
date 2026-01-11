@@ -1,0 +1,191 @@
+/* styles/global.css */
+:root {
+    /* Light theme (default) */
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f7fa;
+    --bg-tertiary: #e4edf5;
+    --text-primary: #333333;
+    --text-secondary: #666666;
+    --text-tertiary: #999999;
+    --border-color: #e0e0e0;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+    --shadow-color-dark: rgba(0, 0, 0, 0.2);
+    --primary-color: #b22ecb;
+    --primary-hover: #8a2be2;
+    --secondary-color: #6c63ff;
+    --danger-color: #dc3545;
+    --success-color: #28a745;
+    --warning-color: #ffc107;
+    --info-color: #17a2b8;
+    --card-bg: white;
+    --input-bg: #f8f9fa;
+    --input-border: #e9ecef;
+    --hover-bg: rgba(0, 0, 0, 0.05);
+    --toolbar-gradient: linear-gradient(135deg, #b22ecb 0%, #8a2be2 100%);
+
+    /* Toggle specific */
+    --toggle-track-bg: #e0e0e0;
+    --toggle-thumb-light: #ff9800;
+    --toggle-thumb-light-color: white;
+    --toggle-thumb-dark: #90caf9;
+    --toggle-thumb-dark-color: #0d47a1;
+    --system-badge-bg: #6c757d;
+    --system-badge-color: white;
+}
+
+[data-theme="dark"] {
+    --bg-primary: #121212;
+    --bg-secondary: #1e1e1e;
+    --bg-tertiary: #2d2d2d;
+    --text-primary: #ffffff;
+    --text-secondary: #b0b0b0;
+    --text-tertiary: #888888;
+    --border-color: #444444;
+    --shadow-color: rgba(0, 0, 0, 0.3);
+    --shadow-color-dark: rgba(0, 0, 0, 0.5);
+    --primary-color: #bb86fc;
+    --primary-hover: #985eff;
+    --secondary-color: #8a85ff;
+    --danger-color: #cf6679;
+    --success-color: #03dac6;
+    --warning-color: #ffb74d;
+    --info-color: #03a9f4;
+    --card-bg: #1e1e1e;
+    --input-bg: #2d2d2d;
+    --input-border: #444444;
+    --hover-bg: rgba(255, 255, 255, 0.1);
+    --toolbar-gradient: linear-gradient(135deg, #bb86fc 0%, #985eff 100%);
+
+    /* Toggle specific */
+    --toggle-track-bg: #424242;
+    --toggle-thumb-light: #ff9800;
+    --toggle-thumb-light-color: white;
+    --toggle-thumb-dark: #90caf9;
+    --toggle-thumb-dark-color: #0d47a1;
+    --system-badge-bg: #bb86fc;
+    --system-badge-color: #121212;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.app-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 10px;
+    background-color: var(--bg-secondary);
+}
+
+.appwrite-error-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+}
+
+.appwrite-error {
+    background: var(--card-bg);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px var(--shadow-color-dark);
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+}
+
+.appwrite-error h2 {
+    color: var(--danger-color);
+    margin-bottom: 15px;
+}
+
+.appwrite-error p {
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+}
+
+.missing-attributes {
+    text-align: left;
+    margin: 20px 0;
+    padding: 15px;
+    background-color: var(--bg-tertiary);
+    border-radius: 8px;
+}
+
+.missing-attributes ul {
+    list-style: none;
+    margin-top: 10px;
+}
+
+.missing-attributes li {
+    padding: 5px 0;
+    color: var(--text-secondary);
+}
+
+.appwrite-error button {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s;
+    margin-top: 20px;
+}
+
+.appwrite-error button:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-tertiary);
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--primary-color);
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary-hover);
+}
+
+/* Selection styles */
+::selection {
+    background-color: var(--primary-color);
+    color: white;
+}

@@ -90,6 +90,7 @@ const AuthScreen: React.FC = () => {
 
   return (
     <div className={styles.container}>
+
       <div className={styles.authCard}>
         <div className={styles.logo}>
           <h1>.M. .P. .M.</h1>

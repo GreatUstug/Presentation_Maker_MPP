@@ -1,0 +1,176 @@
+/* components/ThemeToggle/ThemeToggle.module.css */
+.themeToggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 20px;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    z-index: 100;
+}
+
+.themeToggle:hover {
+    background-color: var(--hover-bg);
+    transform: scale(1.05);
+}
+
+.themeToggle:active {
+    transform: scale(0.95);
+}
+
+/* Position styles */
+.absolute {
+    position: absolute;
+}
+
+.relative {
+    position: relative;
+}
+
+.fixed {
+    position: fixed;
+}
+
+/* Variant styles */
+.default {
+    padding: 8px;
+}
+
+.compact {
+    padding: 6px;
+    gap: 6px;
+}
+
+.compact .toggleTrack {
+    width: 40px;
+    height: 20px;
+}
+
+.compact .toggleThumb {
+    width: 16px;
+    height: 16px;
+    font-size: 9px;
+}
+
+.compact.light .toggleThumb {
+    transform: translateX(2px);
+}
+
+.compact.dark .toggleThumb {
+    transform: translateX(22px);
+}
+
+.compact .systemBadge {
+    font-size: 8px;
+    padding: 1px 3px;
+}
+
+.icon-only {
+    padding: 8px;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+}
+
+.icon-only .toggleTrack {
+    display: none;
+}
+
+.icon-only .iconOnlyLabel {
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-only .systemBadge {
+    display: none;
+}
+
+/* Common styles */
+.toggleTrack {
+    width: 50px;
+    height: 24px;
+    background-color: var(--toggle-track-bg);
+    border-radius: 12px;
+    position: relative;
+    transition: background-color 0.3s;
+    border: 1px solid var(--border-color);
+}
+
+.toggleThumb {
+    position: absolute;
+    top: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s;
+    font-size: 12px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    user-select: none;
+}
+
+.light {
+    transform: translateX(2px);
+    background-color: var(--toggle-thumb-light);
+    color: var(--toggle-thumb-light-color);
+}
+
+.dark {
+    transform: translateX(28px);
+    background-color: var(--toggle-thumb-dark);
+    color: var(--toggle-thumb-dark-color);
+}
+
+.systemBadge {
+    font-size: 10px;
+    padding: 2px 6px;
+    background-color: var(--system-badge-bg);
+    color: var(--system-badge-color);
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+/* Auth screen specific */
+.authScreenToggle {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+/* Для мобильных устройств */
+@media (max-width: 768px) {
+    .systemBadge {
+        display: none;
+    }
+
+    .default, .compact {
+        padding: 6px;
+    }
+
+    .icon-only {
+        width: 36px;
+        height: 36px;
+    }
+
+    .icon-only .iconOnlyLabel {
+        font-size: 18px;
+    }
+}
+
+@media (max-width: 480px) {
+    .authScreenToggle {
+        top: 15px;
+        right: 15px;
+    }
+}

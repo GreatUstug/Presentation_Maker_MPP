@@ -4,37 +4,69 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5); /* Полупрозрачный фон */
+    background-color: rgba(0, 0, 0, 0.5);
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1000; /* Поверх других элементов */
+    z-index: 1000;
+    backdrop-filter: blur(2px);
 }
 
 .modalContent {
-    background-color: white;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    background-color: var(--card-bg);
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
     width: 90%;
     max-width: 500px;
     max-height: 90vh;
     overflow-y: auto;
+    border: 1px solid var(--border-color);
+}
+
+.modalContent h3 {
+    color: var(--text-primary);
+    margin-bottom: 20px;
+    font-size: 1.3em;
 }
 
 .optionGroup {
-    margin-bottom: 15px;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
 }
 
-.inputGroup {
-    margin-top: 5px;
+.optionGroup label {
     display: flex;
     align-items: center;
     gap: 10px;
+    color: var(--text-primary);
+    font-weight: 500;
+    margin-bottom: 10px;
+    cursor: pointer;
+}
+
+.optionGroup label input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.inputGroup {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
 .inputGroup label {
     margin-right: 5px;
+    color: var(--text-secondary);
+    font-weight: normal;
+    font-size: 0.9em;
 }
 
 .inputGroup input[type="color"] {
@@ -42,41 +74,83 @@
     height: 40px;
     border: none;
     cursor: pointer;
+    border-radius: 4px;
+    border: 1px solid var(--border-color);
+}
+
+.inputGroup input[type="text"] {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 0.9em;
+    min-width: 200px;
+}
+
+.inputGroup input[type="text"]:focus {
+    outline: none;
+    border-color: var(--primary-color);
 }
 
 .inputGroup select {
-    padding: 5px;
+    padding: 8px 12px;
     border-radius: 4px;
+    border: 1px solid var(--border-color);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    font-size: 0.9em;
+    cursor: pointer;
+    min-width: 120px;
+}
+
+.inputGroup select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+.inputGroup span {
+    color: var(--text-secondary);
+    font-size: 0.9em;
 }
 
 .buttonGroup {
     display: flex;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 20px;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-color);
 }
 
 .applyButton, .cancelButton {
-    padding: 8px 16px;
+    padding: 10px 20px;
     border: none;
-    border-radius: 4px;
+    border-radius: 6px;
     cursor: pointer;
+    font-weight: 500;
+    font-size: 0.95em;
+    transition: all 0.2s;
 }
 
 .applyButton {
-    background-color: #b22ecb; /* Фиолетовый */
+    background-color: var(--primary-color);
     color: white;
 }
 
 .applyButton:hover {
-    background-color: #8a2be2; /* Темнее фиолетовый */
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .cancelButton {
-    background-color: #e0e0e0;
-    color: #333;
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
 }
 
 .cancelButton:hover {
-    background-color: #d0d0d0;
+    background-color: var(--hover-bg);
 }
