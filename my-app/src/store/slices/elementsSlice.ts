@@ -29,13 +29,16 @@ const elementsSlice = createSlice({
     },
 
     // Добавление простого текстового элемента
+    // В elementsSlice.ts обновите addTextElement:
+
     addTextElement: (state, action: PayloadAction<{
       slideId: string;
       x?: number;
       y?: number;
       content?: string;
       backgroundColor?: string;
-      isRichText?: boolean; // Флаг для rich text
+      isRichText?: boolean;
+      element?: TextElement; // Добавляем опциональный готовый элемент
     }>) => {
       const {
         slideId,
@@ -43,73 +46,50 @@ const elementsSlice = createSlice({
         y = 100,
         content = 'Новый текст',
         backgroundColor = 'transparent',
-        isRichText = false
+        isRichText = false,
+        element // Получаем готовый элемент если есть
       } = action.payload;
 
       if (!state.elementsBySlide[slideId]) {
         state.elementsBySlide[slideId] = [];
       }
 
-      const newElement: TextElement = {
-        id: generateId(),
-        type: 'text',
-        content,
-        fontFamily: 'Arial',
-        fontSize: 24,
-        color: '#000000',
-        backgroundColor,
-        x,
-        y,
-        width: 200,
-        height: 50,
-        date_created: Date.now(),
-        date_updated: Date.now(),
-      };
+      let newElement: TextElement;
 
-      // Если это rich text, создаем начальное форматирование
-      if (isRichText) {
-        const styles: TextStyles = {
+      if (element) {
+        // Если передан готовый элемент, используем его
+        newElement = element;
+      } else {
+        // Иначе создаем новый
+        newElement = {
+          id: generateId(),
+          type: 'text',
+          content,
           fontFamily: 'Arial',
           fontSize: 24,
           color: '#000000',
           backgroundColor,
+          x,
+          y,
+          width: 200,
+          height: 50,
+          date_created: Date.now(),
+          date_updated: Date.now(),
         };
 
-        const richContent = createRichTextContent(content, styles);
-        newElement.richTextContent = serializeRichText(richContent);
+        // Если это rich text, создаем начальное форматирование
+        if (isRichText) {
+          const styles: TextStyles = {
+            fontFamily: 'Arial',
+            fontSize: 24,
+            color: '#000000',
+            backgroundColor,
+          };
+
+          const richContent = createRichTextContent(content, styles);
+          newElement.richTextContent = serializeRichText(richContent);
+        }
       }
-
-      state.elementsBySlide[slideId].push(newElement);
-    },
-
-    // Добавление элемента изображения
-    addImageElement: (state, action: PayloadAction<{
-      slideId: string;
-      url: string;
-      source?: 'local' | 'external' | 'storage';
-      x?: number;
-      y?: number;
-      fileId?: string;
-    }>) => {
-      const { slideId, url, source = 'storage', x = 100, y = 100, fileId } = action.payload;
-
-      if (!state.elementsBySlide[slideId]) {
-        state.elementsBySlide[slideId] = [];
-      }
-
-      const newElement: ImageElement = {
-        id: generateId(),
-        type: 'image',
-        url,
-        source,
-        fileId,
-        x,
-        y,
-        width: 300,
-        height: 200,
-        date_created: Date.now(),
-        date_updated: Date.now(),
-      };
 
       state.elementsBySlide[slideId].push(newElement);
     },

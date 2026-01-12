@@ -1,4 +1,4 @@
-/* SlideRenderer.module.css - ОБНОВЛЕННАЯ ВЕРСИЯ */
+/* SlideRenderer.module.css - ОБНОВЛЕННАЯ ВЕРСИЯ ДЛЯ ПЕРЕПОЛНЕНИЯ ТЕКСТА */
 .slideContainer {
     position: relative;
     background-color: #f9f5ff;
@@ -18,12 +18,13 @@
     border: none;
 }
 
-/* Текстовые элементы с прозрачным фоном */
+/* Текстовые элементы - ключевое изменение: overflow: visible! */
 .slideElement.textElement {
     background-color: transparent;
     border-color: rgba(138, 43, 226, 0.3);
-    overflow: hidden;
+    overflow: visible !important; /* Текст виден даже за границами */
     word-wrap: break-word;
+    white-space: normal;
 }
 
 /* Изображения - без границы по умолчанию */
@@ -31,12 +32,9 @@
     border: none;
 }
 
-/* Стиль для очень маленького текста */
+/* Убираем класс smallText - он больше не нужен */
 .slideElement.textElement .smallText {
-    font-size: 8px !important;
-    line-height: 1.1 !important;
-    padding: 1px 2px !important;
-    word-break: break-all !important;
+    display: none;
 }
 
 .slideElement.interactive {
@@ -179,4 +177,10 @@
 /* Добавьте этот стиль для hover эффекта на изображениях */
 .slideElement:not(.textElement):hover {
     border: 1px solid rgba(138, 43, 226, 0.5) !important;
+}
+
+/* Новый стиль для переполненного текста - он просто будет виден */
+.text-overflow-visible {
+    overflow: visible !important;
+    text-overflow: clip !important;
 }

@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import styles from './RichTextEditor.module.css';
 import type { TextElement } from '../../types/slideContent.ts';
 import {
-  createRichTextContent,
   serializeRichText,
   deserializeRichText,
   safeRenderHtml
@@ -44,11 +43,19 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     underline: false,
   });
 
+  // Состояние для отслеживания изменения
+  const [hasChanges, setHasChanges] = useState(false);
+
   // Инициализация редактора
   useEffect(() => {
     if (isOpen && editorRef.current) {
+      setHasChanges(false);
+
       setTimeout(() => {
         editorRef.current?.focus();
+
+        // Очищаем редактор перед загрузкой нового содержимого
+        editorRef.current.innerHTML = '';
 
         // Восстанавливаем содержимое из richTextContent или plain text
         if (element.richTextContent) {
@@ -78,7 +85,14 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             editorRef.current.textContent = element.content;
           }
         } else {
+          // Если нет rich text, создаем новый с текущим содержимым
           editorRef.current.textContent = element.content;
+
+          // Устанавливаем базовые стили
+          setFontFamily(element.fontFamily || 'Arial');
+          setFontSize(element.fontSize || 24);
+          setColor(element.color || '#000000');
+          setBackgroundColor(element.backgroundColor || 'transparent');
         }
 
         // Обновляем текст
@@ -91,7 +105,15 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-        handleSave();
+        if (hasChanges) {
+          if (window.confirm('У вас есть несохраненные изменения. Сохранить?')) {
+            handleSave();
+          } else {
+            onClose();
+          }
+        } else {
+          onClose();
+        }
       }
     };
 
@@ -102,7 +124,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, hasChanges]);
 
   // Получение текущего выделения и стилей
   const getCurrentSelectionStyles = useCallback((): typeof activeStyles => {
@@ -114,12 +136,17 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
     const newStyles = { ...activeStyles };
 
+    // Сбрасываем стили перед проверкой
+    newStyles.bold = false;
+    newStyles.italic = false;
+    newStyles.underline = false;
+
     // Проверяем стили в родительских элементах
     let currentElement: HTMLElement | null = container.nodeType === 3
       ? container.parentElement
       : container as HTMLElement;
 
-    while (currentElement) {
+    while (currentElement && currentElement !== editorRef.current) {
       if (currentElement.tagName === 'STRONG' || currentElement.tagName === 'B') {
         newStyles.bold = true;
       }
@@ -148,58 +175,69 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   // Применение стиля к выделенному тексту
   const applyStyle = useCallback((style: 'bold' | 'italic' | 'underline') => {
     document.execCommand(style);
-    const styles = getCurrentSelectionStyles();
-    setActiveStyles(styles);
+    setHasChanges(true);
+
+    // Обновляем состояние после применения стиля
+    setTimeout(() => {
+      const styles = getCurrentSelectionStyles();
+      setActiveStyles(styles);
+    }, 0);
   }, [getCurrentSelectionStyles]);
 
   // Применение выравнивания
   const applyAlignment = useCallback((alignment: 'left' | 'center' | 'right' | 'justify') => {
     document.execCommand('justify' + alignment.charAt(0).toUpperCase() + alignment.slice(1));
     setTextAlign(alignment);
+    setHasChanges(true);
   }, []);
 
   // Применение цвета текста
   const applyColor = useCallback((newColor: string) => {
     document.execCommand('foreColor', false, newColor);
     setColor(newColor);
+    setHasChanges(true);
   }, []);
 
   // Применение цвета фона
   const applyBackgroundColor = useCallback((newColor: string) => {
     document.execCommand('backColor', false, newColor);
     setBackgroundColor(newColor);
+    setHasChanges(true);
   }, []);
 
   // Применение шрифта
   const applyFontFamily = useCallback((font: string) => {
     document.execCommand('fontName', false, font);
     setFontFamily(font);
+    setHasChanges(true);
   }, []);
 
   // Применение размера шрифта
   const applyFontSize = useCallback((size: number) => {
-    const sizeInPt = Math.round(size * 0.75);
-    document.execCommand('fontSize', false, '7');
-
-    // Устанавливаем конкретный размер через обертку
     const selection = window.getSelection();
-    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
-      const range = selection.getRangeAt(0);
-      const span = document.createElement('span');
-      span.style.fontSize = `${size}px`;
 
-      try {
+    if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+      // Если есть выделение, применяем размер к выделенному тексту
+      document.execCommand('fontSize', false, '7');
+
+      // Находим все элементы font в выделении и меняем их размер
+      const range = selection.getRangeAt(0);
+      const container = range.commonAncestorContainer;
+
+      if (container.nodeType === 3 && container.parentElement) {
+        const span = document.createElement('span');
+        span.style.fontSize = `${size}px`;
         range.surroundContents(span);
-      } catch (error) {
-        // Если не удалось обернуть содержимое, применяем стиль к родительскому элементу
-        const parent = range.commonAncestorContainer.parentElement;
-        if (parent) {
-          parent.style.fontSize = `${size}px`;
-        }
+      }
+    } else {
+      // Если нет выделения, применяем ко всему редактору
+      if (editorRef.current) {
+        editorRef.current.style.fontSize = `${size}px`;
       }
     }
 
     setFontSize(size);
+    setHasChanges(true);
   }, []);
 
   // Сохранение
@@ -236,56 +274,40 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
       fontSize,
       color,
       backgroundColor,
+      width: element.width,
+      height: element.height,
       date_updated: Date.now()
     };
 
+    setHasChanges(false);
     onSave(updates);
     onClose();
   }, [
     activeStyles, fontFamily, fontSize, color, backgroundColor, textAlign,
-    onSave, onClose
+    element.width, element.height, onSave, onClose
   ]);
 
   // Обработка ввода текста
   const handleInput = useCallback(() => {
     if (!editorRef.current) return;
     setText(editorRef.current.textContent || '');
+    setHasChanges(true);
 
     // Обновляем активные стили
     const styles = getCurrentSelectionStyles();
     setActiveStyles(styles);
   }, [getCurrentSelectionStyles]);
 
-  // Обработка нажатий клавиш
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    // Сохраняем при Ctrl+S
-    if (e.ctrlKey && e.key === 's') {
-      e.preventDefault();
-      handleSave();
-    }
-    // Закрываем при Escape
-    if (e.key === 'Escape') {
-      e.preventDefault();
+  // Отмена с подтверждением
+  const handleCancel = useCallback(() => {
+    if (hasChanges) {
+      if (window.confirm('У вас есть несохраненные изменения. Вы уверены, что хотите отменить?')) {
+        onClose();
+      }
+    } else {
       onClose();
     }
-    // Применяем стили при комбинациях клавиш
-    if (e.ctrlKey) {
-      switch (e.key.toLowerCase()) {
-        case 'b':
-          e.preventDefault();
-          applyStyle('bold');
-          break;
-        case 'i':
-          e.preventDefault();
-          applyStyle('italic');
-          break;
-        case 'u':
-          e.preventDefault();
-          applyStyle('underline');
-          break;
-      }
-    }
-  }, [handleSave, onClose, applyStyle]);
+  }, [hasChanges, onClose]);
 
   const fontFamilies = [
     'Arial',
@@ -309,36 +331,49 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   return (
     <div className={styles.overlay}>
       <div className={styles.modal} ref={modalRef}>
+        <div className={styles.header}>
+          <h3>Редактирование текста</h3>
+          <button
+            className={styles.closeButton}
+            onClick={handleCancel}
+          >
+            ×
+          </button>
+        </div>
+
         <div className={styles.toolbar}>
           {/* Font Family */}
-          <select
-            className={styles.toolbarSelect}
-            value={fontFamily}
-            onChange={(e) => applyFontFamily(e.target.value)}
-          >
-            {fontFamilies.map(font => (
-              <option key={font} value={font} style={{ fontFamily: font }}>
-                {font}
-              </option>
-            ))}
-          </select>
+          <div className={styles.toolbarGroup}>
+            <label>Шрифт:</label>
+            <select
+              className={styles.toolbarSelect}
+              value={fontFamily}
+              onChange={(e) => applyFontFamily(e.target.value)}
+            >
+              {fontFamilies.map(font => (
+                <option key={font} value={font} style={{ fontFamily: font }}>
+                  {font}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {/* Font Size */}
           <div className={styles.toolbarGroup}>
-            <label>Size:</label>
+            <label>Размер:</label>
             <input
               type="number"
               min="8"
               max="72"
               value={fontSize}
-              onChange={(e) => applyFontSize(parseInt(e.target.value))}
+              onChange={(e) => applyFontSize(parseInt(e.target.value) || 24)}
               className={styles.fontSizeInput}
             />
           </div>
 
           {/* Color Picker */}
           <div className={styles.toolbarGroup}>
-            <label>Text Color:</label>
+            <label>Цвет текста:</label>
             <input
               type="color"
               value={color}
@@ -349,7 +384,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
           {/* Background Color */}
           <div className={styles.toolbarGroup}>
-            <label>BG Color:</label>
+            <label>Фон:</label>
             <input
               type="color"
               value={backgroundColor}
@@ -363,21 +398,18 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <button
               className={`${styles.toolbarButton} ${activeStyles.bold ? styles.active : ''}`}
               onClick={() => applyStyle('bold')}
-              title="Bold (Ctrl+B)"
             >
               <strong>B</strong>
             </button>
             <button
               className={`${styles.toolbarButton} ${activeStyles.italic ? styles.active : ''}`}
               onClick={() => applyStyle('italic')}
-              title="Italic (Ctrl+I)"
             >
               <em>I</em>
             </button>
             <button
               className={`${styles.toolbarButton} ${activeStyles.underline ? styles.active : ''}`}
               onClick={() => applyStyle('underline')}
-              title="Underline (Ctrl+U)"
             >
               <u>U</u>
             </button>
@@ -388,61 +420,48 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <button
               className={`${styles.toolbarButton} ${textAlign === 'left' ? styles.active : ''}`}
               onClick={() => applyAlignment('left')}
-              title="Align Left"
             >
               ⎌
             </button>
             <button
               className={`${styles.toolbarButton} ${textAlign === 'center' ? styles.active : ''}`}
               onClick={() => applyAlignment('center')}
-              title="Align Center"
             >
               ⎈
             </button>
             <button
               className={`${styles.toolbarButton} ${textAlign === 'right' ? styles.active : ''}`}
               onClick={() => applyAlignment('right')}
-              title="Align Right"
             >
               ⎋
+            </button>
+            <button
+              className={`${styles.toolbarButton} ${textAlign === 'justify' ? styles.active : ''}`}
+              onClick={() => applyAlignment('justify')}
+            >
+              ☰
             </button>
           </div>
 
           {/* Text Format */}
           <div className={styles.toolbarGroup}>
+            <label>Формат:</label>
             <select
               className={styles.toolbarSelect}
               onChange={(e) => {
                 const value = e.target.value;
                 if (value === 'h1' || value === 'h2' || value === 'h3' || value === 'p') {
                   document.execCommand('formatBlock', false, `<${value}>`);
+                  setHasChanges(true);
                 }
               }}
               defaultValue="p"
             >
-              <option value="p">Paragraph</option>
-              <option value="h1">Heading 1</option>
-              <option value="h2">Heading 2</option>
-              <option value="h3">Heading 3</option>
+              <option value="p">Абзац</option>
+              <option value="h1">Заголовок 1</option>
+              <option value="h2">Заголовок 2</option>
+              <option value="h3">Заголовок 3</option>
             </select>
-          </div>
-
-          {/* Clear Formatting */}
-          <div className={styles.toolbarGroup}>
-            <button
-              className={styles.toolbarButton}
-              onClick={() => {
-                document.execCommand('removeFormat');
-                setActiveStyles({
-                  bold: false,
-                  italic: false,
-                  underline: false,
-                });
-              }}
-              title="Clear Formatting"
-            >
-              🗑️
-            </button>
           </div>
         </div>
 
@@ -453,7 +472,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             contentEditable
             suppressContentEditableWarning
             onInput={handleInput}
-            onKeyDown={handleKeyDown}
             style={{
               fontFamily,
               fontSize: `${fontSize}px`,
@@ -467,11 +485,18 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
         </div>
 
         <div className={styles.footer}>
-          <div className={styles.charCount}>
-            Символов: {text.length}
+          <div className={styles.statusBar}>
+            <div className={styles.charCount}>
+              Символов: {text.length}
+            </div>
+            {hasChanges && (
+              <div className={styles.unsavedChanges}>
+                ● Есть несохраненные изменения
+              </div>
+            )}
           </div>
           <div className={styles.footerButtons}>
-            <button className={styles.cancelButton} onClick={onClose}>
+            <button className={styles.cancelButton} onClick={handleCancel}>
               Отмена
             </button>
             <button className={styles.saveButton} onClick={handleSave}>

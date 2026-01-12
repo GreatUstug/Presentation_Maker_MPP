@@ -28,8 +28,6 @@ interface SlideRendererProps {
 
 const SLIDE_WIDTH = 800;
 const SLIDE_HEIGHT = 600;
-const MIN_FONT_SIZE = 8;
-const MAX_FONT_SIZE = 72;
 
 const PLACEHOLDER_SVG = `<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#f0f0f0"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="#999" font-size="14">Image</text></svg>`;
 const PLACEHOLDER_DATA_URL = `data:image/svg+xml,${encodeURIComponent(PLACEHOLDER_SVG)}`;
@@ -210,59 +208,7 @@ function SlideRenderer({
     }
   }, [handleElementSelect]);
 
-  const calculateOptimalFontSize = useCallback((
-    text: string,
-    availableWidth: number,
-    availableHeight: number,
-    originalFontSize: number
-  ): number => {
-    if (!text || text.length === 0) return originalFontSize;
-
-    const plainText = getPlainTextFromRichText(text);
-
-    const words = plainText.split(' ');
-    let estimatedLines = 1;
-    let currentLineLength = 0;
-
-    for (const word of words) {
-      const wordLength = word.length;
-      if (currentLineLength + wordLength + 1 > 30) {
-        estimatedLines++;
-        currentLineLength = wordLength;
-      } else {
-        currentLineLength += wordLength + 1;
-      }
-    }
-
-    const maxHeightBasedSize = availableHeight * 0.8 / estimatedLines;
-    const avgCharsPerLine = Math.max(1, plainText.length / estimatedLines);
-    const maxWidthBasedSize = availableWidth * 0.9 / avgCharsPerLine * 1.6;
-
-    let optimalSize = Math.min(maxHeightBasedSize, maxWidthBasedSize, originalFontSize);
-    optimalSize = Math.max(MIN_FONT_SIZE, Math.min(optimalSize, MAX_FONT_SIZE));
-
-    return Math.floor(optimalSize);
-  }, []);
-
-  const calculateFontSize = useCallback((element: SlideElement, width: number, height: number): number => {
-    if (element.type !== 'text') return 16;
-
-    const textElement = element as TextElement;
-    const originalFontSize = textElement.fontSize || 24;
-    const content = textElement.richTextContent
-      ? getPlainTextFromRichText(textElement.richTextContent)
-      : textElement.content || '';
-
-    const minWidthForText = Math.max(40, content.length * 3);
-    const minHeightForText = Math.max(30, originalFontSize * 1.2);
-
-    if (width < minWidthForText || height < minHeightForText) {
-      return MIN_FONT_SIZE;
-    }
-
-    return calculateOptimalFontSize(content, width, height, originalFontSize);
-  }, [calculateOptimalFontSize]);
-
+  // УПРОЩЕННАЯ ФУНКЦИЯ: НЕ ИЗМЕНЯЕТ РАЗМЕР ШРИФТА!
   const getElementStyle = useCallback((el: SlideElement) => {
     const baseStyle = {
       left: el.x,
@@ -273,31 +219,32 @@ function SlideRenderer({
     };
 
     if (el.type === 'text') {
-      const fontSize = calculateFontSize(el, el.width, el.height);
       const textElement = el as TextElement;
 
+      // Используем ТОЛЬКО сохраненные стили элемента
       return {
         ...baseStyle,
         backgroundColor: textElement.backgroundColor || 'transparent',
         color: textElement.color || '#2d3748',
         fontFamily: textElement.fontFamily || "'Segoe UI', 'Roboto', sans-serif",
-        fontSize: `${fontSize}px`,
-        fontWeight: 'normal',
-        overflow: 'hidden',
+        fontSize: `${textElement.fontSize || 24}px`,
+        overflow: 'hidden', // Текст обрезается если не помещается
         wordWrap: 'break-word',
+        whiteSpace: 'normal',
         padding: '4px',
         boxSizing: 'border-box' as const,
         display: 'flex',
-        alignItems: 'center',
+        alignItems: 'flex-start', // Выравнивание по верху как в PowerPoint
         justifyContent: 'flex-start',
         minWidth: '40px',
         minHeight: '30px',
+        lineHeight: 'normal',
       };
     }
 
     // Для изображений
     return baseStyle;
-  }, [interactive, draggingElements, calculateFontSize]);
+  }, [interactive, draggingElements]);
 
   const handleResizeHandleMouseDown = useCallback((e: React.MouseEvent, element: SlideElement, direction: ResizeDirection) => {
     e.stopPropagation();
@@ -334,8 +281,6 @@ function SlideRenderer({
   const renderElementContent = useCallback((el: SlideElement) => {
     if (el.type === "text") {
       const textElement = el as TextElement;
-      const fontSize = calculateFontSize(el, el.width, el.height);
-      const isVerySmall = fontSize <= MIN_FONT_SIZE + 2;
 
       // Проверяем есть ли форматированный текст
       const hasRichText = textElement.richTextContent && textElement.richTextContent.trim() !== '';
@@ -352,14 +297,14 @@ function SlideRenderer({
                 style={{
                   width: "100%",
                   height: "100%",
-                  padding: isVerySmall ? "1px 2px" : "2px 4px",
+                  padding: "2px 4px",
                   boxSizing: "border-box",
-                  overflow: "hidden",
+                  overflow: "visible", // Важно: делаем видимым переполнение
                   fontFamily: textElement.fontFamily,
                   color: textElement.color,
                   backgroundColor: textElement.backgroundColor || "transparent",
-                  fontSize: `${fontSize}px`,
-                  lineHeight: isVerySmall ? "1.1" : "1.3",
+                  fontSize: `${textElement.fontSize || 24}px`,
+                  lineHeight: "normal",
                   cursor: interactive ? 'text' : 'default',
                   userSelect: 'none',
                 }}
@@ -378,22 +323,21 @@ function SlideRenderer({
       return (
         <div
           onDoubleClick={(e) => handleTextDoubleClick(e, el)}
-          className={isVerySmall ? styles.smallText : ''}
           style={{
             width: "100%",
             height: "100%",
-            padding: isVerySmall ? "1px 2px" : "2px 4px",
+            padding: "2px 4px",
             boxSizing: "border-box",
-            overflow: "hidden",
+            overflow: "visible", // Текст виден даже если выходит за границы
             wordWrap: "break-word",
-            whiteSpace: "pre-wrap",
-            lineHeight: isVerySmall ? "1.1" : "1.3",
+            whiteSpace: "normal",
+            lineHeight: "normal",
             fontFamily: textElement.fontFamily,
             color: textElement.color,
             backgroundColor: textElement.backgroundColor || "transparent",
-            fontSize: `${fontSize}px`,
+            fontSize: `${textElement.fontSize || 24}px`,
             display: "flex",
-            alignItems: "center",
+            alignItems: "flex-start",
             justifyContent: "flex-start",
             wordBreak: "break-word",
             cursor: interactive ? 'text' : 'default',
@@ -425,7 +369,7 @@ function SlideRenderer({
       );
     }
     return null;
-  }, [calculateFontSize, handleTextDoubleClick, interactive]);
+  }, [handleTextDoubleClick, interactive]);
 
   const shouldShowSelectionBorder = useCallback((elementId: string) => {
     return selectedElementIds.includes(elementId) && !draggingElements.includes(elementId);

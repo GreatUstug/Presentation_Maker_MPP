@@ -406,6 +406,63 @@ export function usePresentationActions() {
     }
   }, [dispatch, slidesState, presentationState.currentSlideId]);
 
+  // Добавьте в usePresentationActions.tsx:
+
+// Добавление rich text элемента
+  const handleAddRichTextElement = useCallback(() => {
+    const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
+    if (!currentSlide) return;
+
+    const newElementId = PresentationService.generateElementId();
+
+    const command = PresentationService.createHistoryCommand(
+      'ADD_RICH_TEXT_ELEMENT',
+      { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100, isRichText: true },
+      selectionState
+    );
+
+    addCommandToHistory(command);
+
+    // Создаем базовые стили для rich text
+    const styles: TextStyles = {
+      fontFamily: 'Arial',
+      fontSize: 24,
+      color: '#000000',
+      backgroundColor: 'transparent',
+    };
+
+    const richContent = createRichTextContent('Новый текст', styles);
+    const richTextContent = serializeRichText(richContent);
+
+    const textElement: TextElement = {
+      id: newElementId,
+      type: 'text',
+      content: 'Новый текст',
+      fontFamily: 'Arial',
+      fontSize: 24,
+      color: '#000000',
+      backgroundColor: 'transparent',
+      richTextContent,
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 50,
+      date_created: Date.now(),
+      date_updated: Date.now(),
+    };
+
+    // Используем существующий action с модификацией
+    dispatch(addTextElementAction({
+      slideId: currentSlide.id,
+      x: 100,
+      y: 100,
+      content: 'Новый текст',
+      isRichText: true,
+      element: textElement // Передаем готовый элемент
+    }));
+
+  }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
+
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
     console.log('Toolbar action:', action);
