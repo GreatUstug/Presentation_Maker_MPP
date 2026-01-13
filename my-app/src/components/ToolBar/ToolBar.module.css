@@ -1,3 +1,4 @@
+/* ToolBar.module.css */
 .toolBar {
     display: flex;
     flex-wrap: wrap;
@@ -72,4 +73,27 @@
 
 [data-theme="dark"] .toolButton:disabled .toolIcon {
     filter: invert(80%) sepia(0%) saturate(100%) hue-rotate(0deg) brightness(90%) contrast(100%);
+}
+
+/* Стили для спиннера экспорта */
+.exportSpinner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top: 2px solid rgba(255, 255, 255, 0.9);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }

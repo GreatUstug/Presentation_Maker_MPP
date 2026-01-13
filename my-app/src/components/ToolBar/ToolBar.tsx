@@ -11,6 +11,7 @@ import addTextIcon from '../../assets/icons/addText.png';
 import addImageIcon from '../../assets/icons/addImage.png';
 import deleteElementIcon from '../../assets/icons/deleteElement.png';
 import playIcon from '../../assets/icons/play.png';
+import exportPDFIcon from '../../assets/icons/exportPDF.png'; // Добавляем новую иконку
 
 type ToolAction =
   | 'settings'
@@ -23,12 +24,14 @@ type ToolAction =
   | 'addText'
   | 'addImage'
   | 'deleteElement'
-  | 'playPresentation';
+  | 'playPresentation'
+  | 'exportPDF'; // Добавляем новое действие
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
   canUndo?: boolean;
   canRedo?: boolean;
+  isExportingPDF?: boolean; // Добавляем проп для отслеживания процесса экспорта
 };
 
 const actions: {
@@ -44,14 +47,18 @@ const actions: {
   { id: 'playPresentation', label: 'Запустить презентацию', icon: playIcon },
   { id: 'add', label: 'Добавить слайд', icon: addIcon },
   { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
-  { id: 'editBackground', label: 'Изменить фон слайда', icon: editBackgroundIcon },
+  { id: 'editBackground', label: 'Изменение фона слайда', icon: editBackgroundIcon },
   { id: 'addText', label: 'Добавить простой текст', icon: addTextIcon },
   { id: 'addImage', label: 'Добавить изображение', icon: addImageIcon },
   { id: 'deleteElement', label: 'Удалить элемент', icon: deleteElementIcon },
+  { id: 'exportPDF', label: 'Экспортировать в PDF', icon: exportPDFIcon }, // Новая кнопка
 ];
 
-function ToolBar({ onAction, canUndo = false, canRedo = false }: ToolBarProps) {
+function ToolBar({ onAction, canUndo = false, canRedo = false, isExportingPDF = false }: ToolBarProps) {
   const handleToClick = (action: ToolAction) => {
+    // Блокируем кнопку экспорта если уже идет процесс
+    if (action === 'exportPDF' && isExportingPDF) return;
+
     onAction(action);
     console.log(`Совершено действие: ${action}`);
   };
@@ -59,6 +66,7 @@ function ToolBar({ onAction, canUndo = false, canRedo = false }: ToolBarProps) {
   const getButtonState = (action: ToolAction) => {
     if (action === 'undo') return !canUndo;
     if (action === 'redo') return !canRedo;
+    if (action === 'exportPDF') return isExportingPDF; // Блокируем во время экспорта
     return false;
   };
 
@@ -73,14 +81,21 @@ function ToolBar({ onAction, canUndo = false, canRedo = false }: ToolBarProps) {
           aria-label={tool.label}
           disabled={getButtonState(tool.id)}
         >
-          <img
-            src={tool.icon}
-            alt={tool.label}
-            className={styles.toolIcon}
-            style={{
-              opacity: getButtonState(tool.id) ? 0.5 : 1
-            }}
-          />
+          {tool.id === 'exportPDF' && isExportingPDF ? (
+            <div className={styles.exportSpinner}>
+              {/* Спиннер для индикации процесса */}
+              <div className={styles.spinner}></div>
+            </div>
+          ) : (
+            <img
+              src={tool.icon}
+              alt={tool.label}
+              className={styles.toolIcon}
+              style={{
+                opacity: getButtonState(tool.id) ? 0.5 : 1
+              }}
+            />
+          )}
         </button>
       ))}
     </div>

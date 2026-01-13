@@ -28,26 +28,38 @@ const elementsSlice = createSlice({
       }
     },
 
-    // Добавление простого текстового элемента
-    // В elementsSlice.ts обновите addTextElement:
-
+    // Добавление текстового элемента с поддержкой всех стилей
     addTextElement: (state, action: PayloadAction<{
       slideId: string;
       x?: number;
       y?: number;
       content?: string;
+      fontFamily?: string;
+      fontSize?: number;
+      color?: string;
       backgroundColor?: string;
+      textAlign?: 'left' | 'center' | 'right' | 'justify';
+      bold?: boolean;
+      italic?: boolean;
+      underline?: boolean;
       isRichText?: boolean;
-      element?: TextElement; // Добавляем опциональный готовый элемент
+      element?: TextElement;
     }>) => {
       const {
         slideId,
         x = 100,
         y = 100,
         content = 'Новый текст',
+        fontFamily = 'Arial',
+        fontSize = 24,
+        color = '#000000',
         backgroundColor = 'transparent',
-        isRichText = false,
-        element // Получаем готовый элемент если есть
+        textAlign = 'left',
+        bold = false,
+        italic = false,
+        underline = false,
+        isRichText = true, // По умолчанию создаем rich text
+        element
       } = action.payload;
 
       if (!state.elementsBySlide[slideId]) {
@@ -60,14 +72,14 @@ const elementsSlice = createSlice({
         // Если передан готовый элемент, используем его
         newElement = element;
       } else {
-        // Иначе создаем новый
+        // Создаем новый элемент
         newElement = {
           id: generateId(),
           type: 'text',
           content,
-          fontFamily: 'Arial',
-          fontSize: 24,
-          color: '#000000',
+          fontFamily,
+          fontSize,
+          color,
           backgroundColor,
           x,
           y,
@@ -80,10 +92,14 @@ const elementsSlice = createSlice({
         // Если это rich text, создаем начальное форматирование
         if (isRichText) {
           const styles: TextStyles = {
-            fontFamily: 'Arial',
-            fontSize: 24,
-            color: '#000000',
+            fontFamily,
+            fontSize,
+            color,
             backgroundColor,
+            textAlign,
+            bold,
+            italic,
+            underline,
           };
 
           const richContent = createRichTextContent(content, styles);
@@ -151,11 +167,13 @@ const elementsSlice = createSlice({
       }
     },
 
-    // Обновление текстового элемента (полная поддержка всех полей)
+    // Обновление текстового элемента (полная поддержка всех полей и rich text)
     updateTextElement: (state, action: PayloadAction<{
       slideId: string;
       elementId: string;
-      updates: Partial<TextElement>;
+      updates: Partial<TextElement> & {
+        richTextStyles?: Partial<TextStyles>;
+      };
     }>) => {
       const { slideId, elementId, updates } = action.payload;
       const elements = state.elementsBySlide[slideId];
@@ -163,9 +181,37 @@ const elementsSlice = createSlice({
       if (elements) {
         const element = elements.find(el => el.id === elementId);
         if (element && element.type === 'text') {
-          // Сохраняем все поля TextElement
-          Object.assign(element, updates);
-          element.date_updated = Date.now();
+          const textElement = element as TextElement;
+
+          // Обновляем стандартные поля
+          Object.assign(textElement, updates);
+
+          // Если есть richTextContent, обновляем его стили
+          if (updates.richTextStyles && textElement.richTextContent) {
+            try {
+              const richContent = JSON.parse(textElement.richTextContent);
+              richContent.styles = { ...richContent.styles, ...updates.richTextStyles };
+              textElement.richTextContent = JSON.stringify(richContent);
+            } catch (error) {
+              console.error('Error updating rich text styles:', error);
+            }
+          }
+
+          // Обновляем цвет и шрифт в richTextContent если они изменились
+          if ((updates.color || updates.fontFamily || updates.fontSize) && textElement.richTextContent) {
+            try {
+              const richContent = JSON.parse(textElement.richTextContent);
+              if (!richContent.styles) richContent.styles = {};
+              if (updates.color) richContent.styles.color = updates.color;
+              if (updates.fontFamily) richContent.styles.fontFamily = updates.fontFamily;
+              if (updates.fontSize) richContent.styles.fontSize = updates.fontSize;
+              textElement.richTextContent = JSON.stringify(richContent);
+            } catch (error) {
+              console.error('Error updating rich text colors/fonts:', error);
+            }
+          }
+
+          textElement.date_updated = Date.now();
         }
       }
     },
@@ -193,7 +239,6 @@ const elementsSlice = createSlice({
 export const {
   initializeSlideElements,
   addTextElement,
-  addImageElement,
   updateElementPosition,
   updateElementSize,
   deleteElement,

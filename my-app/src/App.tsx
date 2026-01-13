@@ -9,12 +9,14 @@ import BackgroundEditorModal from './components/BackgroundEditorModal/Background
 import ThemeToggle from './components/ThemeToggle/ThemeToggle';
 import { usePresentation } from './hooks/usePresentation';
 import { useModal } from './hooks/useModal';
+import { usePDFExport } from './hooks/usePDFExport';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
 import { logoutUser } from './store/slices/authSlice';
 import { appwriteService } from './services/appwriteService';
 import { updateSystemTheme } from './store/slices/themeSlice';
 import type { RootState } from './store/';
+import type { Presentation } from './types/presentation';
 import './components/styles/global.css';
 
 // Функция для применения темы к body
@@ -63,6 +65,12 @@ function App() {
     handleAddTextElement,
     getCurrentSlide,
   } = usePresentation();
+
+  // Хук для экспорта PDF - убраны прогресс-бары
+  const {
+    exportPresentation,
+    isExporting: isExportingPDF,
+  } = usePDFExport();
 
   const backgroundModal = useModal();
   const currentSlide = getCurrentSlide();
@@ -130,6 +138,51 @@ function App() {
     }
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
+// В App.tsx в handleExportPDF
+  // В App.tsx в handleExportPDF
+  const handleExportPDF = useCallback(async () => {
+    if (!appwriteReady) {
+      alert('Appwrite не готов. Проверьте подключение.');
+      return;
+    }
+
+    try {
+      console.log('Запуск экспорта PDF...');
+
+      const presentationData: Presentation = {
+        id: presentation.id,
+        title: presentation.title,
+        slides: presentation.slides.map(slide => ({
+          ...slide,
+          elements: slide.elements || []
+        })),
+        history: presentation.history,
+        currentIndex: presentation.currentIndex,
+        selectedContent: presentation.selectedContent,
+        date_created: presentation.date_created,
+        date_updated: Date.now(),
+      };
+
+      // Экспорт с увеличенным текстом
+      await exportPresentation(presentationData, {
+        fullPage: true,
+        margin: 0,
+        includeSlideNumbers: false,
+        orientation: 'landscape',
+        quality: 'high',
+        format: 'a4',
+        textScale: 2.0, // УВЕЛИЧЕННЫЙ коэффициент для текста
+      });
+
+      console.log('Экспорт PDF успешно завершен');
+
+    } catch (error) {
+      console.error('Ошибка экспорта PDF:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Неизвестная ошибка';
+      alert(`Ошибка экспорта в PDF: ${errorMessage}`);
+    }
+  }, [presentation, exportPresentation, appwriteReady]);
+  // Обновленный обработчик действий ToolBar
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
@@ -168,6 +221,17 @@ function App() {
         }
         navigate(`/player/${presentation.id}`);
         break;
+      case "exportPDF": // Добавлен обработчик экспорта PDF
+        if (isExportingPDF) {
+          alert('Экспорт уже выполняется...');
+          return;
+        }
+        if (presentation.slides.length === 0) {
+          alert('Нет слайдов для экспорта');
+          return;
+        }
+        handleExportPDF();
+        break;
       default:
         handleAction(action);
     }
@@ -183,6 +247,8 @@ function App() {
     presentation.slides.length,
     presentation.id,
     navigate,
+    isExportingPDF,
+    handleExportPDF,
   ]);
 
   const handleBackgroundApply = useCallback((newBackgroundData: BackgroundData) => {
@@ -284,6 +350,7 @@ function App() {
           onAction={handleToolbarAction}
           canUndo={presentation.history.past.length > 0}
           canRedo={presentation.history.future.length > 0}
+          isExportingPDF={isExportingPDF}
         />
 
         <BodyPresentationMaker />

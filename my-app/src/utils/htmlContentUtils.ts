@@ -8,12 +8,72 @@ export interface TextStyles {
   color?: string;
   backgroundColor?: string;
   textAlign?: 'left' | 'center' | 'right' | 'justify';
+  pdfFontFamily?: string; // Новое поле: PDF-совместимый шрифт
 }
 
 export interface RichTextContent {
   html: string;
   styles: TextStyles;
   plainText: string;
+}
+
+// Функция для получения PDF-совместимого шрифта
+export function getSafePDFFont(fontFamily?: string): string {
+  if (!fontFamily) return 'helvetica';
+
+  const font = fontFamily.toLowerCase();
+
+  const fontMapping: { [key: string]: string } = {
+    'arial': 'helvetica',
+    'helvetica': 'helvetica',
+    'times': 'times',
+    'times new roman': 'times',
+    'courier': 'courier',
+    'courier new': 'courier',
+    'verdana': 'helvetica',
+    'tahoma': 'helvetica',
+    'georgia': 'times',
+    'palatino': 'times',
+    'garamond': 'times',
+    'comic sans ms': 'helvetica',
+    'impact': 'helvetica',
+    'lucida sans unicode': 'helvetica',
+    'lucida console': 'courier',
+    'trebuchet ms': 'helvetica',
+    'futura': 'helvetica',
+    'roboto': 'helvetica',
+    'open sans': 'helvetica',
+    'lato': 'helvetica',
+    'montserrat': 'helvetica',
+    'poppins': 'helvetica',
+    'raleway': 'helvetica',
+    'ubuntu': 'helvetica',
+    'playfair display': 'times',
+    'oswald': 'helvetica',
+    'source sans pro': 'helvetica',
+    'pt sans': 'helvetica',
+    'pt serif': 'times',
+    'merriweather': 'times',
+  };
+
+  if (fontMapping[font]) {
+    return fontMapping[font];
+  }
+
+  for (const [key, value] of Object.entries(fontMapping)) {
+    if (font.includes(key)) {
+      return value;
+    }
+  }
+
+  const standardFonts = ['helvetica', 'times', 'courier'];
+  for (const standardFont of standardFonts) {
+    if (font.includes(standardFont)) {
+      return standardFont;
+    }
+  }
+
+  return 'helvetica';
 }
 
 // Безопасное преобразование HTML в текст
@@ -95,6 +155,11 @@ export function parseHtmlStyles(html: string): TextStyles {
     styles.textAlign = computedStyle.textAlign as TextStyles['textAlign'];
   }
 
+  // Добавляем PDF-совместимый шрифт
+  if (styles.fontFamily) {
+    styles.pdfFontFamily = getSafePDFFont(styles.fontFamily);
+  }
+
   return styles;
 }
 
@@ -105,6 +170,11 @@ export function createRichTextContent(
 ): RichTextContent {
   const html = createHtmlContent(text, styles);
   const plainText = htmlToPlainText(html);
+
+  // Добавляем PDF-совместимый шрифт если его нет
+  if (!styles.pdfFontFamily && styles.fontFamily) {
+    styles.pdfFontFamily = getSafePDFFont(styles.fontFamily);
+  }
 
   return {
     html,
@@ -148,7 +218,6 @@ export function getPlainTextFromRichText(richTextContent?: string): string {
     const parsed = JSON.parse(richTextContent);
     return parsed.plainText || htmlToPlainText(parsed.html || '');
   } catch (error) {
-    // Если не удалось распарсить, возвращаем как есть
     return richTextContent;
   }
 }
