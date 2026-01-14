@@ -30,7 +30,7 @@ export const addTextElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(), // обновляем дату слайда
+    date_updated: Date.now(),
   };
 
   const command: Command = {
@@ -53,7 +53,7 @@ const createImageElement = (
   x: number,
   y: number,
 ): ImageElement => ({
-  id: generateId,
+  id: generateId(), // исправлено: generateId() вместо generateId
   type: "image",
   url,
   source,
@@ -115,7 +115,7 @@ export const deleteElement = (
   const command: Command = {
     type: "DeleteElement",
     payload: {
-      element: elementToDelete, // сохраняем для undo
+      element: elementToDelete,
       slideId: slide.id,
     },
     timestamp: Date.now(),

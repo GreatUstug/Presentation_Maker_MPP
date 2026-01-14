@@ -1,4 +1,3 @@
-// App.tsx
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +16,7 @@ import { appwriteService } from './services/appwriteService';
 import { updateSystemTheme } from './store/slices/themeSlice';
 import type { RootState } from './store/';
 import type { Presentation } from './types/presentation';
+import type { PDFExportOptions } from './services/pdfExportService';
 import './components/styles/global.css';
 
 // Функция для применения темы к body
@@ -66,7 +66,7 @@ function App() {
     getCurrentSlide,
   } = usePresentation();
 
-  // Хук для экспорта PDF - убраны прогресс-бары
+  // Хук для экспорта PDF
   const {
     exportPresentation,
     isExporting: isExportingPDF,
@@ -138,50 +138,81 @@ function App() {
     }
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
-// В App.tsx в handleExportPDF
-  // В App.tsx в handleExportPDF
+  // Обработчик экспорта PDF
   const handleExportPDF = useCallback(async () => {
     if (!appwriteReady) {
       alert('Appwrite не готов. Проверьте подключение.');
       return;
     }
 
-    try {
-      console.log('Запуск экспорта PDF...');
+    if (isExportingPDF) {
+      alert('Экспорт уже выполняется...');
+      return;
+    }
 
+    if (presentation.slides.length === 0) {
+      alert('Нет слайдов для экспорта');
+      return;
+    }
+
+    try {
+      console.log('🚀 Запуск экспорта PDF...');
+
+      // Создаем объект презентации для экспорта
       const presentationData: Presentation = {
         id: presentation.id,
         title: presentation.title,
         slides: presentation.slides.map(slide => ({
           ...slide,
-          elements: slide.elements || []
+          elements: slide.elements || [],
+          background: slide.background || null
         })),
-        history: presentation.history,
-        currentIndex: presentation.currentIndex,
-        selectedContent: presentation.selectedContent,
-        date_created: presentation.date_created,
+        history: presentation.history || { past: [], future: [] },
+        currentIndex: presentation.currentIndex || 0,
+        selectedContent: presentation.selectedContent || { slideIds: [], elementIds: [] },
+        date_created: presentation.date_created || Date.now(),
         date_updated: Date.now(),
       };
 
-      // Экспорт с увеличенным текстом
-      await exportPresentation(presentationData, {
-        fullPage: true,
-        margin: 0,
-        includeSlideNumbers: false,
+      // Настраиваем опции экспорта
+      const exportOptions: PDFExportOptions = {
+        fileName: `${presentation.title.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`,
         orientation: 'landscape',
-        quality: 'high',
         format: 'a4',
-        textScale: 2.0, // УВЕЛИЧЕННЫЙ коэффициент для текста
-      });
+        margin: 0,
+        quality: 'high',
+        includeSlideNumbers: false,
+        includeMetadata: true,
+        fullPage: true,
+        textScale: 2.5, // Увеличенный коэффициент для текста
+        useProxy: true, // Используем прокси для Appwrite изображений
+      };
 
-      console.log('Экспорт PDF успешно завершен');
+      // Выполняем экспорт
+      await exportPresentation(presentationData, exportOptions);
+
+      console.log('✅ Экспорт PDF успешно завершен');
 
     } catch (error) {
-      console.error('Ошибка экспорта PDF:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Неизвестная ошибка';
-      alert(`Ошибка экспорта в PDF: ${errorMessage}`);
+      console.error('❌ Ошибка экспорта PDF:', error);
+
+      // Детализированное сообщение об ошибке
+      let errorMessage = 'Неизвестная ошибка';
+
+      if (error instanceof Error) {
+        errorMessage = error.message;
+
+        if (error.message.includes('CORS')) {
+          errorMessage = 'Ошибка CORS при загрузке изображений. \n\nРешение:\n1. Проверьте настройки CORS в Appwrite Console\n2. Добавьте ваш домен в список разрешенных\n3. Перезагрузите приложение';
+        } else if (error.message.includes('timeout')) {
+          errorMessage = 'Таймаут загрузки изображений. Попробуйте позже или уменьшите количество изображений.';
+        }
+      }
+
+      alert(`Ошибка экспорта в PDF:\n\n${errorMessage}`);
     }
-  }, [presentation, exportPresentation, appwriteReady]);
+  }, [presentation, exportPresentation, appwriteReady, isExportingPDF]);
+
   // Обновленный обработчик действий ToolBar
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!appwriteReady) {

@@ -9,7 +9,6 @@ import type { ToolAction } from '../components/ToolBar/ToolBar';
 import type { BackgroundData } from '../hooks/useBackgroundEditor';
 import { createRichTextContent, serializeRichText } from '../utils/htmlContentUtils';
 
-// Импорт действий из слайсов
 import {
   updatePresentationId,
   updateTitle as updatePresentationTitle,

@@ -1,4 +1,3 @@
-// store/slices/elementsSlice.ts
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { SlideElement, TextElement, ImageElement } from '../../types/slideContent.ts';
@@ -58,7 +57,7 @@ const elementsSlice = createSlice({
         bold = false,
         italic = false,
         underline = false,
-        isRichText = true, // По умолчанию создаем rich text
+        isRichText = true,
         element
       } = action.payload;
 
@@ -69,10 +68,8 @@ const elementsSlice = createSlice({
       let newElement: TextElement;
 
       if (element) {
-        // Если передан готовый элемент, используем его
         newElement = element;
       } else {
-        // Создаем новый элемент
         newElement = {
           id: generateId(),
           type: 'text',
@@ -89,7 +86,6 @@ const elementsSlice = createSlice({
           date_updated: Date.now(),
         };
 
-        // Если это rich text, создаем начальное форматирование
         if (isRichText) {
           const styles: TextStyles = {
             fontFamily,
@@ -105,6 +101,56 @@ const elementsSlice = createSlice({
           const richContent = createRichTextContent(content, styles);
           newElement.richTextContent = serializeRichText(richContent);
         }
+      }
+
+      state.elementsBySlide[slideId].push(newElement);
+    },
+
+    // Добавление графического элемента
+    addImageElement: (state, action: PayloadAction<{
+      slideId: string;
+      url: string;
+      source?: 'local' | 'external' | 'storage';
+      x?: number;
+      y?: number;
+      width?: number;
+      height?: number;
+      element?: ImageElement;
+    }>) => {
+      const {
+        slideId,
+        url,
+        source = 'local',
+        x = 100,
+        y = 100,
+        width = 300,
+        height = 200,
+        element
+      } = action.payload;
+
+      if (!state.elementsBySlide[slideId]) {
+        state.elementsBySlide[slideId] = [];
+      }
+
+      let newElement: ImageElement;
+
+      if (element) {
+        // Если передан готовый элемент, используем его
+        newElement = element;
+      } else {
+        // Создаем новый элемент
+        newElement = {
+          id: generateId(),
+          type: 'image',
+          url,
+          source,
+          x,
+          y,
+          width,
+          height,
+          date_created: Date.now(),
+          date_updated: Date.now(),
+        };
       }
 
       state.elementsBySlide[slideId].push(newElement);
@@ -167,7 +213,7 @@ const elementsSlice = createSlice({
       }
     },
 
-    // Обновление текстового элемента (полная поддержка всех полей и rich text)
+    // Обновление текстового элемента
     updateTextElement: (state, action: PayloadAction<{
       slideId: string;
       elementId: string;
@@ -183,10 +229,8 @@ const elementsSlice = createSlice({
         if (element && element.type === 'text') {
           const textElement = element as TextElement;
 
-          // Обновляем стандартные поля
           Object.assign(textElement, updates);
 
-          // Если есть richTextContent, обновляем его стили
           if (updates.richTextStyles && textElement.richTextContent) {
             try {
               const richContent = JSON.parse(textElement.richTextContent);
@@ -197,7 +241,6 @@ const elementsSlice = createSlice({
             }
           }
 
-          // Обновляем цвет и шрифт в richTextContent если они изменились
           if ((updates.color || updates.fontFamily || updates.fontSize) && textElement.richTextContent) {
             try {
               const richContent = JSON.parse(textElement.richTextContent);
@@ -239,6 +282,7 @@ const elementsSlice = createSlice({
 export const {
   initializeSlideElements,
   addTextElement,
+  addImageElement,
   updateElementPosition,
   updateElementSize,
   deleteElement,
