@@ -1,5 +1,6 @@
 // components/SlideRenderer/SlideRenderer.tsx
 import { useRef, useCallback, useState } from 'react';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import styles from "./SlideRenderer.module.css";
 import type { Slide } from "../../types/slides.ts";
 import type { SlideElement, TextElement } from "../../types/slideContent.ts";
@@ -12,9 +13,8 @@ import { usePresentation } from '../../hooks/usePresentation';
 import RichTextEditor from '../RichTextEditor/RichTextEditor';
 import { updateTextElement } from '../../store/slices/elementsSlice';
 import {
-  getPlainTextFromRichText,
-  safeRenderHtml,
-  deserializeRichText
+  deserializeRichText,
+  safeRenderHtml
 } from '../../utils/htmlContentUtils';
 
 interface SlideRendererProps {
@@ -40,17 +40,16 @@ function SlideRenderer({
                          showSlideNumber = false,
                          slideIndex = 0,
                        }: SlideRendererProps) {
+  const { t } = useTranslation(); // Добавить
   const containerRef = useRef<HTMLDivElement>(null);
   const isAreaSelectingRef = useRef(false);
   const dispatch = useAppDispatch();
 
   const { handleElementSelect, handleElementMove, handleElementResize } = usePresentation();
 
-  // Состояние для редактора
   const [editingElementId, setEditingElementId] = useState<string | null>(null);
   const [editingElement, setEditingElement] = useState<TextElement | null>(null);
 
-  // Получаем выбранные элементы из Redux
   const selectionState = useAppSelector((state) => state.selection);
   const selectedElementIds = selectionState.selectedElementIds;
 
@@ -73,7 +72,6 @@ function SlideRenderer({
     containerRef,
     onSelectionChange: (elementIds) => {
       if (elementIds.length > 0 && interactive) {
-        // Очищаем текущее выделение и выбираем все элементы в области
         handleElementSelect('', false);
         elementIds.forEach((id, index) => {
           handleElementSelect(id, index > 0);
@@ -142,7 +140,6 @@ function SlideRenderer({
     }
   }, []);
 
-  // Функция для открытия редактора
   const handleTextDoubleClick = useCallback((e: React.MouseEvent, element: SlideElement) => {
     e.stopPropagation();
     if (element.type === 'text' && interactive) {
@@ -151,10 +148,8 @@ function SlideRenderer({
     }
   }, [interactive]);
 
-  // Функция сохранения текста из редактора
   const handleRichTextSave = useCallback((updates: Partial<TextElement>) => {
     if (editingElement) {
-      // Обновляем элемент через Redux
       dispatch(updateTextElement({
         slideId: slide.id,
         elementId: editingElement.id,
@@ -208,7 +203,6 @@ function SlideRenderer({
     }
   }, [handleElementSelect]);
 
-  // УПРОЩЕННАЯ ФУНКЦИЯ: НЕ ИЗМЕНЯЕТ РАЗМЕР ШРИФТА!
   const getElementStyle = useCallback((el: SlideElement) => {
     const baseStyle = {
       left: el.x,
@@ -220,21 +214,19 @@ function SlideRenderer({
 
     if (el.type === 'text') {
       const textElement = el as TextElement;
-
-      // Используем ТОЛЬКО сохраненные стили элемента
       return {
         ...baseStyle,
         backgroundColor: textElement.backgroundColor || 'transparent',
         color: textElement.color || '#2d3748',
         fontFamily: textElement.fontFamily || "'Segoe UI', 'Roboto', sans-serif",
         fontSize: `${textElement.fontSize || 24}px`,
-        overflow: 'hidden', // Текст обрезается если не помещается
+        overflow: 'hidden',
         wordWrap: 'break-word',
         whiteSpace: 'normal',
         padding: '4px',
         boxSizing: 'border-box' as const,
         display: 'flex',
-        alignItems: 'flex-start', // Выравнивание по верху как в PowerPoint
+        alignItems: 'flex-start',
         justifyContent: 'flex-start',
         minWidth: '40px',
         minHeight: '30px',
@@ -242,7 +234,6 @@ function SlideRenderer({
       };
     }
 
-    // Для изображений
     return baseStyle;
   }, [interactive, draggingElements]);
 
@@ -274,15 +265,14 @@ function SlideRenderer({
         className={`${styles.resizeHandle} ${styles[handle.position]}`}
         style={{ cursor: handle.cursor }}
         onMouseDown={(e) => handleResizeHandleMouseDown(e, element, handle.position as ResizeDirection)}
+        title={t('slideRenderer.resizeHandle')} /* Добавить перевод */
       />
     ));
-  }, [interactive, selectedElementIds, handleResizeHandleMouseDown]);
+  }, [interactive, selectedElementIds, handleResizeHandleMouseDown, t]);
 
   const renderElementContent = useCallback((el: SlideElement) => {
     if (el.type === "text") {
       const textElement = el as TextElement;
-
-      // Проверяем есть ли форматированный текст
       const hasRichText = textElement.richTextContent && textElement.richTextContent.trim() !== '';
 
       if (hasRichText) {
@@ -290,7 +280,6 @@ function SlideRenderer({
           const richContent = deserializeRichText(textElement.richTextContent!);
           if (richContent?.html) {
             const safeHtml = safeRenderHtml(richContent.html);
-
             return (
               <div
                 onDoubleClick={(e) => handleTextDoubleClick(e, el)}
@@ -299,7 +288,7 @@ function SlideRenderer({
                   height: "100%",
                   padding: "2px 4px",
                   boxSizing: "border-box",
-                  overflow: "visible", // Важно: делаем видимым переполнение
+                  overflow: "visible",
                   fontFamily: textElement.fontFamily,
                   color: textElement.color,
                   backgroundColor: textElement.backgroundColor || "transparent",
@@ -308,18 +297,16 @@ function SlideRenderer({
                   cursor: interactive ? 'text' : 'default',
                   userSelect: 'none',
                 }}
-                title="Двойной клик для редактирования"
+                title={t('slideRenderer.doubleClickToEdit')} /* Добавить перевод */
                 dangerouslySetInnerHTML={{ __html: safeHtml }}
               />
             );
           }
         } catch (error) {
           console.error('Error rendering rich text:', error);
-          // Fallback to plain text
         }
       }
 
-      // Plain text rendering
       return (
         <div
           onDoubleClick={(e) => handleTextDoubleClick(e, el)}
@@ -328,7 +315,7 @@ function SlideRenderer({
             height: "100%",
             padding: "2px 4px",
             boxSizing: "border-box",
-            overflow: "visible", // Текст виден даже если выходит за границы
+            overflow: "visible",
             wordWrap: "break-word",
             whiteSpace: "normal",
             lineHeight: "normal",
@@ -342,16 +329,16 @@ function SlideRenderer({
             wordBreak: "break-word",
             cursor: interactive ? 'text' : 'default',
           }}
-          title="Двойной клик для редактирования"
+          title={t('slideRenderer.doubleClickToEdit')} /* Добавить перевод */
         >
-          {textElement.content || "Текст"}
+          {textElement.content || t('slideRenderer.textPlaceholder')} /* Добавить перевод */
         </div>
       );
     } else if (el.type === "image") {
       return (
         <img
           src={(el as any).url || PLACEHOLDER_DATA_URL}
-          alt="element"
+          alt=""
           draggable={false}
           style={{
             width: "100%",
@@ -369,13 +356,12 @@ function SlideRenderer({
       );
     }
     return null;
-  }, [handleTextDoubleClick, interactive]);
+  }, [handleTextDoubleClick, interactive, t]);
 
   const shouldShowSelectionBorder = useCallback((elementId: string) => {
     return selectedElementIds.includes(elementId) && !draggingElements.includes(elementId);
   }, [selectedElementIds, draggingElements]);
 
-  // Если слайд пустой
   if (!slide || !slide.elements) {
     return (
       <div
@@ -395,7 +381,7 @@ function SlideRenderer({
           </div>
         )}
         <div className={styles.emptySlide}>
-          <p>Пустой слайд</p>
+          <p>{t('slideRenderer.emptySlide')}</p> {/* Добавить перевод */}
         </div>
       </div>
     );
@@ -470,7 +456,6 @@ function SlideRenderer({
         />
       )}
 
-      {/* Добавляем RichTextEditor */}
       {editingElement && (
         <RichTextEditor
           element={editingElement}

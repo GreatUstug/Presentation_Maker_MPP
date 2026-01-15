@@ -1,14 +1,18 @@
+// components/Auth/AuthScreen.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser, registerUser, clearError } from '../../store/slices/authSlice';
+import { useTranslation } from '../../hooks/useTranslation';
 import styles from './AuthScreen.module.css';
 import type { RootState } from '../../store/';
 import ThemeToggleAuth from './ThemeToggleAuth';
+import LanguageSelector from '../LanguageSelector/LanguageSelector';
 
 const AuthScreen: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { loading, error, isAuthenticated } = useSelector((state: RootState) => state.auth);
 
@@ -19,7 +23,6 @@ const AuthScreen: React.FC = () => {
     name: ''
   });
 
-  // Редирект при успешной авторизации
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/', { replace: true });
@@ -28,7 +31,6 @@ const AuthScreen: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     dispatch(clearError());
 
     if (isLogin) {
@@ -58,7 +60,6 @@ const AuthScreen: React.FC = () => {
     setFormData({ email: '', password: '', name: '' });
   };
 
-  // Показываем загрузку при процессе аутентификации
   if (loading) {
     return (
       <div className={styles.container}>
@@ -66,13 +67,13 @@ const AuthScreen: React.FC = () => {
           <div className={styles.logo}>
             <h1>.M. .P. .M.</h1>
           </div>
-          <h2 className={styles.title}>Загрузка...</h2>
+          <h2 className={styles.title}>{t('app.loading')}</h2>
           <div style={{ textAlign: 'center', padding: '20px' }}>
             <div style={{
               width: '40px',
               height: '40px',
-              border: '3px solid #e9ecef',
-              borderTop: '3px solid #8a85ff',
+              border: '3px solid var(--border-color)',
+              borderTop: '3px solid var(--primary-color)',
               borderRadius: '50%',
               animation: 'spin 1s linear infinite',
               margin: '0 auto'
@@ -91,7 +92,13 @@ const AuthScreen: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      <ThemeToggleAuth />
+      {/* Панель управления языком и темой - РЯДОМ */}
+      <div className={styles.authControls}>
+        <div className={styles.controlsWrapper}>
+          <LanguageSelector variant="compact" />
+          <ThemeToggleAuth />
+        </div>
+      </div>
 
       <div className={styles.authCard}>
         <div className={styles.logo}>
@@ -99,11 +106,15 @@ const AuthScreen: React.FC = () => {
         </div>
 
         <h2 className={styles.title}>
-          {isLogin ? 'Вход в аккаунт' : 'Создание аккаунта'}
+          {isLogin ? t('auth.title') : t('auth.register')}
         </h2>
 
         {error && (
-          <div className={styles.error}>{error}</div>
+          <div className={styles.error}>
+            {error === 'Invalid credentials' ? t('auth.errors.invalidCredentials') :
+              error === 'User already exists' ? t('auth.errors.userExists') :
+                t('auth.errors.generic')}
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className={styles.form}>
@@ -111,7 +122,7 @@ const AuthScreen: React.FC = () => {
             <input
               type="text"
               name="name"
-              placeholder="Ваше имя"
+              placeholder={t('auth.namePlaceholder')}
               value={formData.name}
               onChange={handleChange}
               required={!isLogin}
@@ -123,7 +134,7 @@ const AuthScreen: React.FC = () => {
           <input
             type="email"
             name="email"
-            placeholder="Email"
+            placeholder={t('auth.emailPlaceholder')}
             value={formData.email}
             onChange={handleChange}
             required
@@ -134,7 +145,7 @@ const AuthScreen: React.FC = () => {
           <input
             type="password"
             name="password"
-            placeholder="Пароль"
+            placeholder={isLogin ? t('auth.passwordPlaceholder') : t('auth.passwordCreatePlaceholder')}
             value={formData.password}
             onChange={handleChange}
             required
@@ -148,7 +159,7 @@ const AuthScreen: React.FC = () => {
             disabled={loading || !formData.email || !formData.password}
             className={styles.submitButton}
           >
-            {loading ? 'Загрузка...' : (isLogin ? 'Войти' : 'Создать аккаунт')}
+            {loading ? t('app.loading') : (isLogin ? t('auth.login') : t('auth.registerButton'))}
           </button>
         </form>
 
@@ -158,7 +169,7 @@ const AuthScreen: React.FC = () => {
             className={styles.switchButton}
             disabled={loading}
           >
-            {isLogin ? 'Нет аккаунта? Создать' : 'Уже есть аккаунт? Войти'}
+            {isLogin ? t('auth.noAccount') : t('auth.hasAccount')}
           </button>
         </div>
       </div>

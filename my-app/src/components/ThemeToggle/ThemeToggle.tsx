@@ -1,6 +1,7 @@
-// components/ThemeToggle/ThemeToggle.tsx (создайте новую папку в корне components)
+// components/ThemeToggle/ThemeToggle.tsx
 import React from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import { toggleTheme } from '../../store/slices/themeSlice';
 import styles from './ThemeToggle.module.css';
 
@@ -13,6 +14,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
                                                    variant = 'default',
                                                    position = 'relative'
                                                  }) => {
+  const { t } = useTranslation(); // Добавить
   const dispatch = useAppDispatch();
   const { mode, isDark } = useAppSelector((state) => state.theme);
 
@@ -22,16 +24,16 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
 
   const getTitle = () => {
     if (mode === 'system') {
-      return isDark ? 'Системная темная тема' : 'Системная светлая тема';
+      return isDark ? t('theme.systemDark') : t('theme.systemLight');
     }
-    return isDark ? 'Переключить на светлую тему' : 'Переключить на темную тему';
+    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
   };
 
   const getAriaLabel = () => {
     if (mode === 'system') {
-      return isDark ? 'Переключить с системной темной темы на светлую' : 'Переключить с системной светлой темы на темную';
+      return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
     }
-    return isDark ? 'Переключить на светлую тему' : 'Переключить на темную тему';
+    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
   };
 
   return (

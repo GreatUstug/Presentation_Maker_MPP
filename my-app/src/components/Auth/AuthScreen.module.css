@@ -1,9 +1,12 @@
+/* AuthScreen.module.css */
 .container {
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
     background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+    position: relative;
+    padding: 20px;
 }
 
 .authCard {
@@ -121,30 +124,68 @@
     font-size: 14px;
 }
 
-.themeToggleAuth {
+/* Контейнер для элементов управления - ИСПРАВЛЕН */
+.authControls {
     position: absolute;
     top: 20px;
     right: 20px;
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 20px;
-    padding: 8px 12px;
-    cursor: pointer;
+    z-index: 1000;
+}
+
+/* Обертка для LanguageSelector и ThemeToggleAuth - теперь они РЯДОМ */
+.controlsWrapper {
     display: flex;
     align-items: center;
-    gap: 8px;
-    z-index: 1000;
-    transition: all 0.3s ease;
+    gap: 12px;
+    background: var(--card-bg);
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 15px var(--shadow-color);
 }
 
-.themeToggleAuth:hover {
-    background: var(--hover-bg);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px var(--shadow-color);
+/* Адаптивность для мобильных */
+@media (max-width: 480px) {
+    .container {
+        padding: 15px;
+    }
+
+    .authCard {
+        padding: 30px 25px;
+        margin-top: 20px;
+    }
+
+    .authControls {
+        top: 15px;
+        right: 15px;
+    }
+
+    .controlsWrapper {
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .logo h1 {
+        font-size: 1.7rem;
+    }
+
+    .title {
+        font-size: 1.3rem;
+    }
 }
 
-.themeToggleAuth:active {
-    transform: translateY(0);
+/* ThemeToggleAuth стили */
+.themeToggleAuth {
+    position: static !important;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 40px;
 }
 
 .toggleTrack {
@@ -192,31 +233,10 @@
     border-radius: 4px;
     font-weight: 600;
     letter-spacing: 0.5px;
+    margin-left: 8px;
 }
 
 @media (max-width: 480px) {
-    .container {
-        padding: 15px;
-    }
-
-    .authCard {
-        padding: 30px 25px;
-    }
-
-    .logo h1 {
-        font-size: 1.7rem;
-    }
-
-    .title {
-        font-size: 1.3rem;
-    }
-
-    .themeToggleAuth {
-        top: 15px;
-        right: 15px;
-        padding: 6px 10px;
-    }
-
     .toggleTrack {
         width: 45px;
         height: 22px;
@@ -239,5 +259,6 @@
     .systemBadge {
         font-size: 9px;
         padding: 1px 4px;
+        margin-left: 4px;
     }
 }

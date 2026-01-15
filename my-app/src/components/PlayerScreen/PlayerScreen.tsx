@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import type { RootState } from '../../store/';
 import './PlayerScreen.css';
 
@@ -8,6 +9,7 @@ const PlayerScreen: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { presentationId } = useParams<{ presentationId?: string }>();
+  const { t } = useTranslation(); // Добавить
 
   const presentationState = useSelector((state: RootState) => state.presentation);
   const slidesState = useSelector((state: RootState) => state.slides);
@@ -31,8 +33,6 @@ const PlayerScreen: React.FC = () => {
   useEffect(() => {
     if (slides.length > 0) {
       let initialIndex = 0;
-
-      // Проверяем, есть ли slideId в URL
       const queryParams = new URLSearchParams(location.search);
       const slideIdFromUrl = queryParams.get('slide');
 
@@ -60,9 +60,7 @@ const PlayerScreen: React.FC = () => {
       const currentSlideId = slides[currentSlideIndex].id;
       const currentUrl = window.location.pathname;
       const queryParams = new URLSearchParams(location.search);
-
       queryParams.set('slide', currentSlideId);
-
       const newUrl = `${currentUrl}?${queryParams.toString()}`;
       window.history.replaceState(null, '', newUrl);
     }
@@ -76,7 +74,6 @@ const PlayerScreen: React.FC = () => {
     if (slides.length === 0) return;
 
     setSlideAnimation('next');
-
     if (currentSlideIndex === slides.length - 1) {
       setCurrentSlideIndex(0);
     } else {
@@ -92,7 +89,6 @@ const PlayerScreen: React.FC = () => {
     if (slides.length === 0) return;
 
     setSlideAnimation('prev');
-
     if (currentSlideIndex === 0) {
       setCurrentSlideIndex(slides.length - 1);
     } else {
@@ -132,12 +128,7 @@ const PlayerScreen: React.FC = () => {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [
-    handleClose,
-    handleNextSlide,
-    handlePrevSlide,
-    slides.length
-  ]);
+  }, [handleClose, handleNextSlide, handlePrevSlide, slides.length]);
 
   if (isLoading) {
     return (
@@ -145,8 +136,8 @@ const PlayerScreen: React.FC = () => {
         <div className="modal">
           <div className="loadingState">
             <div className="spinner"></div>
-            <h2>Загрузка презентации...</h2>
-            <p>Пожалуйста, подождите</p>
+            <h2>{t('app.loading')}</h2> {/* Изменить */}
+            <p>{t('player.pleaseWait')}</p> {/* Добавить перевод */}
           </div>
         </div>
       </div>
@@ -158,13 +149,13 @@ const PlayerScreen: React.FC = () => {
       <div className="overlay">
         <div className="modal">
           <div className="emptyState">
-            <h2>Нет данных для презентации</h2>
-            <p>Создайте слайды в редакторе, чтобы запустить презентацию</p>
+            <h2>{t('errors.noSlides')}</h2> {/* Изменить */}
+            <p>{t('player.createSlidesFirst')}</p> {/* Добавить перевод */}
             <button
               onClick={handleClose}
               className="closeButton"
             >
-              Вернуться в редактор
+              {t('player.backToEditor')} {/* Добавить перевод */}
             </button>
           </div>
         </div>
@@ -175,10 +166,8 @@ const PlayerScreen: React.FC = () => {
   const currentSlide = slides[currentSlideIndex] || {};
   const elements = currentSlide?.elements || [];
 
-  // Рендер элементов слайда
   const renderElement = (element: any, index: number) => {
     if (!element) return null;
-
     const key = element.id || `element-${index}`;
 
     if (element.type === 'text') {
@@ -202,7 +191,7 @@ const PlayerScreen: React.FC = () => {
             boxSizing: 'border-box'
           }}
         >
-          {element.content || 'Текст'}
+          {element.content || t('player.textPlaceholder')} {/* Добавить перевод */}
         </div>
       );
     } else if (element.type === 'image') {
@@ -232,7 +221,6 @@ const PlayerScreen: React.FC = () => {
 
   const getBackgroundStyle = () => {
     const background = currentSlide?.background;
-
     if (!background) return '#ffffff';
 
     switch (background.type) {
@@ -254,7 +242,6 @@ const PlayerScreen: React.FC = () => {
   return (
     <div className="overlay">
       <div className="modal">
-        {/* Кнопка закрытия */}
         <button onClick={handleClose} className="closeButton">
           ×
         </button>
@@ -286,6 +273,7 @@ const PlayerScreen: React.FC = () => {
           <button
             className="navButton leftNavButton"
             onClick={handlePrevSlide}
+            title={t('player.previousSlide')} /* Добавить перевод */
             style={{
               position: 'absolute',
               left: '20px',
@@ -325,6 +313,7 @@ const PlayerScreen: React.FC = () => {
           <button
             className="navButton rightNavButton"
             onClick={handleNextSlide}
+            title={t('player.nextSlide')} /* Добавить перевод */
             style={{
               position: 'absolute',
               right: '20px',

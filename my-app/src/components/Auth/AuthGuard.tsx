@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import type { RootState } from '../../store/';
 
 interface AuthGuardProps {
@@ -12,6 +13,7 @@ const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
   const { isAuthenticated, loading, isInitialized } = useSelector(
     (state: RootState) => state.auth
   );
+  const { t } = useTranslation(); // Добавить
 
   if (loading || !isInitialized) {
     return (
@@ -32,7 +34,7 @@ const AuthGuard: React.FC<AuthGuardProps> = ({ children }) => {
           animation: 'spin 1s linear infinite',
           marginBottom: '20px'
         }}></div>
-        <p>Проверка авторизации...</p>
+        <p>{t('app.loading')}</p> {/* Изменить */}
         <style>{`
           @keyframes spin {
             0% { transform: rotate(0deg); }

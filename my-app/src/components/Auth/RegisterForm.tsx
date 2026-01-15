@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { registerUser, clearError } from '../../store/slices/authSlice';
 import styles from './AuthScreen.module.css';
@@ -8,6 +9,7 @@ interface RegisterFormProps {
 }
 
 const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
+  const { t } = useTranslation(); // Добавить
   const dispatch = useAppDispatch();
   const { loading, error } = useAppSelector((state) => state.auth);
 
@@ -29,19 +31,18 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Валидация
     if (formData.password !== formData.confirmPassword) {
-      setValidationError('Пароли не совпадают');
+      setValidationError(t('auth.validation.passwordsMatch'));
       return;
     }
 
     if (formData.password.length < 8) {
-      setValidationError('Пароль должен содержать минимум 8 символов');
+      setValidationError(t('auth.validation.passwordMinLength'));
       return;
     }
 
     if (!formData.name || !formData.email || !formData.password) {
-      setValidationError('Все поля обязательны для заполнения');
+      setValidationError(t('auth.validation.allFieldsRequired')); /* Добавить перевод */
       return;
     }
 
@@ -53,7 +54,6 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
         email: formData.email,
         password: formData.password,
       })).unwrap();
-
     } catch (error) {
       console.error('Registration error:', error);
     }
@@ -65,7 +65,6 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
       [e.target.name]: e.target.value,
     });
 
-    // Сбрасываем ошибки валидации при изменении полей
     if (validationError) {
       setValidationError('');
     }
@@ -80,10 +79,10 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
 
   return (
     <div className={styles.authForm}>
-      <h2>Регистрация</h2>
+      <h2>{t('auth.register')}</h2>
       <form onSubmit={handleSubmit}>
         <div className={styles.formGroup}>
-          <label htmlFor="name">Имя</label>
+          <label htmlFor="name">{t('auth.name')}</label>
           <input
             type="text"
             id="name"
@@ -91,13 +90,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.name}
             onChange={handleChange}
             required
-            placeholder="Введите ваше имя"
+            placeholder={t('auth.namePlaceholder')} /* Добавить перевод */
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t('auth.email')}</label>
           <input
             type="email"
             id="email"
@@ -105,13 +104,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.email}
             onChange={handleChange}
             required
-            placeholder="Введите ваш email"
+            placeholder={t('auth.emailPlaceholder')}
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="password">Пароль</label>
+          <label htmlFor="password">{t('auth.password')}</label>
           <input
             type="password"
             id="password"
@@ -119,14 +118,14 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.password}
             onChange={handleChange}
             required
-            placeholder="Придумайте пароль (минимум 8 символов)"
+            placeholder={t('auth.passwordCreatePlaceholder')} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="confirmPassword">Подтвердите пароль</label>
+          <label htmlFor="confirmPassword">{t('auth.confirmPassword')}</label> /* Добавить перевод */
           <input
             type="password"
             id="confirmPassword"
@@ -134,33 +133,33 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.confirmPassword}
             onChange={handleChange}
             required
-            placeholder="Повторите пароль"
+            placeholder={t('auth.confirmPasswordPlaceholder')} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
         {validationError && <div className={styles.error}>{validationError}</div>}
-        {error && <div className={styles.error}>{error}</div>}
+        {error && <div className={styles.error}>{error === 'User already exists' ? t('auth.errors.userExists') : t('auth.errors.generic')}</div>}
 
         <button
           type="submit"
           className={styles.submitButton}
           disabled={loading || !isFormValid}
         >
-          {loading ? 'Регистрация...' : 'Зарегистрироваться'}
+          {loading ? t('app.loading') : t('auth.registerButton')}
         </button>
       </form>
 
       <div className={styles.switchForm}>
-        <p>Уже есть аккаунт? </p>
+        <p>{t('auth.hasAccountQuestion')} </p> /* Добавить перевод */
         <button
           type="button"
           className={styles.switchButton}
           onClick={onSwitchToLogin}
           disabled={loading}
         >
-          Войти
+          {t('auth.login')}
         </button>
       </div>
     </div>

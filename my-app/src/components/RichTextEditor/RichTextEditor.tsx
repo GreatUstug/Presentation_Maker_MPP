@@ -1,5 +1,6 @@
 // components/RichTextEditor/RichTextEditor.tsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import styles from './RichTextEditor.module.css';
 import type { TextElement } from '../../types/slideContent.ts';
 import {
@@ -16,49 +17,25 @@ interface RichTextEditorProps {
   isOpen: boolean;
 }
 
-// Расширенный список шрифтов, совместимых с PDF
 const FONT_FAMILIES = [
-  'Arial',
-  'Helvetica',
-  'Times New Roman',
-  'Georgia',
-  'Courier New',
-  'Verdana',
-  'Tahoma',
-  'Trebuchet MS',
-  'Palatino',
-  'Garamond',
-  'Comic Sans MS',
-  'Impact',
-  'Lucida Sans Unicode',
-  'Lucida Console',
-  'Roboto',
-  'Open Sans',
-  'Lato',
-  'Montserrat',
-  'Poppins',
-  'Raleway',
-  'Ubuntu',
-  'Playfair Display',
-  'Oswald',
-  'Source Sans Pro',
-  'PT Sans',
-  'PT Serif',
-  'Merriweather'
+  'Arial', 'Helvetica', 'Times New Roman', 'Georgia',
+  'Courier New', 'Verdana', 'Tahoma', 'Trebuchet MS',
+  'Palatino', 'Garamond', 'Comic Sans MS', 'Impact',
+  'Lucida Sans Unicode', 'Lucida Console', 'Roboto',
+  'Open Sans', 'Lato', 'Montserrat', 'Poppins',
+  'Raleway', 'Ubuntu', 'Playfair Display', 'Oswald',
+  'Source Sans Pro', 'PT Sans', 'PT Serif', 'Merriweather'
 ];
 
-// Функция для проверки и нормализации цвета
 const normalizeColor = (color: string): string => {
   if (!color || color === 'transparent') {
-    return '#ffffff'; // Возвращаем белый цвет вместо transparent
+    return '#ffffff';
   }
 
-  // Проверяем HEX формат
   if (color.startsWith('#') && (color.length === 4 || color.length === 7)) {
     return color;
   }
 
-  // Пытаемся преобразовать названия цветов в HEX
   const colorMap: Record<string, string> = {
     'transparent': '#ffffff',
     'black': '#000000',
@@ -83,10 +60,9 @@ const normalizeColor = (color: string): string => {
   };
 
   const normalized = color.toLowerCase().trim();
-  return colorMap[normalized] || '#000000'; // По умолчанию черный
+  return colorMap[normalized] || '#000000';
 };
 
-// Функция для проверки прозрачности
 const isTransparentColor = (color: string): boolean => {
   return !color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)';
 };
@@ -97,6 +73,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
                                                          onClose,
                                                          isOpen
                                                        }) => {
+  const { t } = useTranslation(); // Добавить
   const editorRef = useRef<HTMLDivElement>(null);
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -114,7 +91,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
   );
   const [textAlign, setTextAlign] = useState<'left' | 'center' | 'right' | 'justify'>('left');
 
-  // Состояние для активных стилей
   const [activeStyles, setActiveStyles] = useState<{
     bold: boolean;
     italic: boolean;
@@ -125,28 +101,22 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     underline: false,
   });
 
-  // Состояние для отслеживания изменения
   const [hasChanges, setHasChanges] = useState(false);
 
-  // Инициализация редактора
   useEffect(() => {
     if (isOpen && editorRef.current) {
       setHasChanges(false);
 
       setTimeout(() => {
         editorRef.current?.focus();
-
-        // Очищаем редактор перед загрузкой нового содержимого
         editorRef.current.innerHTML = '';
 
-        // Восстанавливаем содержимое из richTextContent или plain text
         if (element.richTextContent) {
           try {
             const richContent = deserializeRichText(element.richTextContent);
             if (richContent?.html) {
               editorRef.current.innerHTML = safeRenderHtml(richContent.html);
 
-              // Восстанавливаем стили
               if (richContent.styles) {
                 setFontFamily(richContent.styles.fontFamily || element.fontFamily || 'Arial');
                 setFontSize(richContent.styles.fontSize || element.fontSize || 24);
@@ -172,10 +142,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             editorRef.current.textContent = element.content;
           }
         } else {
-          // Если нет rich text, создаем новый с текущим содержимым
           editorRef.current.textContent = element.content;
-
-          // Устанавливаем базовые стили
           setFontFamily(element.fontFamily || 'Arial');
           setFontSize(element.fontSize || 24);
           setColor(normalizeColor(element.color || '#000000'));
@@ -186,18 +153,16 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
           setBackgroundColor(isTransparent ? '#ffffff' : normalizeColor(bgColor || '#ffffff'));
         }
 
-        // Обновляем текст
         setText(editorRef.current.textContent || '');
       }, 100);
     }
   }, [isOpen, element]);
 
-  // Обработка клика вне модального окна
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
         if (hasChanges) {
-          if (window.confirm('У вас есть несохраненные изменения. Сохранить?')) {
+          if (window.confirm(t('richTextEditor.unsavedChangesConfirm'))) { /* Добавить перевод */
             handleSave();
           } else {
             onClose();
@@ -215,9 +180,8 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen, hasChanges]);
+  }, [isOpen, hasChanges, t, onClose]);
 
-  // Получение текущего выделения и стилей
   const getCurrentSelectionStyles = useCallback((): typeof activeStyles => {
     const selection = window.getSelection();
     if (!selection || selection.rangeCount === 0) return activeStyles;
@@ -226,13 +190,10 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     const container = range.commonAncestorContainer as HTMLElement;
 
     const newStyles = { ...activeStyles };
-
-    // Сбрасываем стили перед проверкой
     newStyles.bold = false;
     newStyles.italic = false;
     newStyles.underline = false;
 
-    // Проверяем стили в родительских элементах
     let currentElement: HTMLElement | null = container.nodeType === 3
       ? container.parentElement
       : container as HTMLElement;
@@ -263,26 +224,22 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     return newStyles;
   }, [activeStyles]);
 
-  // Применение стиля к выделенному тексту
   const applyStyle = useCallback((style: 'bold' | 'italic' | 'underline') => {
     document.execCommand(style);
     setHasChanges(true);
 
-    // Обновляем состояние после применения стиля
     setTimeout(() => {
       const styles = getCurrentSelectionStyles();
       setActiveStyles(styles);
     }, 0);
   }, [getCurrentSelectionStyles]);
 
-  // Применение выравнивания
   const applyAlignment = useCallback((alignment: 'left' | 'center' | 'right' | 'justify') => {
     document.execCommand('justify' + alignment.charAt(0).toUpperCase() + alignment.slice(1));
     setTextAlign(alignment);
     setHasChanges(true);
   }, []);
 
-  // Применение цвета текста
   const applyColor = useCallback((newColor: string) => {
     const normalizedColor = normalizeColor(newColor);
     document.execCommand('foreColor', false, normalizedColor);
@@ -290,43 +247,33 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     setHasChanges(true);
   }, []);
 
-  // Применение цвета фона
   const applyBackgroundColor = useCallback((newColor: string) => {
     const normalizedColor = normalizeColor(newColor);
-
-    // Если переключатель "прозрачный" включен, используем transparent
     const finalColor = isBackgroundTransparent ? 'transparent' : normalizedColor;
     document.execCommand('backColor', false, finalColor);
     setBackgroundColor(normalizedColor);
     setHasChanges(true);
   }, [isBackgroundTransparent]);
 
-  // Переключение прозрачного фона
   const toggleTransparentBackground = useCallback(() => {
     const newTransparentState = !isBackgroundTransparent;
     setIsBackgroundTransparent(newTransparentState);
-
     const finalColor = newTransparentState ? 'transparent' : backgroundColor;
     document.execCommand('backColor', false, finalColor);
     setHasChanges(true);
   }, [isBackgroundTransparent, backgroundColor]);
 
-  // Применение шрифта
   const applyFontFamily = useCallback((font: string) => {
     document.execCommand('fontName', false, font);
     setFontFamily(font);
     setHasChanges(true);
   }, []);
 
-  // Применение размера шрифта
   const applyFontSize = useCallback((size: number) => {
     const selection = window.getSelection();
 
     if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
-      // Если есть выделение, применяем размер к выделенному тексту
       document.execCommand('fontSize', false, '7');
-
-      // Находим все элементы font в выделении и меняем их размер
       const range = selection.getRangeAt(0);
       const container = range.commonAncestorContainer;
 
@@ -336,7 +283,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
         range.surroundContents(span);
       }
     } else {
-      // Если нет выделения, применяем ко всему редактору
       if (editorRef.current) {
         editorRef.current.style.fontSize = `${size}px`;
       }
@@ -346,18 +292,13 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     setHasChanges(true);
   }, []);
 
-  // Сохранение
   const handleSave = useCallback(() => {
     if (!editorRef.current) return;
 
-    // Получаем HTML содержимое
     const html = editorRef.current.innerHTML;
     const plainText = editorRef.current.textContent || '';
-
-    // Определяем цвет фона
     const finalBackgroundColor = isBackgroundTransparent ? 'transparent' : backgroundColor;
 
-    // Создаем объект со стилями
     const styles: TextStyles = {
       bold: activeStyles.bold,
       italic: activeStyles.italic,
@@ -369,7 +310,6 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
       textAlign,
     };
 
-    // Создаем rich text content
     const richTextContent = serializeRichText({
       html: safeRenderHtml(html),
       styles,
@@ -397,27 +337,23 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     onSave, onClose
   ]);
 
-  // Обработка ввода текста
   const handleInput = useCallback(() => {
     if (!editorRef.current) return;
     setText(editorRef.current.textContent || '');
     setHasChanges(true);
-
-    // Обновляем активные стили
     const styles = getCurrentSelectionStyles();
     setActiveStyles(styles);
   }, [getCurrentSelectionStyles]);
 
-  // Отмена с подтверждением
   const handleCancel = useCallback(() => {
     if (hasChanges) {
-      if (window.confirm('У вас есть несохраненные изменения. Вы уверены, что хотите отменить?')) {
+      if (window.confirm(t('richTextEditor.cancelConfirm'))) { /* Добавить перевод */
         onClose();
       }
     } else {
       onClose();
     }
-  }, [hasChanges, onClose]);
+  }, [hasChanges, t, onClose]);
 
   if (!isOpen) return null;
 
@@ -425,7 +361,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
     <div className={styles.overlay}>
       <div className={styles.modal} ref={modalRef}>
         <div className={styles.header}>
-          <h3>Редактирование текста</h3>
+          <h3>{t('richTextEditor.title')}</h3> {/* Добавить перевод */}
           <button
             className={styles.closeButton}
             onClick={handleCancel}
@@ -437,7 +373,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
         <div className={styles.toolbar}>
           {/* Font Family */}
           <div className={styles.toolbarGroup}>
-            <label>Шрифт:</label>
+            <label>{t('richTextEditor.font')}:</label> {/* Добавить перевод */}
             <select
               className={styles.toolbarSelect}
               value={fontFamily}
@@ -454,7 +390,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
           {/* Font Size */}
           <div className={styles.toolbarGroup}>
-            <label>Размер:</label>
+            <label>{t('richTextEditor.size')}:</label> {/* Добавить перевод */}
             <input
               type="number"
               min="8"
@@ -467,7 +403,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
           {/* Color Picker */}
           <div className={styles.toolbarGroup}>
-            <label>Цвет текста:</label>
+            <label>{t('richTextEditor.textColor')}:</label> {/* Добавить перевод */}
             <input
               type="color"
               value={color}
@@ -476,13 +412,13 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             />
           </div>
 
-          {/* Background Color with Transparent Toggle */}
+          {/* Background Color */}
           <div className={styles.toolbarGroup}>
-            <label>Фон:</label>
+            <label>{t('richTextEditor.background')}:</label> {/* Добавить перевод */}
             <button
               className={`${styles.toolbarButton} ${isBackgroundTransparent ? styles.active : ''}`}
               onClick={toggleTransparentBackground}
-              title={isBackgroundTransparent ? "Прозрачный фон" : "Цветной фон"}
+              title={isBackgroundTransparent ? t('richTextEditor.transparentBg') : t('richTextEditor.coloredBg')} /* Добавить перевод */
             >
               {isBackgroundTransparent ? '✓' : '□'}
             </button>
@@ -492,7 +428,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
               onChange={(e) => applyBackgroundColor(e.target.value)}
               className={styles.colorPicker}
               disabled={isBackgroundTransparent}
-              title={isBackgroundTransparent ? "Прозрачный фон активен" : "Выберите цвет фона"}
+              title={isBackgroundTransparent ? t('richTextEditor.transparentActive') : t('richTextEditor.selectBgColor')} /* Добавить перевод */
               style={{ opacity: isBackgroundTransparent ? 0.5 : 1 }}
             />
           </div>
@@ -502,21 +438,21 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <button
               className={`${styles.toolbarButton} ${activeStyles.bold ? styles.active : ''}`}
               onClick={() => applyStyle('bold')}
-              title="Жирный"
+              title={t('richTextEditor.bold')} /* Добавить перевод */
             >
               <strong>B</strong>
             </button>
             <button
               className={`${styles.toolbarButton} ${activeStyles.italic ? styles.active : ''}`}
               onClick={() => applyStyle('italic')}
-              title="Курсив"
+              title={t('richTextEditor.italic')} /* Добавить перевод */
             >
               <em>I</em>
             </button>
             <button
               className={`${styles.toolbarButton} ${activeStyles.underline ? styles.active : ''}`}
               onClick={() => applyStyle('underline')}
-              title="Подчеркнутый"
+              title={t('richTextEditor.underline')} /* Добавить перевод */
             >
               <u>U</u>
             </button>
@@ -527,28 +463,28 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <button
               className={`${styles.toolbarButton} ${textAlign === 'left' ? styles.active : ''}`}
               onClick={() => applyAlignment('left')}
-              title="По левому краю"
+              title={t('richTextEditor.alignLeft')} /* Добавить перевод */
             >
               ⎌
             </button>
             <button
               className={`${styles.toolbarButton} ${textAlign === 'center' ? styles.active : ''}`}
               onClick={() => applyAlignment('center')}
-              title="По центру"
+              title={t('richTextEditor.alignCenter')} /* Добавить перевод */
             >
               ⎈
             </button>
             <button
               className={`${styles.toolbarButton} ${textAlign === 'right' ? styles.active : ''}`}
               onClick={() => applyAlignment('right')}
-              title="По правому краю"
+              title={t('richTextEditor.alignRight')} /* Добавить перевод */
             >
               ⎋
             </button>
             <button
               className={`${styles.toolbarButton} ${textAlign === 'justify' ? styles.active : ''}`}
               onClick={() => applyAlignment('justify')}
-              title="По ширине"
+              title={t('richTextEditor.alignJustify')} /* Добавить перевод */
             >
               ☰
             </button>
@@ -556,7 +492,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
           {/* Text Format */}
           <div className={styles.toolbarGroup}>
-            <label>Формат:</label>
+            <label>{t('richTextEditor.format')}:</label> {/* Добавить перевод */}
             <select
               className={styles.toolbarSelect}
               onChange={(e) => {
@@ -568,10 +504,10 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
               }}
               defaultValue="p"
             >
-              <option value="p">Абзац</option>
-              <option value="h1">Заголовок 1</option>
-              <option value="h2">Заголовок 2</option>
-              <option value="h3">Заголовок 3</option>
+              <option value="p">{t('richTextEditor.paragraph')}</option> {/* Добавить перевод */}
+              <option value="h1">{t('richTextEditor.heading1')}</option> {/* Добавить перевод */}
+              <option value="h2">{t('richTextEditor.heading2')}</option> {/* Добавить перевод */}
+              <option value="h3">{t('richTextEditor.heading3')}</option> {/* Добавить перевод */}
             </select>
           </div>
         </div>
@@ -592,27 +528,27 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({
               minHeight: '200px',
               border: '1px solid #ccc',
             }}
-            placeholder="Введите текст здесь..."
+            placeholder={t('richTextEditor.placeholder')} /* Добавить перевод */
           />
         </div>
 
         <div className={styles.footer}>
           <div className={styles.statusBar}>
             <div className={styles.charCount}>
-              Символов: {text.length}
+              {t('richTextEditor.characters')}: {text.length} {/* Добавить перевод */}
             </div>
             {hasChanges && (
               <div className={styles.unsavedChanges}>
-                ● Есть несохраненные изменения
+                ● {t('richTextEditor.unsavedChanges')} {/* Добавить перевод */}
               </div>
             )}
           </div>
           <div className={styles.footerButtons}>
             <button className={styles.cancelButton} onClick={handleCancel}>
-              Отмена
+              {t('app.cancel')} {/* Добавить перевод */}
             </button>
             <button className={styles.saveButton} onClick={handleSave}>
-              Сохранить
+              {t('app.save')} {/* Добавить перевод */}
             </button>
           </div>
         </div>

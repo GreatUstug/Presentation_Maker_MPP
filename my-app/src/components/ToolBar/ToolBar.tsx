@@ -1,4 +1,6 @@
 // components/ToolBar/ToolBar.tsx
+import React from 'react';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import styles from './ToolBar.module.css';
 import settingsIcon from '../../assets/icons/settings.png';
 import safeIcon from '../../assets/icons/safe.png';
@@ -11,7 +13,7 @@ import addTextIcon from '../../assets/icons/addText.png';
 import addImageIcon from '../../assets/icons/addImage.png';
 import deleteElementIcon from '../../assets/icons/deleteElement.png';
 import playIcon from '../../assets/icons/play.png';
-import exportPDFIcon from '../../assets/icons/exportPDF.png'; // Добавляем новую иконку
+import exportPDFIcon from '../../assets/icons/exportPDF.png';
 
 type ToolAction =
   | 'settings'
@@ -25,74 +27,85 @@ type ToolAction =
   | 'addImage'
   | 'deleteElement'
   | 'playPresentation'
-  | 'exportPDF'; // Добавляем новое действие
+  | 'exportPDF';
 
 type ToolBarProps = {
   onAction: (action: ToolAction) => void;
   canUndo?: boolean;
   canRedo?: boolean;
-  isExportingPDF?: boolean; // Добавляем проп для отслеживания процесса экспорта
+  isExportingPDF?: boolean;
 };
 
-const actions: {
-  id: ToolAction;
-  label: string;
-  icon: string;
-  disabled?: boolean;
-}[] = [
-  { id: 'settings', label: 'Открыть настройки', icon: settingsIcon },
-  { id: 'safe', label: 'Сохранить изменения', icon: safeIcon },
-  { id: 'undo', label: 'Отменить (Ctrl+Z)', icon: undoIcon },
-  { id: 'redo', label: 'Повторить (Ctrl+Y)', icon: redoIcon },
-  { id: 'playPresentation', label: 'Запустить презентацию', icon: playIcon },
-  { id: 'add', label: 'Добавить слайд', icon: addIcon },
-  { id: 'delete', label: 'Удалить слайд', icon: deleteIcon },
-  { id: 'editBackground', label: 'Изменение фона слайда', icon: editBackgroundIcon },
-  { id: 'addText', label: 'Добавить простой текст', icon: addTextIcon },
-  { id: 'addImage', label: 'Добавить изображение', icon: addImageIcon },
-  { id: 'deleteElement', label: 'Удалить элемент', icon: deleteElementIcon },
-  { id: 'exportPDF', label: 'Экспортировать в PDF', icon: exportPDFIcon }, // Новая кнопка
-];
-
 function ToolBar({ onAction, canUndo = false, canRedo = false, isExportingPDF = false }: ToolBarProps) {
-  const handleToClick = (action: ToolAction) => {
-    // Блокируем кнопку экспорта если уже идет процесс
-    if (action === 'exportPDF' && isExportingPDF) return;
+  const { t } = useTranslation(); // Добавить
 
+  const handleToClick = (action: ToolAction) => {
+    if (action === 'exportPDF' && isExportingPDF) return;
     onAction(action);
-    console.log(`Совершено действие: ${action}`);
   };
 
   const getButtonState = (action: ToolAction) => {
     if (action === 'undo') return !canUndo;
     if (action === 'redo') return !canRedo;
-    if (action === 'exportPDF') return isExportingPDF; // Блокируем во время экспорта
+    if (action === 'exportPDF') return isExportingPDF;
     return false;
   };
 
+  const getToolLabel = (action: ToolAction): string => {
+    const labels = {
+      'settings': t('toolbar.settings'),
+      'safe': t('toolbar.save'),
+      'add': t('toolbar.addSlide'),
+      'delete': t('toolbar.deleteSlide'),
+      'undo': t('toolbar.undo'),
+      'redo': t('toolbar.redo'),
+      'editBackground': t('toolbar.editBackground'),
+      'addText': t('toolbar.addText'),
+      'addImage': t('toolbar.addImage'),
+      'deleteElement': t('toolbar.deleteSlide'),
+      'playPresentation': t('toolbar.playPresentation'),
+      'exportPDF': t('toolbar.exportPDF'),
+    };
+    return labels[action];
+  };
+
+  const actions: ToolAction[] = [
+    'settings',
+    'safe',
+    'undo',
+    'redo',
+    'playPresentation',
+    'add',
+    'delete',
+    'editBackground',
+    'addText',
+    'addImage',
+    'deleteElement',
+    'exportPDF',
+  ];
+
   return (
     <div className={styles.toolBar}>
-      {actions.map((tool) => (
+      {actions.map((action) => (
         <button
-          key={tool.id}
+          key={action}
           className={styles.toolButton}
-          onClick={() => handleToClick(tool.id)}
-          title={tool.label}
-          aria-label={tool.label}
-          disabled={getButtonState(tool.id)}
+          onClick={() => handleToClick(action)}
+          title={getToolLabel(action)}
+          aria-label={getToolLabel(action)}
+          disabled={getButtonState(action)}
         >
-          {tool.id === 'exportPDF' && isExportingPDF ? (
+          {action === 'exportPDF' && isExportingPDF ? (
             <div className={styles.exportSpinner}>
-              {/* Спиннер для индикации процесса */}
               <div className={styles.spinner}></div>
             </div>
           ) : (
             <img
-              src={tool.icon}
-              alt={tool.label}
+              src={getIconForAction(action)}
+              alt={getToolLabel(action)}
               className={styles.toolIcon}
               style={{
-                opacity: getButtonState(tool.id) ? 0.5 : 1
+                opacity: getButtonState(action) ? 0.5 : 1
               }}
             />
           )}
@@ -100,6 +113,24 @@ function ToolBar({ onAction, canUndo = false, canRedo = false, isExportingPDF = 
       ))}
     </div>
   );
+}
+
+function getIconForAction(action: ToolAction): string {
+  const icons = {
+    'settings': settingsIcon,
+    'safe': safeIcon,
+    'add': addIcon,
+    'delete': deleteIcon,
+    'undo': undoIcon,
+    'redo': redoIcon,
+    'editBackground': editBackgroundIcon,
+    'addText': addTextIcon,
+    'addImage': addImageIcon,
+    'deleteElement': deleteElementIcon,
+    'playPresentation': playIcon,
+    'exportPDF': exportPDFIcon,
+  };
+  return icons[action];
 }
 
 export default ToolBar;

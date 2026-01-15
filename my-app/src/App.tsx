@@ -6,8 +6,9 @@ import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
 import ThemeToggle from './components/ThemeToggle/ThemeToggle';
-import { usePresentation } from './hooks/usePresentation';
-import { useModal } from './hooks/useModal';
+import { usePresentation } from './hooks/';
+import { useModal } from './hooks/';
+import { useTranslation} from "./hooks/useTranslation.tsx";
 import { usePDFExport } from './hooks/usePDFExport';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
@@ -35,6 +36,7 @@ const applyThemeToBody = (isDark: boolean) => {
 function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const t = useTranslation();
 
   const { user, isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   const { isDark, mode } = useSelector((state: RootState) => state.theme);
@@ -139,19 +141,18 @@ function App() {
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
   // Обработчик экспорта PDF
-  const handleExportPDF = useCallback(async () => {
-    if (!appwriteReady) {
-      alert('Appwrite не готов. Проверьте подключение.');
-      return;
-    }
+  const handleExportPDF = useCallback(async () => {if (!appwriteReady) {
+    alert(t('tips.checkConnection'));
+    return;
+  }
 
     if (isExportingPDF) {
-      alert('Экспорт уже выполняется...');
+      alert(t('errors.exportInProgress'));
       return;
     }
 
     if (presentation.slides.length === 0) {
-      alert('Нет слайдов для экспорта');
+      alert(t('errors.noSlides'));
       return;
     }
 
@@ -216,7 +217,7 @@ function App() {
   // Обновленный обработчик действий ToolBar
   const handleToolbarAction = useCallback((action: ToolAction) => {
     if (!appwriteReady) {
-      alert('Appwrite не готов. Проверьте подключение.');
+      alert(t('tips.checkConnection'));
       return;
     }
 
@@ -243,22 +244,22 @@ function App() {
         handleAddTextElement();
         break;
       case "settings":
-        alert('Настройки будут доступны в будущих версиях');
+        alert(t('confirmations.settings'));
         break;
       case "playPresentation":
         if (presentation.slides.length === 0) {
-          alert('Добавьте хотя бы один слайд для запуска презентации');
+          alert(t('tips.addSlides'));
           return;
         }
         navigate(`/player/${presentation.id}`);
         break;
-      case "exportPDF": // Добавлен обработчик экспорта PDF
+      case "exportPDF":
         if (isExportingPDF) {
-          alert('Экспорт уже выполняется...');
+          alert(t('errors.exportInProgress'));
           return;
         }
         if (presentation.slides.length === 0) {
-          alert('Нет слайдов для экспорта');
+          alert(t('errors.noSlides'));
           return;
         }
         handleExportPDF();

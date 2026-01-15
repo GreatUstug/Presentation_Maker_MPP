@@ -183,3 +183,17 @@
         gap: 8px;
     }
 }
+
+/* components/Header/Header.module.css (добавьте в конец) */
+
+.languageSelectorContainer {
+    margin-right: 12px;
+    display: flex;
+    align-items: center;
+}
+
+@media (max-width: 768px) {
+    .languageSelectorContainer {
+        margin-right: 8px;
+    }
+}

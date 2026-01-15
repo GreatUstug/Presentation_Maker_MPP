@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавить
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { loginUser, clearError } from '../../store/slices/authSlice';
 import styles from './AuthScreen.module.css';
@@ -8,6 +9,7 @@ interface LoginFormProps {
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
+  const { t } = useTranslation(); // Добавить
   const dispatch = useAppDispatch();
   const { loading, error } = useAppSelector((state) => state.auth);
 
@@ -34,10 +36,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
         email: formData.email,
         password: formData.password,
       })).unwrap();
-
-      // Если успешно, форма закроется автоматически через AuthGuard
     } catch (error) {
-      // Ошибка обрабатывается в slice
       console.error('Login error:', error);
     }
   };
@@ -51,10 +50,10 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
 
   return (
     <div className={styles.authForm}>
-      <h2>Вход в аккаунт</h2>
+      <h2>{t('auth.title')}</h2>
       <form onSubmit={handleSubmit}>
         <div className={styles.formGroup}>
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t('auth.email')}</label>
           <input
             type="email"
             id="email"
@@ -62,13 +61,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
             value={formData.email}
             onChange={handleChange}
             required
-            placeholder="Введите ваш email"
+            placeholder={t('auth.emailPlaceholder')} /* Добавить перевод */
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="password">Пароль</label>
+          <label htmlFor="password">{t('auth.password')}</label>
           <input
             type="password"
             id="password"
@@ -76,32 +75,32 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
             value={formData.password}
             onChange={handleChange}
             required
-            placeholder="Введите ваш пароль"
+            placeholder={t('auth.passwordPlaceholder')} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
-        {error && <div className={styles.error}>{error}</div>}
+        {error && <div className={styles.error}>{error === 'Invalid credentials' ? t('auth.errors.invalidCredentials') : t('auth.errors.generic')}</div>}
 
         <button
           type="submit"
           className={styles.submitButton}
           disabled={loading || !formData.email || !formData.password}
         >
-          {loading ? 'Вход...' : 'Войти'}
+          {loading ? t('app.loading') : t('auth.login')}
         </button>
       </form>
 
       <div className={styles.switchForm}>
-        <p>Нет аккаунта? </p>
+        <p>{t('auth.noAccountQuestion')} </p> /* Добавить перевод */
         <button
           type="button"
           className={styles.switchButton}
           onClick={onSwitchToRegister}
           disabled={loading}
         >
-          Зарегистрироваться
+          {t('auth.registerButton')}
         </button>
       </div>
     </div>

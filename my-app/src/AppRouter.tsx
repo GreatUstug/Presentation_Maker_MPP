@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Provider, useSelector, useDispatch } from 'react-redux';
 import { store } from './store/';
 import { getCurrentUser } from './store/slices/authSlice';
+import { initializeLanguage } from './store/slices/i18nSlice'; // Добавлен импорт
 import App from './App.tsx';
 import PlayerScreen from './components/PlayerScreen/PlayerScreen';
 import AuthScreen from './components/Auth/AuthScreen';
@@ -30,6 +31,11 @@ const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
       applyThemeToBody(themeState.isDark);
     }
   }, [themeState]);
+
+  // Инициализация языка
+  useEffect(() => {
+    dispatch(initializeLanguage());
+  }, [dispatch]);
 
   useEffect(() => {
     const initializeAuth = async () => {

@@ -1,23 +1,39 @@
-// components/Auth/ThemeToggleAuth.tsx
+// components/Auth/ThemeToggleAuth.tsx (обновленный)
 import React from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { toggleTheme } from '../../store/slices/themeSlice';
+import { useTranslation } from '../../hooks/useTranslation'; // Добавьте
 import styles from './AuthScreen.module.css';
 
 const ThemeToggleAuth: React.FC = () => {
   const dispatch = useAppDispatch();
   const { mode, isDark } = useAppSelector((state) => state.theme);
+  const { t } = useTranslation(); // Добавьте этот хук
 
   const handleToggle = () => {
     dispatch(toggleTheme());
+  };
+
+  const getTitle = () => {
+    if (mode === 'system') {
+      return isDark ? t('theme.systemDark') : t('theme.systemLight');
+    }
+    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
+  };
+
+  const getAriaLabel = () => {
+    if (mode === 'system') {
+      return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
+    }
+    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
   };
 
   return (
     <button
       className={styles.themeToggleAuth}
       onClick={handleToggle}
-      aria-label={isDark ? 'Переключить на светлую тему' : 'Переключить на темную тему'}
-      title={isDark ? 'Темная тема' : 'Светлая тема'}
+      aria-label={getAriaLabel()}
+      title={getTitle()}
     >
       <div className={styles.toggleTrack}>
         <div className={`${styles.toggleThumb} ${isDark ? styles.dark : styles.light}`}>
