@@ -140,14 +140,6 @@
     letter-spacing: 0.5px;
 }
 
-/* Auth screen specific */
-.authScreenToggle {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    z-index: 1000;
-}
-
 /* Для мобильных устройств */
 @media (max-width: 768px) {
     .systemBadge {
@@ -169,8 +161,7 @@
 }
 
 @media (max-width: 480px) {
-    .authScreenToggle {
-        top: 15px;
-        right: 15px;
+    .default, .compact {
+        padding: 4px;
     }
 }

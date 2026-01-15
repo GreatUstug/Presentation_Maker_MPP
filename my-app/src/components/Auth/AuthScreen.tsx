@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { loginUser, registerUser, clearError } from '../../store/slices/authSlice';
 import styles from './AuthScreen.module.css';
 import type { RootState } from '../../store/';
+import ThemeToggleAuth from './ThemeToggleAuth';
 
 const AuthScreen: React.FC = () => {
   const dispatch = useDispatch();
@@ -90,6 +91,7 @@ const AuthScreen: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      <ThemeToggleAuth />
 
       <div className={styles.authCard}>
         <div className={styles.logo}>

@@ -10,7 +10,26 @@ import AuthScreen from './components/Auth/AuthScreen';
 const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
   const dispatch = useDispatch();
   const authState = useSelector((state: any) => state.auth);
+  const themeState = useSelector((state: any) => state.theme);
   const [isReady, setIsReady] = useState(false);
+
+  useEffect(() => {
+    const applyThemeToBody = (isDark: boolean) => {
+      if (isDark) {
+        document.body.setAttribute('data-theme', 'dark');
+        document.body.classList.add('dark-theme');
+        document.body.classList.remove('light-theme');
+      } else {
+        document.body.setAttribute('data-theme', 'light');
+        document.body.classList.add('light-theme');
+        document.body.classList.remove('dark-theme');
+      }
+    };
+
+    if (themeState) {
+      applyThemeToBody(themeState.isDark);
+    }
+  }, [themeState]);
 
   useEffect(() => {
     const initializeAuth = async () => {
@@ -64,7 +83,6 @@ const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Защищенный маршрут
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const authState = useSelector((state: any) => state.auth);
 
@@ -75,7 +93,6 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   return <>{children}</>;
 };
 
-// Публичный маршрут
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const authState = useSelector((state: any) => state.auth);
 
@@ -92,7 +109,6 @@ function AppRouter() {
       <Provider store={store}>
         <AuthInitializer>
           <Routes>
-            {/* Публичный маршрут для авторизации */}
             <Route
               path="/auth"
               element={
@@ -102,7 +118,6 @@ function AppRouter() {
               }
             />
 
-            {/* Защищенные маршруты */}
             <Route
               path="/"
               element={
@@ -130,7 +145,6 @@ function AppRouter() {
               }
             />
 
-            {/* Редирект по умолчанию */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AuthInitializer>
