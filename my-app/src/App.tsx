@@ -1,3 +1,4 @@
+// App.tsx
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +9,7 @@ import BackgroundEditorModal from './components/BackgroundEditorModal/Background
 import ThemeToggle from './components/ThemeToggle/ThemeToggle';
 import { usePresentation } from './hooks/';
 import { useModal } from './hooks/';
-import { useTranslation} from "./hooks/useTranslation.tsx";
+import { useTranslation } from "./hooks/useTranslation";
 import { usePDFExport } from './hooks/usePDFExport';
 import type { ToolAction } from './components/ToolBar/ToolBar';
 import type { BackgroundData } from './components/BackgroundEditorModal/BackgroundEditorModal';
@@ -36,7 +37,7 @@ const applyThemeToBody = (isDark: boolean) => {
 function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const t = useTranslation();
+  const { t } = useTranslation(); // Используем хук переводов
 
   const { user, isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   const { isDark, mode } = useSelector((state: RootState) => state.theme);
@@ -141,10 +142,11 @@ function App() {
   }, [presentation, scheduleSave, appwriteReady, isAuthenticated]);
 
   // Обработчик экспорта PDF
-  const handleExportPDF = useCallback(async () => {if (!appwriteReady) {
-    alert(t('tips.checkConnection'));
-    return;
-  }
+  const handleExportPDF = useCallback(async () => {
+    if (!appwriteReady) {
+      alert(t('tips.checkConnection'));
+      return;
+    }
 
     if (isExportingPDF) {
       alert(t('errors.exportInProgress'));
@@ -197,22 +199,22 @@ function App() {
     } catch (error) {
       console.error('❌ Ошибка экспорта PDF:', error);
 
-      // Детализированное сообщение об ошибке
-      let errorMessage = 'Неизвестная ошибка';
+      // Детализированное сообщение об ошибке с переводами
+      let errorMessage = t('errors.generic');
 
       if (error instanceof Error) {
-        errorMessage = error.message;
-
         if (error.message.includes('CORS')) {
-          errorMessage = 'Ошибка CORS при загрузке изображений. \n\nРешение:\n1. Проверьте настройки CORS в Appwrite Console\n2. Добавьте ваш домен в список разрешенных\n3. Перезагрузите приложение';
+          errorMessage = t('tips.corsSolution');
         } else if (error.message.includes('timeout')) {
-          errorMessage = 'Таймаут загрузки изображений. Попробуйте позже или уменьшите количество изображений.';
+          errorMessage = t('errors.timeout');
+        } else {
+          errorMessage = error.message;
         }
       }
 
-      alert(`Ошибка экспорта в PDF:\n\n${errorMessage}`);
+      alert(`${t('errors.pdfExport')}:\n\n${errorMessage}`);
     }
-  }, [presentation, exportPresentation, appwriteReady, isExportingPDF]);
+  }, [presentation, exportPresentation, appwriteReady, isExportingPDF, t]);
 
   // Обновленный обработчик действий ToolBar
   const handleToolbarAction = useCallback((action: ToolAction) => {
@@ -269,6 +271,7 @@ function App() {
     }
   }, [
     appwriteReady,
+    t,
     backgroundModal,
     savePresentation,
     handleAction,
@@ -336,16 +339,16 @@ function App() {
     }
   }, [dispatch, savePresentation, resetPresentationState, navigate]);
 
-  // Если Appwrite не готов, показываем ошибку подключения
+  // Если Appwrite не готов, показываем ошибку подключения с переводами
   if (!appwriteReady && isAuthenticated) {
     return (
       <div className="appwrite-error-container">
         <div className="appwrite-error">
-          <h2>Ошибка подключения к Appwrite</h2>
-          <p>{connectionCheck?.error || 'Не удалось подключиться к серверу'}</p>
+          <h2>{t('errors.appwrite')}</h2>
+          <p>{connectionCheck?.error || t('errors.generic')}</p>
           {connectionCheck?.missingAttributes && (
             <div className="missing-attributes">
-              <p>Отсутствуют атрибуты:</p>
+              <p>{t('errors.missingAttributes')}</p>
               <ul>
                 {connectionCheck.missingAttributes.map(attr => (
                   <li key={attr}>{attr}</li>
@@ -354,7 +357,7 @@ function App() {
             </div>
           )}
           <button onClick={() => window.location.reload()}>
-            Перезагрузить страницу
+            {t('errors.reload')}
           </button>
         </div>
       </div>

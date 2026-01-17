@@ -189,3 +189,84 @@ body {
     background-color: var(--primary-color);
     color: white;
 }
+
+/* Добавьте в global.css */
+.appwrite-error-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
+    padding: 20px;
+}
+
+.appwrite-error {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 40px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 8px 25px var(--shadow-color);
+    text-align: center;
+    border: 1px solid var(--border-color);
+}
+
+.appwrite-error h2 {
+    color: var(--danger-color);
+    margin-bottom: 20px;
+    font-size: 1.8rem;
+}
+
+.appwrite-error p {
+    color: var(--text-secondary);
+    margin-bottom: 25px;
+    line-height: 1.6;
+}
+
+.missing-attributes {
+    background: var(--bg-tertiary);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+.missing-attributes p {
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: var(--text-primary);
+}
+
+.missing-attributes ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.missing-attributes li {
+    color: var(--danger-color);
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.missing-attributes li:last-child {
+    border-bottom: none;
+}
+
+.appwrite-error button {
+    padding: 12px 24px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.appwrite-error button:hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px var(--shadow-color);
+}
