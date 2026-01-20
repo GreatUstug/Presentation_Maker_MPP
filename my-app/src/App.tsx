@@ -178,18 +178,19 @@ function App() {
       };
 
       // Настраиваем опции экспорта с html2canvas
+      // В хуке usePDFExport или в App.tsx настройте опции:
       const exportOptions: PDFExportOptions = {
         fileName: `${presentation.title.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`,
         orientation: 'landscape',
         format: 'a4',
-        margin: 10, // Небольшие поля
+        margin: 0, // Без полей
         quality: 'high',
-        includeSlideNumbers: true,
-        includeMetadata: true,
+        includeSlideNumbers: false, // Выключить номера слайдов
+        includeMetadata: false,
         fullPage: true,
         useHtml2Canvas: true,
-        scale: 1.5, // Уменьшаем масштаб
-        dpi: 150, // Оптимальное качество
+        scale: 1.2, // Нормальный масштаб
+        dpi: 96, // Стандартный DPI
         backgroundColor: '#ffffff',
         onProgress: (progress) => {
           console.log(`Прогресс экспорта: ${progress}%`);
