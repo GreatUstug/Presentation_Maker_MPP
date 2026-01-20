@@ -6,7 +6,6 @@ import Header from './components/Header/Header';
 import ToolBar from './components/ToolBar/ToolBar';
 import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
 import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
-import ThemeToggle from './components/ThemeToggle/ThemeToggle';
 import { usePresentation } from './hooks/';
 import { useModal } from './hooks/';
 import { useTranslation } from "./hooks/useTranslation";
@@ -37,7 +36,7 @@ const applyThemeToBody = (isDark: boolean) => {
 function App() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { t } = useTranslation(); // Используем хук переводов
+  const { t } = useTranslation();
 
   const { user, isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   const { isDark, mode } = useSelector((state: RootState) => state.theme);
@@ -73,6 +72,7 @@ function App() {
   const {
     exportPresentation,
     isExporting: isExportingPDF,
+    exportProgress,
   } = usePDFExport();
 
   const backgroundModal = useModal();
@@ -177,18 +177,23 @@ function App() {
         date_updated: Date.now(),
       };
 
-      // Настраиваем опции экспорта
+      // Настраиваем опции экспорта с html2canvas
       const exportOptions: PDFExportOptions = {
         fileName: `${presentation.title.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`,
         orientation: 'landscape',
         format: 'a4',
-        margin: 0,
+        margin: 10, // Небольшие поля
         quality: 'high',
-        includeSlideNumbers: false,
+        includeSlideNumbers: true,
         includeMetadata: true,
         fullPage: true,
-        textScale: 2.5, // Увеличенный коэффициент для текста
-        useProxy: true, // Используем прокси для Appwrite изображений
+        useHtml2Canvas: true,
+        scale: 1.5, // Уменьшаем масштаб
+        dpi: 150, // Оптимальное качество
+        backgroundColor: '#ffffff',
+        onProgress: (progress) => {
+          console.log(`Прогресс экспорта: ${progress}%`);
+        },
       };
 
       // Выполняем экспорт
