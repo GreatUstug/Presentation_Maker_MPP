@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import type { RootState } from '../../store/';
 import './PlayerScreen.css';
 
@@ -9,7 +9,7 @@ const PlayerScreen: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { presentationId } = useParams<{ presentationId?: string }>();
-  const { t } = useTranslation(); // Добавить
+  const { t } = useTranslation();
 
   const presentationState = useSelector((state: RootState) => state.presentation);
   const slidesState = useSelector((state: RootState) => state.slides);
@@ -29,6 +29,8 @@ const PlayerScreen: React.FC = () => {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   const [slideAnimation, setSlideAnimation] = useState<'next' | 'prev' | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [scale, setScale] = useState(1);
+  const [contentScale, setContentScale] = useState(1.6); // 1280/800 = 1.6
 
   useEffect(() => {
     if (slides.length > 0) {
@@ -54,6 +56,37 @@ const PlayerScreen: React.FC = () => {
       setIsLoading(false);
     }
   }, [slides, presentationState.currentSlideId, location.search]);
+
+  // Рассчитываем масштаб для адаптивного отображения
+  useEffect(() => {
+    const updateScale = () => {
+      const windowWidth = window.innerWidth;
+      const windowHeight = window.innerHeight;
+
+      // Размер слайда в плеере (1280x720)
+      const slideWidth = 1280;
+      const slideHeight = 720;
+
+      // Оставляем отступы для навигации и счетчика
+      const maxWidth = windowWidth - 200;
+      const maxHeight = windowHeight - 200;
+
+      const widthScale = maxWidth / slideWidth;
+      const heightScale = maxHeight / slideHeight;
+
+      // Используем меньший масштаб, чтобы слайд поместился
+      const newScale = Math.min(widthScale, heightScale, 1);
+
+      setScale(newScale);
+    };
+
+    updateScale();
+    window.addEventListener('resize', updateScale);
+
+    return () => {
+      window.removeEventListener('resize', updateScale);
+    };
+  }, []);
 
   useEffect(() => {
     if (slides.length > 0 && currentSlideIndex >= 0 && currentSlideIndex < slides.length) {
@@ -136,8 +169,8 @@ const PlayerScreen: React.FC = () => {
         <div className="modal">
           <div className="loadingState">
             <div className="spinner"></div>
-            <h2>{t('app.loading')}</h2> {/* Изменить */}
-            <p>{t('player.pleaseWait')}</p> {/* Добавить перевод */}
+            <h2>{t('app.loading')}</h2>
+            <p>{t('player.pleaseWait')}</p>
           </div>
         </div>
       </div>
@@ -149,13 +182,13 @@ const PlayerScreen: React.FC = () => {
       <div className="overlay">
         <div className="modal">
           <div className="emptyState">
-            <h2>{t('errors.noSlides')}</h2> {/* Изменить */}
-            <p>{t('player.createSlidesFirst')}</p> {/* Добавить перевод */}
+            <h2>{t('errors.noSlides')}</h2>
+            <p>{t('player.createSlidesFirst')}</p>
             <button
               onClick={handleClose}
               className="closeButton"
             >
-              {t('player.backToEditor')} {/* Добавить перевод */}
+              {t('player.backToEditor')}
             </button>
           </div>
         </div>
@@ -166,9 +199,45 @@ const PlayerScreen: React.FC = () => {
   const currentSlide = slides[currentSlideIndex] || {};
   const elements = currentSlide?.elements || [];
 
+  // Функция для масштабирования координат и размеров элементов
+  const scaleElement = (value: number, isYCoord: boolean = false) => {
+    // Масштабируем для размера 1280x720 относительно 800x600
+    const scaleX = 1280 / 800; // 1.6 для ширины и X координат
+    const scaleY = 720 / 600; // 1.2 для высоты и Y координат
+
+    if (isYCoord) {
+      // Для Y координат используем scaleY
+      return Math.round(value * scaleY);
+    }
+
+    // Для X координат и размеров используем scaleX
+    return Math.round(value * scaleX);
+  };
+
+  const scaleFontSize = (value: number) => {
+    // Для шрифта используем среднее значение
+    const scaleX = 1280 / 800; // 1.6
+    const scaleY = 720 / 600; // 1.2
+    return Math.round(value * (scaleX + scaleY) / 2);
+  };
+
   const renderElement = (element: any, index: number) => {
     if (!element) return null;
     const key = element.id || `element-${index}`;
+
+    // Рассчитываем масштабированные значения
+    const scaledX = scaleElement(element.x || 0);
+    const scaledY = scaleElement(element.y || 0, true);
+    const scaledWidth = scaleElement(element.width || 200);
+    const scaledHeight = scaleElement(element.height || 200);
+    const scaledFontSize = scaleFontSize(element.fontSize || 16);
+    const scaledPadding = scaleElement(5);
+
+    // Проверяем, не выходит ли элемент за границы слайда
+    const maxX = 1280 - scaledWidth;
+    const maxY = 720 - scaledHeight;
+    const finalX = Math.min(scaledX, maxX);
+    const finalY = Math.min(scaledY, maxY);
 
     if (element.type === 'text') {
       return (
@@ -177,21 +246,27 @@ const PlayerScreen: React.FC = () => {
           className="player-text-element"
           style={{
             position: 'absolute',
-            left: `${element.x || 0}px`,
-            top: `${element.y || 0}px`,
-            width: `${element.width || 200}px`,
-            height: `${element.height || 50}px`,
+            left: `${finalX}px`,
+            top: `${finalY}px`,
+            width: `${scaledWidth}px`,
+            height: `${scaledHeight}px`,
             fontFamily: element.fontFamily || 'Arial, sans-serif',
-            fontSize: `${element.fontSize || 16}px`,
+            fontSize: `${scaledFontSize}px`,
             color: element.color || '#000000',
-            overflow: 'hidden',
+            overflow: 'visible',
             wordWrap: 'break-word',
             whiteSpace: 'pre-wrap',
-            padding: '10px',
-            boxSizing: 'border-box'
+            padding: `${scaledPadding}px`,
+            boxSizing: 'border-box',
+            backgroundColor: element.backgroundColor || 'transparent',
+            lineHeight: '1.2',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'flex-start',
+            textAlign: element.textAlign || 'left'
           }}
         >
-          {element.content || t('player.textPlaceholder')} {/* Добавить перевод */}
+          {element.content || t('player.textPlaceholder')}
         </div>
       );
     } else if (element.type === 'image') {
@@ -203,11 +278,13 @@ const PlayerScreen: React.FC = () => {
           className="player-image-element"
           style={{
             position: 'absolute',
-            left: `${element.x || 0}px`,
-            top: `${element.y || 0}px`,
-            width: `${element.width || 200}px`,
-            height: `${element.height || 200}px`,
-            objectFit: 'contain'
+            left: `${finalX}px`,
+            top: `${finalY}px`,
+            width: `${scaledWidth}px`,
+            height: `${scaledHeight}px`,
+            objectFit: element.objectFit || 'contain',
+            maxWidth: '100%',
+            maxHeight: '100%'
           }}
           onError={(e) => {
             (e.target as HTMLImageElement).style.display = 'none';
@@ -261,95 +338,42 @@ const PlayerScreen: React.FC = () => {
                 position: 'relative',
                 borderRadius: '8px',
                 boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
-                overflow: 'hidden'
+                overflow: 'visible', // Изменено с hidden на visible
+                transform: `scale(${scale})`,
+                transformOrigin: 'center center'
               }}
             >
-              {elements.map(renderElement)}
+              {/* Внутренний контейнер для элементов */}
+              <div
+                style={{
+                  position: 'absolute',
+                  width: '100%',
+                  height: '100%',
+                  overflow: 'hidden', // Здесь можно оставить hidden
+                  borderRadius: '8px'
+                }}
+              >
+                {elements.map(renderElement)}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="navigationButtons">
-          <button
-            className="navButton leftNavButton"
-            onClick={handlePrevSlide}
-            title={t('player.previousSlide')} /* Добавить перевод */
-            style={{
-              position: 'absolute',
-              left: '20px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'rgba(0, 0, 0, 0.5)',
-              color: 'white',
-              border: '2px solid rgba(255, 255, 255, 0.3)',
-              borderRadius: '50%',
-              width: '60px',
-              height: '60px',
-              fontSize: '24px',
-              cursor: 'pointer',
-              zIndex: 100,
-              transition: 'all 0.2s ease',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: 0.7
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
-              e.currentTarget.style.borderColor = 'white';
-              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-              e.currentTarget.style.opacity = '1';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-              e.currentTarget.style.opacity = '0.7';
-            }}
-          >
-            ←
-          </button>
+        <button
+          className="navButton leftNavButton"
+          onClick={handlePrevSlide}
+          title={t('player.previousSlide')}
+        >
+          ←
+        </button>
 
-          <button
-            className="navButton rightNavButton"
-            onClick={handleNextSlide}
-            title={t('player.nextSlide')} /* Добавить перевод */
-            style={{
-              position: 'absolute',
-              right: '20px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              background: 'rgba(0, 0, 0, 0.5)',
-              color: 'white',
-              border: '2px solid rgba(255, 255, 255, 0.3)',
-              borderRadius: '50%',
-              width: '60px',
-              height: '60px',
-              fontSize: '24px',
-              cursor: 'pointer',
-              zIndex: 100,
-              transition: 'all 0.2s ease',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: 0.7
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.7)';
-              e.currentTarget.style.borderColor = 'white';
-              e.currentTarget.style.transform = 'translateY(-50%) scale(1.1)';
-              e.currentTarget.style.opacity = '1';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(0, 0, 0, 0.5)';
-              e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-              e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
-              e.currentTarget.style.opacity = '0.7';
-            }}
-          >
-            →
-          </button>
-        </div>
+        <button
+          className="navButton rightNavButton"
+          onClick={handleNextSlide}
+          title={t('player.nextSlide')}
+        >
+          →
+        </button>
       </div>
     </div>
   );
