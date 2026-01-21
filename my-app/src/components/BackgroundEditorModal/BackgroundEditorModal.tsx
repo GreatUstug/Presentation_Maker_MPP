@@ -1,6 +1,6 @@
 // BackgroundEditorModal.tsx
 import { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import type { Slide } from '../../types/slides.ts';
 import styles from './BackgroundEditormodal.module.css';
 
@@ -23,7 +23,7 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
                                                                        onApply,
                                                                        onClose,
                                                                      }) => {
-  const { t } = useTranslation(); // Добавить
+  const { t } = useTranslation();
   const [bgType, setBgType] = useState<BackgroundData['type']>('color');
   const [color, setColor] = useState<string>(initialBackground?.type === 'color' ? initialBackground.value : '#ffffff');
   const [imageUrl, setImageUrl] = useState<string>(initialBackground?.type === 'image' ? initialBackground.url : '');
@@ -61,12 +61,17 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
         return;
     }
     onApply(newBackground);
+    onClose(); // Добавить закрытие модального окна
+  };
+
+  const handleCancel = () => {
+    onClose();
   };
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
       <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-        <h3>{t('backgroundEditor.title')}</h3> {/* Добавить перевод */}
+        <h3>{t('backgroundEditor.title')}</h3>
 
         <div className={styles.optionGroup}>
           <label>
@@ -77,7 +82,7 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
               checked={bgType === 'color'}
               onChange={() => setBgType('color')}
             />
-            {t('backgroundEditor.color')} {/* Добавить перевод */}
+            {t('backgroundEditor.color')}
           </label>
           {bgType === 'color' && (
             <div className={styles.inputGroup}>
@@ -100,14 +105,15 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
               checked={bgType === 'image'}
               onChange={() => setBgType('image')}
             />
-            {t('backgroundEditor.image')} {/* Добавить перевод */}
+            {t('backgroundEditor.image')}
           </label>
           {bgType === 'image' && (
             <input
               type="text"
-              placeholder={t('backgroundEditor.imageUrlPlaceholder')} /* Добавить перевод */
+              placeholder={t('backgroundEditor.imageUrlPlaceholder')}
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
+              className={styles.inputGroup}
             />
           )}
         </div>
@@ -121,12 +127,12 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
               checked={bgType === 'gradient'}
               onChange={() => setBgType('gradient')}
             />
-            {t('backgroundEditor.gradient')} {/* Добавить перевод */}
+            {t('backgroundEditor.gradient')}
           </label>
           {bgType === 'gradient' && (
             <>
               <div className={styles.inputGroup}>
-                <label>{t('backgroundEditor.color1')}: </label> {/* Добавить перевод */}
+                <label>{t('backgroundEditor.color1')}: </label>
                 <input
                   type="color"
                   value={gradientColors[0]}
@@ -134,7 +140,7 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
                 />
               </div>
               <div className={styles.inputGroup}>
-                <label>{t('backgroundEditor.color2')}: </label> {/* Добавить перевод */}
+                <label>{t('backgroundEditor.color2')}: </label>
                 <input
                   type="color"
                   value={gradientColors[1]}
@@ -142,10 +148,10 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
                 />
               </div>
               <div className={styles.inputGroup}>
-                <label>{t('backgroundEditor.direction')}: </label> {/* Добавить перевод */}
+                <label>{t('backgroundEditor.direction')}: </label>
                 <select value={gradientDirection} onChange={(e) => setGradientDirection(e.target.value as any)}>
-                  <option value="horizontal">{t('backgroundEditor.horizontal')}</option> {/* Добавить перевод */}
-                  <option value="vertical">{t('backgroundEditor.vertical')}</option> {/* Добавить перевод */}
+                  <option value="horizontal">{t('backgroundEditor.horizontal')}</option>
+                  <option value="vertical">{t('backgroundEditor.vertical')}</option>
                 </select>
               </div>
             </>
@@ -161,16 +167,16 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
               checked={bgType === 'clear'}
               onChange={() => setBgType('clear')}
             />
-            {t('backgroundEditor.clear')} {/* Добавить перевод */}
+            {t('backgroundEditor.clear')}
           </label>
         </div>
 
         <div className={styles.buttonGroup}>
           <button onClick={handleApply} className={styles.applyButton}>
-            {t('app.apply')} {/* Добавить перевод */}
+            {t('app.apply')}
           </button>
-          <button onClick={onClose} className={styles.cancelButton}>
-            {t('app.cancel')} {/* Добавить перевод */}
+          <button onClick={handleCancel} className={styles.cancelButton}>
+            {t('app.cancel')}
           </button>
         </div>
       </div>
@@ -178,5 +184,5 @@ const BackgroundEditorModal: React.FC<BackgroundEditorModalProps> = ({
   );
 };
 
-export type {BackgroundData};
+export type { BackgroundData };
 export default BackgroundEditorModal;
