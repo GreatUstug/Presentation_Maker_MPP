@@ -1,6 +1,6 @@
 // src/services/presentationService.ts
-import type { Presentation, Slide, SlideElement, TextElement, ImageElement } from '../types';
-import type { Command } from '../types/commandHistory';
+import type { Presentation, Slide, SlideElement, TextElement } from "../types";
+import type { Command } from "../types/commandHistory";
 
 // Типы для сервиса
 export interface BoundaryCheckResult {
@@ -23,26 +23,26 @@ export class PresentationService {
 
     return {
       id: `presentation_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      title: 'Новая презентация',
+      title: "Новая презентация",
       slides: [{
         id: slideId,
         background: null,
         elements: [],
         date_created: Date.now(),
-        date_updated: Date.now(),
+        date_updated: Date.now()
       }],
       history: {
         past: [],
-        future: [],
+        future: []
       },
       currentIndex: 0,
       selectedContent: {
         slideIds: [],
         elementIds: [],
-        activeSlideId: null,
+        activeSlideId: null
       },
       date_created: Date.now(),
-      date_updated: Date.now(),
+      date_updated: Date.now()
     };
   }
 
@@ -50,16 +50,16 @@ export class PresentationService {
   static validatePresentation(presentation: Presentation): { isValid: boolean; errors: string[] } {
     const errors: string[] = [];
 
-    if (!presentation.id || typeof presentation.id !== 'string') {
-      errors.push('Invalid presentation ID');
+    if (!presentation.id || typeof presentation.id !== "string") {
+      errors.push("Invalid presentation ID");
     }
 
-    if (!presentation.title || typeof presentation.title !== 'string') {
-      errors.push('Invalid presentation title');
+    if (!presentation.title || typeof presentation.title !== "string") {
+      errors.push("Invalid presentation title");
     }
 
     if (!Array.isArray(presentation.slides)) {
-      errors.push('Slides must be an array');
+      errors.push("Slides must be an array");
     } else {
       presentation.slides.forEach((slide, index) => {
         if (!slide.id) {
@@ -72,7 +72,7 @@ export class PresentationService {
             if (!element.id) {
               errors.push(`Element ${elementIndex + 1} in slide ${index + 1} has no ID`);
             }
-            if (typeof element.x !== 'number' || typeof element.y !== 'number') {
+            if (typeof element.x !== "number" || typeof element.y !== "number") {
               errors.push(`Element ${elementIndex + 1} in slide ${index + 1} has invalid coordinates`);
             }
           });
@@ -82,7 +82,7 @@ export class PresentationService {
 
     return {
       isValid: errors.length === 0,
-      errors,
+      errors
     };
   }
 
@@ -95,25 +95,25 @@ export class PresentationService {
         elements: slide.elements.map(element => ({
           ...element,
           // Очистка ID
-          id: element.id?.toString().replace(/[^a-zA-Z0-9_-]/g, '') ||
+          id: element.id?.toString().replace(/[^a-zA-Z0-9_-]/g, "") ||
             `element_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
           // Базовый XSS protection для текста
-          ...(element.type === 'text' && {
+          ...(element.type === "text" && {
             content: (element as TextElement).content?.replace(
-              /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ''
-            ) || '',
+              /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ""
+            ) || ""
           }),
           // Гарантируем числовые значения
           x: Number(element.x) || 0,
           y: Number(element.y) || 0,
           width: Math.max(20, Number(element.width) || 100),
           height: Math.max(20, Number(element.height) || 100),
-          date_created: typeof element.date_created === 'number' ? element.date_created : Date.now(),
-          date_updated: Date.now(),
+          date_created: typeof element.date_created === "number" ? element.date_created : Date.now(),
+          date_updated: Date.now()
         })),
-        date_updated: Date.now(),
+        date_updated: Date.now()
       })),
-      date_updated: Date.now(),
+      date_updated: Date.now()
     };
   }
 
@@ -130,7 +130,7 @@ export class PresentationService {
         return {
           element,
           slideId: slide.id,
-          slideIndex,
+          slideIndex
         };
       }
     }
@@ -171,9 +171,9 @@ export class PresentationService {
     let minWidth = 20;
     let minHeight = 20;
 
-    if (element.type === 'text') {
+    if (element.type === "text") {
       const textElement = element as TextElement;
-      const text = textElement.content || '';
+      const text = textElement.content || "";
       minWidth = Math.max(40, Math.min(text.length * 3, 200));
       minHeight = Math.max(30, Math.min((textElement.fontSize || 24) * 1.2, 100));
     }
@@ -195,7 +195,7 @@ export class PresentationService {
       x: boundedX,
       y: boundedY,
       width: boundedWidth,
-      height: boundedHeight,
+      height: boundedHeight
     };
   }
 
@@ -209,7 +209,7 @@ export class PresentationService {
       type,
       payload,
       context,
-      timestamp: Date.now(),
+      timestamp: Date.now()
     };
   }
 

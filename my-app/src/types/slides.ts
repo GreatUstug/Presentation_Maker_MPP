@@ -1,4 +1,4 @@
-import type { SlideElement, Background } from "./slideContent.ts";
+import type { Background, SlideElement } from "./slideContent.ts";
 
 interface Slide {
   id: string;

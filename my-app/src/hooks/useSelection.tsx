@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from "react";
 
 export function useSelection() {
   const [slideSelection, setSlideSelection] = useState({
@@ -35,7 +35,7 @@ export function useSelection() {
 
   const handleElementSelect = useCallback((elementId: string, isMultiSelect: boolean = false) => {
     setSelectedElementIds(prev => {
-      console.log('handleElementSelect called:', { elementId, isMultiSelect, prev }); // Добавьте для отладки
+      console.log("handleElementSelect called:", { elementId, isMultiSelect, prev }); // Добавьте для отладки
 
       if (isMultiSelect) {
         // Мультивыделение - добавляем или убираем элемент
@@ -43,11 +43,11 @@ export function useSelection() {
           ? prev.filter(id => id !== elementId) // Убираем если уже выделен
           : [...prev, elementId]; // Добавляем если не выделен
 
-        console.log('Multi-select result:', newSelection); // Для отладки
+        console.log("Multi-select result:", newSelection); // Для отладки
         return newSelection;
       } else {
         // Одиночное выделение - выделяем только этот элемент
-        console.log('Single-select result:', [elementId]); // Для отладки
+        console.log("Single-select result:", [elementId]); // Для отладки
         return [elementId];
       }
     });

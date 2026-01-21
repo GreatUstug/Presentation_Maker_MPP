@@ -1,6 +1,6 @@
-import type { Slide } from './slides';
-import type { HistoryState } from './commandHistory';
-import type { SelectedContent } from './selection';
+import type { Slide } from "./slides";
+import type { HistoryState } from "./commandHistory";
+import type { SelectedContent } from "./selection";
 
 export interface Presentation {
   id: string;

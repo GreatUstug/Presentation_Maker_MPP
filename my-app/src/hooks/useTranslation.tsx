@@ -1,16 +1,16 @@
-import { useSelector, useDispatch } from 'react-redux';
-import type { RootState, AppDispatch } from '../store/';
-import { setLanguage } from '../store/slices/i18nSlice';
-import { resources } from '../locales/translations';
-import type { Language } from '../locales/types';
-import { getFlagForLanguage, getLanguageName } from '../locales/i18n';
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "../store/";
+import { setLanguage } from "../store/slices/i18nSlice";
+import { resources } from "../locales/translations";
+import type { Language } from "../locales/types";
+import { getFlagForLanguage, getLanguageName } from "../locales/i18n";
 
 // Вспомогательная функция для интерполяции
 const interpolate = (text: string, params?: Record<string, string>): string => {
   if (!params) return text;
 
   return Object.keys(params).reduce((result, key) => {
-    return result.replace(new RegExp(`{{${key}}}`, 'g'), params[key]);
+    return result.replace(new RegExp(`{{${key}}}`, "g"), params[key]);
   }, text);
 };
 
@@ -42,14 +42,14 @@ export const useTranslation = () => {
 
   // Все 8 языков
   const languages = [
-    { code: 'ru' as Language, name: getLanguageName('ru'), flag: getFlagForLanguage('ru') },
-    { code: 'en' as Language, name: getLanguageName('en'), flag: getFlagForLanguage('en') },
-    { code: 'kk' as Language, name: getLanguageName('kk'), flag: getFlagForLanguage('kk') },
-    { code: 'de' as Language, name: getLanguageName('de'), flag: getFlagForLanguage('de') },
-    { code: 'fr' as Language, name: getLanguageName('fr'), flag: getFlagForLanguage('fr') },
-    { code: 'es' as Language, name: getLanguageName('es'), flag: getFlagForLanguage('es') },
-    { code: 'be' as Language, name: getLanguageName('be'), flag: getFlagForLanguage('be') },
-    { code: 'zh' as Language, name: getLanguageName('zh'), flag: getFlagForLanguage('zh') },
+    { code: "ru" as Language, name: getLanguageName("ru"), flag: getFlagForLanguage("ru") },
+    { code: "en" as Language, name: getLanguageName("en"), flag: getFlagForLanguage("en") },
+    { code: "kk" as Language, name: getLanguageName("kk"), flag: getFlagForLanguage("kk") },
+    { code: "de" as Language, name: getLanguageName("de"), flag: getFlagForLanguage("de") },
+    { code: "fr" as Language, name: getLanguageName("fr"), flag: getFlagForLanguage("fr") },
+    { code: "es" as Language, name: getLanguageName("es"), flag: getFlagForLanguage("es") },
+    { code: "be" as Language, name: getLanguageName("be"), flag: getFlagForLanguage("be") },
+    { code: "zh" as Language, name: getLanguageName("zh"), flag: getFlagForLanguage("zh") }
   ];
 
   return {
@@ -58,6 +58,6 @@ export const useTranslation = () => {
     currentLanguage: language,
     direction,
     isRTL,
-    languages,
+    languages
   };
 };

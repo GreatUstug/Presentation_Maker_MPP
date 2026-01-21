@@ -1,24 +1,24 @@
 // hooks/usePresentation.tsx
-import { useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { usePresentationActions } from './usePresentationActions';
-import { usePresentationState } from './usePresentationState';
-import { usePresentationHistory } from './usePresentationHistory';
-import { usePresentationSave } from './usePresentationSave';
-import { usePresentationSelection } from './usePresentationSelection';
-import { usePresentationKeyboard } from './usePresentationKeyboard';
-import { restorePresentationState } from '../store/middleware/persistenceMiddleware';
+import { useEffect } from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { usePresentationActions } from "./usePresentationActions";
+import { usePresentationState } from "./usePresentationState";
+import { usePresentationHistory } from "./usePresentationHistory";
+import { usePresentationSave } from "./usePresentationSave";
+import { usePresentationSelection } from "./usePresentationSelection";
+import { usePresentationKeyboard } from "./usePresentationKeyboard";
+import { restorePresentationState } from "../store/middleware/persistenceMiddleware";
 
 import {
-  setCurrentSlideId,
-  setActiveSlide,
   resetPresentationState as resetPresentationStateAction,
-} from '../store/slices/presentationSlice';
+  setActiveSlide,
+  setCurrentSlideId
+} from "../store/slices/presentationSlice";
 
-import { initializeSlideElements, resetElements } from '../store/slices/elementsSlice';
-import { initializeSlideOrder, resetSlides } from '../store/slices/slidesSlice';
-import { resetHistory } from '../store/slices/historySlice';
-import { resetSelection } from '../store/slices/selectionSlice';
+import { initializeSlideElements, resetElements } from "../store/slices/elementsSlice";
+import { initializeSlideOrder, resetSlides } from "../store/slices/slidesSlice";
+import { resetHistory } from "../store/slices/historySlice";
+import { resetSelection } from "../store/slices/selectionSlice";
 
 export function usePresentation() {
   const dispatch = useAppDispatch();
@@ -47,7 +47,7 @@ export function usePresentation() {
     onAddText: actions.handleAddTextElement,
     onAddImage: actions.handleAddImage,
     onDeselectAll: selection.clearAllSelections,
-    onEscape: selection.clearAllSelections,
+    onEscape: selection.clearAllSelections
   });
 
   // Восстановление состояния из localStorage при загрузке
@@ -55,7 +55,7 @@ export function usePresentation() {
     if (presentationState.id) {
       const savedState = restorePresentationState(presentationState.id);
       if (savedState && savedState.timestamp) {
-        console.log('Восстановление состояния из localStorage');
+        console.log("Восстановление состояния из localStorage");
 
         // Проверяем актуальность сохраненного состояния (не старше 1 часа)
         const oneHour = 60 * 60 * 1000;
@@ -144,7 +144,7 @@ export function usePresentation() {
       totalSlides: state.getTotalSlidesCount(),
       selectedElements: selection.getSelectedElementCount(),
       selectedSlides: selection.getSelectedSlideCount(),
-      history: state.getHistoryStats(),
+      history: state.getHistoryStats()
     },
 
     // Свойства для App.tsx
@@ -156,9 +156,9 @@ export function usePresentation() {
         elements: elementsState.elementsBySlide[slide.id] || []
       })),
       history: historyState,
-      currentIndex: slidesState.slideOrder.indexOf(presentationState.currentSlideId || ''),
+      currentIndex: slidesState.slideOrder.indexOf(presentationState.currentSlideId || ""),
       date_created: presentationState.date_created,
-      date_updated: presentationState.date_updated,
+      date_updated: presentationState.date_updated
     }
   };
 }

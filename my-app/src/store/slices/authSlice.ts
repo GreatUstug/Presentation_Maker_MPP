@@ -1,7 +1,6 @@
 // store/slices/authSlice.ts
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
-import { account, ID } from '../../appwrite/config.ts';
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { account, ID } from "../../appwrite/config.ts";
 
 interface User {
   id: string;
@@ -22,48 +21,48 @@ const initialState: AuthState = {
   isAuthenticated: false,
   loading: false,
   error: null,
-  isInitialized: false,
+  isInitialized: false
 };
 
 export const getCurrentUser = createAsyncThunk(
-  'auth/currentUser',
+  "auth/currentUser",
   async (_, { rejectWithValue }) => {
     try {
-      console.log('Проверка текущей сессии...');
+      console.log("Проверка текущей сессии...");
       const user = await account.get();
 
       if (!user.email || !user.name) {
-        console.log('Обнаружена анонимная сессия, требуется вход');
-        return rejectWithValue('Требуется аутентификация');
+        console.log("Обнаружена анонимная сессия, требуется вход");
+        return rejectWithValue("Требуется аутентификация");
       }
 
-      console.log('Пользователь аутентифицирован:', user.email);
+      console.log("Пользователь аутентифицирован:", user.email);
       return {
         id: user.$id,
         email: user.email,
-        name: user.name,
+        name: user.name
       };
     } catch (error: any) {
-      console.log('Пользователь не авторизован:', error.message);
-      return rejectWithValue('Пользователь не авторизован');
+      console.log("Пользователь не авторизован:", error.message);
+      return rejectWithValue("Пользователь не авторизован");
     }
   }
 );
 
 export const registerUser = createAsyncThunk(
-  'auth/register',
+  "auth/register",
   async ({ email, password, name }: { email: string; password: string; name: string }, { rejectWithValue }) => {
     try {
-      console.log('Начало регистрации пользователя...');
+      console.log("Начало регистрации пользователя...");
 
       try {
         await account.deleteSessions();
-        console.log('✓ Существующие сессии очищены');
+        console.log("✓ Существующие сессии очищены");
       } catch (sessionError) {
-        console.log('Не было активных сессий для очистки');
+        console.log("Не было активных сессий для очистки");
       }
 
-      console.log('Создание аккаунта...');
+      console.log("Создание аккаунта...");
       const user = await account.create(
         ID.unique(),
         email,
@@ -71,72 +70,72 @@ export const registerUser = createAsyncThunk(
         name
       );
 
-      console.log('Аккаунт создан, создание сессии...');
+      console.log("Аккаунт создан, создание сессии...");
       // Сразу создаем сессию после регистрации
       await account.createEmailPasswordSession(email, password);
 
-      console.log('✓ Регистрация завершена успешно');
+      console.log("✓ Регистрация завершена успешно");
       return {
         id: user.$id,
         email: user.email,
-        name: user.name,
+        name: user.name
       };
     } catch (error: any) {
-      console.error('Ошибка регистрации:', error);
-      return rejectWithValue(error.message || 'Ошибка регистрации');
+      console.error("Ошибка регистрации:", error);
+      return rejectWithValue(error.message || "Ошибка регистрации");
     }
   }
 );
 
 export const loginUser = createAsyncThunk(
-  'auth/login',
+  "auth/login",
   async ({ email, password }: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      console.log('Начало входа пользователя...');
+      console.log("Начало входа пользователя...");
 
       try {
         await account.deleteSessions();
-        console.log(' Существующие сессии очищены');
+        console.log(" Существующие сессии очищены");
       } catch (sessionError) {
-        console.log('Не было активных сессий для очистки');
+        console.log("Не было активных сессий для очистки");
       }
 
-      console.log('Создание сессии...');
+      console.log("Создание сессии...");
       // Создаем сессию
       await account.createEmailPasswordSession(email, password);
 
-      console.log('Получение данных пользователя...');
+      console.log("Получение данных пользователя...");
       const user = await account.get();
 
-      console.log('✓ Вход выполнен успешно');
+      console.log("✓ Вход выполнен успешно");
       return {
         id: user.$id,
         email: user.email,
-        name: user.name,
+        name: user.name
       };
     } catch (error: any) {
-      console.error('Ошибка входа:', error);
-      return rejectWithValue(error.message || 'Ошибка входа');
+      console.error("Ошибка входа:", error);
+      return rejectWithValue(error.message || "Ошибка входа");
     }
   }
 );
 
 export const logoutUser = createAsyncThunk(
-  'auth/logout',
+  "auth/logout",
   async (_, { rejectWithValue }) => {
     try {
       await account.deleteSessions();
-      console.log('✓ Все сессии очищены');
+      console.log("✓ Все сессии очищены");
       return null;
     } catch (error: any) {
-      console.error('Logout error:', error);
+      console.error("Logout error:", error);
       return null;
     }
   }
 );
 
 const authSlice = createSlice({
-  name: 'auth',
+  name: "auth",
   initialState,
   reducers: {
     clearError: (state) => {
@@ -217,7 +216,7 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
         state.error = null;
       });
-  },
+  }
 });
 
 export const { clearError, setInitialized, forceLogout } = authSlice.actions;

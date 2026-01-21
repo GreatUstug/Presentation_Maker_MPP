@@ -1,5 +1,5 @@
-import type { Middleware } from '@reduxjs/toolkit';
-import type { RootState } from '../index';
+import type { Middleware } from "@reduxjs/toolkit";
+import type { RootState } from "../index";
 
 export const persistenceMiddleware: Middleware =
   (store) => (next) => (action) => {
@@ -35,7 +35,7 @@ export const restorePresentationState = (presentationId: string) => {
     try {
       return JSON.parse(savedState);
     } catch (error) {
-      console.error('Ошибка восстановления состояния:', error);
+      console.error("Ошибка восстановления состояния:", error);
       return null;
     }
   }

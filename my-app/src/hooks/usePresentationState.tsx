@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
-import { useAppSelector } from '../store/hooks';
-import type { Presentation } from '../types/presentation';
+import { useCallback } from "react";
+import { useAppSelector } from "../store/hooks";
+import type { Presentation } from "../types/presentation";
 import type { Slide } from "../types/slides.ts";
 
 export function usePresentationState() {
@@ -30,7 +30,7 @@ export function usePresentationState() {
 
   // Получение полного состояния презентации
   const getFullPresentationState = useCallback((): Presentation => {
-    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || "");
 
     const slidesWithElements: Slide[] = slidesState.slides.map(slide => ({
       ...slide,
@@ -49,7 +49,7 @@ export function usePresentationState() {
         activeSlideId: selectionState.activeSlideId
       },
       date_created: presentationState.date_created,
-      date_updated: presentationState.date_updated,
+      date_updated: presentationState.date_updated
     };
   }, [
     presentationState,
@@ -57,7 +57,7 @@ export function usePresentationState() {
     slidesState.slideOrder,
     elementsState.elementsBySlide,
     historyState,
-    selectionState,
+    selectionState
   ]);
 
   // Остальные функции без изменений...
@@ -95,7 +95,7 @@ export function usePresentationState() {
       pastCount: historyState.past.length,
       futureCount: historyState.future.length,
       canUndo: historyState.past.length > 0,
-      canRedo: historyState.future.length > 0,
+      canRedo: historyState.future.length > 0
     };
   }, [historyState]);
 
@@ -115,6 +115,6 @@ export function usePresentationState() {
     slidesState,
     elementsState,
     historyState,
-    selectionState,
+    selectionState
   };
 }

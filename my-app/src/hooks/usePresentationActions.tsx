@@ -1,46 +1,32 @@
 // hooks/usePresentationActions.tsx
-import { useCallback } from 'react';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { appwriteService } from '../services/appwriteService';
-import { PresentationService } from '../services/presentationService';
-import type { Slide } from '../types/slides';
-import type { Background } from '../types/slideContent.ts';
-import type { ToolAction } from '../components/ToolBar/ToolBar';
-import type { BackgroundData } from '../hooks/useBackgroundEditor';
-import { createRichTextContent, serializeRichText } from '../utils/htmlContentUtils';
+import { useCallback } from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { appwriteService } from "../services/appwriteService";
+import { PresentationService } from "../services/presentationService";
+import type { Background } from "../types/slideContent.ts";
+import type { ToolAction } from "../components/ToolBar/ToolBar";
+import { createRichTextContent, serializeRichText } from "../utils/htmlContentUtils";
 
-import {
-  updatePresentationId,
-  updateTitle as updatePresentationTitle,
-  setCurrentSlideId,
-} from '../store/slices/presentationSlice';
+import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../store/slices/presentationSlice";
 
 import {
   addSlide as addSlideAction,
   deleteSlide as deleteSlideAction,
-  updateSlideBackground as updateSlideBackgroundAction,
-  reorderSlides,
-  updateAllSlides,
-} from '../store/slices/slidesSlice';
+  updateSlideBackground as updateSlideBackgroundAction
+} from "../store/slices/slidesSlice";
 
 import {
-  addTextElement as addTextElementAction,
   addImageElement as addImageElementAction,
+  addTextElement as addTextElementAction,
+  deleteElement as deleteElementAction,
   updateElementPosition as updateElementPositionAction,
   updateElementSize as updateElementSizeAction,
-  deleteElement as deleteElementAction,
-  updateTextElement as updateTextElementAction,
-  updateSlideElements,
-} from '../store/slices/elementsSlice';
+  updateTextElement as updateTextElementAction
+} from "../store/slices/elementsSlice";
 
-import {
-  selectSlides,
-  selectElements,
-  setActiveSlide,
-  clearElementSelection,
-} from '../store/slices/selectionSlice';
+import { clearElementSelection, selectElements, setActiveSlide } from "../store/slices/selectionSlice";
 
-import { addToHistory } from '../store/slices/historySlice';
+import { addToHistory } from "../store/slices/historySlice";
 
 export function usePresentationActions() {
   const dispatch = useAppDispatch();
@@ -60,7 +46,7 @@ export function usePresentationActions() {
       context: {
         selectedSlideIds: selectionState.selectedSlideIds,
         selectedElementIds: selectionState.selectedElementIds,
-        activeSlideId: selectionState.activeSlideId,
+        activeSlideId: selectionState.activeSlideId
       }
     };
 
@@ -73,11 +59,11 @@ export function usePresentationActions() {
 
     // Если заголовок пустой, устанавливаем значение по умолчанию
     if (!newTitle.trim()) {
-      newTitle = 'Новая презентация';
+      newTitle = "Новая презентация";
     }
 
     const command = PresentationService.createHistoryCommand(
-      'UPDATE_TITLE',
+      "UPDATE_TITLE",
       { oldTitle, newTitle },
       selectionState
     );
@@ -88,13 +74,13 @@ export function usePresentationActions() {
 
   // Добавление слайда
   const handleAddSlide = useCallback(() => {
-    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || "");
     const insertIndex = currentIndex !== -1 ? currentIndex + 1 : slidesState.slides.length;
 
     const newSlideId = PresentationService.generateSlideId();
 
     const command = PresentationService.createHistoryCommand(
-      'ADD_SLIDE',
+      "ADD_SLIDE",
       { slideId: newSlideId, index: insertIndex },
       selectionState
     );
@@ -108,7 +94,7 @@ export function usePresentationActions() {
         background: null,
         elements: [],
         date_created: Date.now(),
-        date_updated: Date.now(),
+        date_updated: Date.now()
       }
     }));
 
@@ -122,14 +108,14 @@ export function usePresentationActions() {
   const handleDeleteSlide = useCallback(() => {
     const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
     if (!currentSlide || slidesState.slides.length <= 1) {
-      alert('Нельзя удалить последний слайд');
+      alert("Нельзя удалить последний слайд");
       return;
     }
 
     const slideIndex = slidesState.slides.findIndex(s => s.id === currentSlide.id);
 
     const command = PresentationService.createHistoryCommand(
-      'DELETE_SLIDE',
+      "DELETE_SLIDE",
       { slide: { ...currentSlide }, index: slideIndex },
       selectionState
     );
@@ -160,7 +146,7 @@ export function usePresentationActions() {
     const newElementId = PresentationService.generateElementId();
 
     const command = PresentationService.createHistoryCommand(
-      'ADD_TEXT_ELEMENT',
+      "ADD_TEXT_ELEMENT",
       { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100, isRichText: false },
       selectionState
     );
@@ -171,7 +157,7 @@ export function usePresentationActions() {
       slideId: currentSlide.id,
       x: 100,
       y: 100,
-      content: 'Новый текст',
+      content: "Новый текст",
       isRichText: false
     }));
 
@@ -183,10 +169,10 @@ export function usePresentationActions() {
 
     if (!selectedFile) {
       selectedFile = await new Promise<File | null>((resolve) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/*';
-        input.style.display = 'none';
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "image/*";
+        input.style.display = "none";
 
         input.onchange = (e) => {
           const file = (e.target as HTMLInputElement).files?.[0] || null;
@@ -203,7 +189,7 @@ export function usePresentationActions() {
     }
 
     if (!selectedFile) {
-      console.log('Файл не выбран');
+      console.log("Файл не выбран");
       return;
     }
 
@@ -212,15 +198,15 @@ export function usePresentationActions() {
 
       const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
       if (!currentSlide) {
-        console.error('Нет текущего слайда для добавления изображения');
+        console.error("Нет текущего слайда для добавления изображения");
         return;
       }
 
       const newElementId = PresentationService.generateElementId();
 
       const command = PresentationService.createHistoryCommand(
-        'ADD_IMAGE_ELEMENT',
-        { elementId: newElementId, slideId: currentSlide.id, url, x: 200, y: 200, source: 'storage' },
+        "ADD_IMAGE_ELEMENT",
+        { elementId: newElementId, slideId: currentSlide.id, url, x: 200, y: 200, source: "storage" },
         selectionState
       );
 
@@ -231,12 +217,12 @@ export function usePresentationActions() {
         url,
         x: 200,
         y: 200,
-        source: 'storage'
+        source: "storage"
       }));
 
     } catch (error) {
-      console.error('❌ Failed to upload image:', error);
-      alert('Ошибка загрузки изображения: ' + (error as Error).message);
+      console.error("❌ Failed to upload image:", error);
+      alert("Ошибка загрузки изображения: " + (error as Error).message);
     }
   }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
 
@@ -253,7 +239,7 @@ export function usePresentationActions() {
 
     elementsToDelete.forEach(element => {
       const command = PresentationService.createHistoryCommand(
-        'DELETE_ELEMENT',
+        "DELETE_ELEMENT",
         { element: { ...element }, slideId: currentSlide.id, elementId: element.id },
         selectionState
       );
@@ -281,7 +267,7 @@ export function usePresentationActions() {
     if (!element) return;
 
     const command = PresentationService.createHistoryCommand(
-      'UPDATE_ELEMENT_POSITION',
+      "UPDATE_ELEMENT_POSITION",
       { slideId: currentSlide.id, elementId, previousX: element.x, previousY: element.y, newX, newY },
       selectionState
     );
@@ -305,7 +291,7 @@ export function usePresentationActions() {
     if (!element) return;
 
     const command = PresentationService.createHistoryCommand(
-      'UPDATE_ELEMENT_SIZE',
+      "UPDATE_ELEMENT_SIZE",
       {
         slideId: currentSlide.id,
         elementId,
@@ -316,7 +302,7 @@ export function usePresentationActions() {
         newX,
         newY,
         newWidth,
-        newHeight,
+        newHeight
       },
       selectionState
     );
@@ -337,7 +323,7 @@ export function usePresentationActions() {
   // Обновление текстового элемента (для RichTextEditor)
   const handleTextElementUpdate = useCallback((slideId: string, elementId: string, updates: any) => {
     const command = PresentationService.createHistoryCommand(
-      'UPDATE_TEXT_ELEMENT',
+      "UPDATE_TEXT_ELEMENT",
       { slideId, elementId, oldValues: {}, newValues: updates },
       selectionState
     );
@@ -354,27 +340,27 @@ export function usePresentationActions() {
     let finalBackground = background;
 
     // Если это локальное изображение (blob), загружаем его
-    if (background?.type === 'image' && background.url?.startsWith('blob:')) {
+    if (background?.type === "image" && background.url?.startsWith("blob:")) {
       try {
         const response = await fetch(background.url);
         const blob = await response.blob();
-        const file = new File([blob], 'background.jpg', { type: 'image/jpeg' });
+        const file = new File([blob], "background.jpg", { type: "image/jpeg" });
 
         const uploadedUrl = await appwriteService.uploadImage(file);
 
         finalBackground = {
           ...background,
           url: uploadedUrl,
-          source: 'storage'
+          source: "storage"
         };
       } catch (error) {
-        console.error('Ошибка загрузки фонового изображения:', error);
+        console.error("Ошибка загрузки фонового изображения:", error);
         return;
       }
     }
 
     const command = PresentationService.createHistoryCommand(
-      'UPDATE_SLIDE_BACKGROUND',
+      "UPDATE_SLIDE_BACKGROUND",
       { slideId: currentSlide.id, oldBackground: currentSlide.background, newBackground: finalBackground },
       selectionState
     );
@@ -418,7 +404,7 @@ export function usePresentationActions() {
     const newElementId = PresentationService.generateElementId();
 
     const command = PresentationService.createHistoryCommand(
-      'ADD_RICH_TEXT_ELEMENT',
+      "ADD_RICH_TEXT_ELEMENT",
       { elementId: newElementId, slideId: currentSlide.id, x: 100, y: 100, isRichText: true },
       selectionState
     );
@@ -427,30 +413,30 @@ export function usePresentationActions() {
 
     // Создаем базовые стили для rich text
     const styles = {
-      fontFamily: 'Arial',
+      fontFamily: "Arial",
       fontSize: 24,
-      color: '#000000',
-      backgroundColor: 'transparent',
+      color: "#000000",
+      backgroundColor: "transparent"
     };
 
-    const richContent = createRichTextContent('Новый текст', styles);
+    const richContent = createRichTextContent("Новый текст", styles);
     const richTextContent = serializeRichText(richContent);
 
     const textElement = {
       id: newElementId,
-      type: 'text',
-      content: 'Новый текст',
-      fontFamily: 'Arial',
+      type: "text",
+      content: "Новый текст",
+      fontFamily: "Arial",
       fontSize: 24,
-      color: '#000000',
-      backgroundColor: 'transparent',
+      color: "#000000",
+      backgroundColor: "transparent",
       richTextContent,
       x: 100,
       y: 100,
       width: 200,
       height: 50,
       date_created: Date.now(),
-      date_updated: Date.now(),
+      date_updated: Date.now()
     };
 
     // Используем существующий action с модификацией
@@ -458,7 +444,7 @@ export function usePresentationActions() {
       slideId: currentSlide.id,
       x: 100,
       y: 100,
-      content: 'Новый текст',
+      content: "Новый текст",
       isRichText: true,
       element: textElement // Передаем готовый элемент
     }));
@@ -467,35 +453,35 @@ export function usePresentationActions() {
 
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
-    console.log('Toolbar action:', action);
+    console.log("Toolbar action:", action);
 
     const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
     if (!currentSlide) return;
 
     switch (action) {
-      case 'add':
+      case "add":
         handleAddSlide();
         break;
-      case 'delete':
+      case "delete":
         handleDeleteSlide();
         break;
-      case 'addText':
+      case "addText":
         handleAddTextElement();
         break;
-      case 'addRichText':
+      case "addRichText":
         handleAddRichTextElement();
         break;
-      case 'addImage':
+      case "addImage":
         handleAddImage();
         break;
-      case 'deleteElement':
+      case "deleteElement":
         handleDeleteElement();
         break;
-      case 'editBackground':
+      case "editBackground":
         // Обрабатывается в App.tsx через backgroundModal
         break;
       default:
-        console.warn('Неизвестное действие:', action);
+        console.warn("Неизвестное действие:", action);
     }
   }, [
     handleAddSlide,
@@ -505,7 +491,7 @@ export function usePresentationActions() {
     handleAddImage,
     handleDeleteElement,
     slidesState.slides,
-    presentationState.currentSlideId,
+    presentationState.currentSlideId
   ]);
 
   return {
@@ -524,6 +510,6 @@ export function usePresentationActions() {
     handleAction,
 
     // Вспомогательные методы
-    addCommandToHistory,
+    addCommandToHistory
   };
 }

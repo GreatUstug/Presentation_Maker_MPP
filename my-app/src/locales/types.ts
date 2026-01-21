@@ -1,4 +1,4 @@
-export type Language = 'ru' | 'en' | 'kk' | 'de' | 'fr' | 'es' | 'be' | 'zh';
+export type Language = "ru" | "en" | "kk" | "de" | "fr" | "es" | "be" | "zh";
 
 export interface Translations {
   [key: string]: string;
@@ -17,6 +17,6 @@ export interface LocaleResources {
 
 export interface I18nState {
   language: Language;
-  direction: 'ltr' | 'rtl';
+  direction: "ltr" | "rtl";
   isRTL: boolean;
 }

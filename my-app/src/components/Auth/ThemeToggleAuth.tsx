@@ -1,9 +1,9 @@
 // components/Auth/ThemeToggleAuth.tsx (обновленный)
-import React from 'react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { toggleTheme } from '../../store/slices/themeSlice';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавьте
-import styles from './AuthScreen.module.css';
+import React from "react";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { toggleTheme } from "../../store/slices/themeSlice";
+import { useTranslation } from "../../hooks/useTranslation"; // Добавьте
+import styles from "./AuthScreen.module.css";
 
 const ThemeToggleAuth: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -15,17 +15,17 @@ const ThemeToggleAuth: React.FC = () => {
   };
 
   const getTitle = () => {
-    if (mode === 'system') {
-      return isDark ? t('theme.systemDark') : t('theme.systemLight');
+    if (mode === "system") {
+      return isDark ? t("theme.systemDark") : t("theme.systemLight");
     }
-    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
+    return isDark ? t("theme.toggleLight") : t("theme.toggleDark");
   };
 
   const getAriaLabel = () => {
-    if (mode === 'system') {
-      return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
+    if (mode === "system") {
+      return isDark ? t("theme.toggleLight") : t("theme.toggleDark");
     }
-    return isDark ? t('theme.toggleLight') : t('theme.toggleDark');
+    return isDark ? t("theme.toggleLight") : t("theme.toggleDark");
   };
 
   return (
@@ -37,10 +37,10 @@ const ThemeToggleAuth: React.FC = () => {
     >
       <div className={styles.toggleTrack}>
         <div className={`${styles.toggleThumb} ${isDark ? styles.dark : styles.light}`}>
-          {isDark ? '🌙' : '☀️'}
+          {isDark ? "🌙" : "☀️"}
         </div>
       </div>
-      {mode === 'system' && (
+      {mode === "system" && (
         <span className={styles.systemBadge}>Sys</span>
       )}
     </button>

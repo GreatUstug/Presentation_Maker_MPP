@@ -1,7 +1,7 @@
 // hooks/usePDFExport.ts
-import { useState, useCallback } from 'react';
-import { pdfExportService, type PDFExportOptions } from '../services/pdfExportService';
-import type { Presentation } from '../types/presentation';
+import { useCallback, useState } from "react";
+import { type PDFExportOptions, pdfExportService } from "../services/pdfExportService";
+import type { Presentation } from "../types/presentation";
 
 export const usePDFExport = () => {
   const [isExporting, setIsExporting] = useState(false);
@@ -16,25 +16,25 @@ export const usePDFExport = () => {
 
     try {
       await pdfExportService.exportPresentationToPDF(presentation, {
-        fileName: `${presentation.title.replace(/[^a-z0-9]/gi, '_')}_${Date.now()}.pdf`,
-        orientation: 'landscape',
-        format: 'a4',
+        fileName: `${presentation.title.replace(/[^a-z0-9]/gi, "_")}_${Date.now()}.pdf`,
+        orientation: "landscape",
+        format: "a4",
         margin: 10,
-        quality: 'high',
+        quality: "high",
         includeSlideNumbers: true,
         includeMetadata: true,
         fullPage: true,
         useHtml2Canvas: true,
         scale: 1.5,
         dpi: 150,
-        backgroundColor: '#ffffff',
+        backgroundColor: "#ffffff",
         onProgress: (progress) => {
           setExportProgress(progress);
         },
         ...options
       });
     } catch (error) {
-      console.error('PDF Export Error:', error);
+      console.error("PDF Export Error:", error);
       throw error;
     } finally {
       setIsExporting(false);
@@ -45,6 +45,6 @@ export const usePDFExport = () => {
   return {
     exportPresentation,
     isExporting,
-    exportProgress,
+    exportProgress
   };
 };

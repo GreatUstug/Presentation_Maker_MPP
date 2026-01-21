@@ -56,4 +56,4 @@ export interface DragState {
 
 type SlideElement = { x: number } & (TextElement | ImageElement);
 
-export type {SlideElement, Background};
+export type { SlideElement, Background };

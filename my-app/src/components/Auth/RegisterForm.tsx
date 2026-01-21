@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { registerUser, clearError } from '../../store/slices/authSlice';
-import styles from './AuthScreen.module.css';
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "../../hooks/useTranslation"; // Добавить
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { clearError, registerUser } from "../../store/slices/authSlice";
+import styles from "./AuthScreen.module.css";
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;
@@ -14,13 +14,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
   const { loading, error } = useAppSelector((state) => state.auth);
 
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: ""
   });
 
-  const [validationError, setValidationError] = useState('');
+  const [validationError, setValidationError] = useState("");
 
   useEffect(() => {
     if (error) {
@@ -32,41 +32,41 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
     e.preventDefault();
 
     if (formData.password !== formData.confirmPassword) {
-      setValidationError(t('auth.validation.passwordsMatch'));
+      setValidationError(t("auth.validation.passwordsMatch"));
       return;
     }
 
     if (formData.password.length < 8) {
-      setValidationError(t('auth.validation.passwordMinLength'));
+      setValidationError(t("auth.validation.passwordMinLength"));
       return;
     }
 
     if (!formData.name || !formData.email || !formData.password) {
-      setValidationError(t('auth.validation.allFieldsRequired')); /* Добавить перевод */
+      setValidationError(t("auth.validation.allFieldsRequired")); /* Добавить перевод */
       return;
     }
 
-    setValidationError('');
+    setValidationError("");
 
     try {
       await dispatch(registerUser({
         name: formData.name,
         email: formData.email,
-        password: formData.password,
+        password: formData.password
       })).unwrap();
     } catch (error) {
-      console.error('Registration error:', error);
+      console.error("Registration error:", error);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [e.target.name]: e.target.value
     });
 
     if (validationError) {
-      setValidationError('');
+      setValidationError("");
     }
   };
 
@@ -79,10 +79,10 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
 
   return (
     <div className={styles.authForm}>
-      <h2>{t('auth.register')}</h2>
+      <h2>{t("auth.register")}</h2>
       <form onSubmit={handleSubmit}>
         <div className={styles.formGroup}>
-          <label htmlFor="name">{t('auth.name')}</label>
+          <label htmlFor="name">{t("auth.name")}</label>
           <input
             type="text"
             id="name"
@@ -90,13 +90,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.name}
             onChange={handleChange}
             required
-            placeholder={t('auth.namePlaceholder')} /* Добавить перевод */
+            placeholder={t("auth.namePlaceholder")} /* Добавить перевод */
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="email">{t('auth.email')}</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             type="email"
             id="email"
@@ -104,13 +104,13 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.email}
             onChange={handleChange}
             required
-            placeholder={t('auth.emailPlaceholder')}
+            placeholder={t("auth.emailPlaceholder")}
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="password">{t('auth.password')}</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <input
             type="password"
             id="password"
@@ -118,14 +118,14 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.password}
             onChange={handleChange}
             required
-            placeholder={t('auth.passwordCreatePlaceholder')} /* Добавить перевод */
+            placeholder={t("auth.passwordCreatePlaceholder")} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="confirmPassword">{t('auth.confirmPassword')}</label> /* Добавить перевод */
+          <label htmlFor="confirmPassword">{t("auth.confirmPassword")}</label> /* Добавить перевод */
           <input
             type="password"
             id="confirmPassword"
@@ -133,33 +133,34 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSwitchToLogin }) => {
             value={formData.confirmPassword}
             onChange={handleChange}
             required
-            placeholder={t('auth.confirmPasswordPlaceholder')} /* Добавить перевод */
+            placeholder={t("auth.confirmPasswordPlaceholder")} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
         {validationError && <div className={styles.error}>{validationError}</div>}
-        {error && <div className={styles.error}>{error === 'User already exists' ? t('auth.errors.userExists') : t('auth.errors.generic')}</div>}
+        {error && <div
+          className={styles.error}>{error === "User already exists" ? t("auth.errors.userExists") : t("auth.errors.generic")}</div>}
 
         <button
           type="submit"
           className={styles.submitButton}
           disabled={loading || !isFormValid}
         >
-          {loading ? t('app.loading') : t('auth.registerButton')}
+          {loading ? t("app.loading") : t("auth.registerButton")}
         </button>
       </form>
 
       <div className={styles.switchForm}>
-        <p>{t('auth.hasAccountQuestion')} </p> /* Добавить перевод */
+        <p>{t("auth.hasAccountQuestion")} </p> /* Добавить перевод */
         <button
           type="button"
           className={styles.switchButton}
           onClick={onSwitchToLogin}
           disabled={loading}
         >
-          {t('auth.login')}
+          {t("auth.login")}
         </button>
       </div>
     </div>

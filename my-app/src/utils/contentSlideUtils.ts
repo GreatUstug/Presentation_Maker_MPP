@@ -1,7 +1,6 @@
-import type { Presentation } from "../types/presentation.ts";
 import type { Slide } from "../types/slides.ts";
 import type { Command } from "../types/commandHistory.ts";
-import type { ImageElement, SlideElement, TextElement } from "../types/slideContent.ts";
+import type { ImageElement, TextElement } from "../types/slideContent.ts";
 import generateId from "./generateId.ts";
 
 const createTextElement = (x: number, y: number): TextElement => ({
@@ -16,13 +15,13 @@ const createTextElement = (x: number, y: number): TextElement => ({
   width: 200,
   height: 50,
   date_created: Date.now(),
-  date_updated: Date.now(),
+  date_updated: Date.now()
 });
 
 export const addTextElement = (
   slide: Slide,
   x: number = 100,
-  y: number = 100,
+  y: number = 100
 ): { updatedSlide: Slide; command: Command } => {
   const newText = createTextElement(x, y);
   const updatedElements = [...slide.elements, newText];
@@ -30,7 +29,7 @@ export const addTextElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -39,9 +38,9 @@ export const addTextElement = (
       elementId: newText.id,
       slideId: slide.id,
       x,
-      y,
+      y
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
@@ -51,7 +50,7 @@ const createImageElement = (
   url: string,
   source: "local" | "external",
   x: number,
-  y: number,
+  y: number
 ): ImageElement => ({
   id: generateId(), // исправлено: generateId() вместо generateId
   type: "image",
@@ -62,7 +61,7 @@ const createImageElement = (
   width: 300,
   height: 200,
   date_created: Date.now(),
-  date_updated: Date.now(),
+  date_updated: Date.now()
 });
 
 export const addImageElement = (
@@ -70,7 +69,7 @@ export const addImageElement = (
   url: string,
   source: "local" | "external" = "local",
   x: number = 100,
-  y: number = 100,
+  y: number = 100
 ): { updatedSlide: Slide; command: Command } => {
   const newImage = createImageElement(url, source, x, y);
   const updatedElements = [...slide.elements, newImage];
@@ -78,7 +77,7 @@ export const addImageElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -89,9 +88,9 @@ export const addImageElement = (
       url,
       source,
       x,
-      y,
+      y
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
@@ -99,7 +98,7 @@ export const addImageElement = (
 
 export const deleteElement = (
   slide: Slide,
-  elementId: string,
+  elementId: string
 ): { updatedSlide: Slide; command: Command } | null => {
   const elementToDelete = slide.elements.find((e) => e.id === elementId);
   if (!elementToDelete) return null;
@@ -109,16 +108,16 @@ export const deleteElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
     type: "DeleteElement",
     payload: {
       element: elementToDelete,
-      slideId: slide.id,
+      slideId: slide.id
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };

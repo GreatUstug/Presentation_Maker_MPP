@@ -1,16 +1,16 @@
 // src/hooks/usePresentationSelection.tsx
-import { useCallback } from 'react';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { useCallback } from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
 import {
+  clearElementSelection,
+  clearSelection,
+  clearSlideSelection,
   selectElements,
   selectSlides,
-  clearElementSelection,
-  clearSlideSelection,
-  clearSelection,
   setActiveSlide,
   toggleElementSelection,
-  toggleSlideSelection,
-} from '../store/slices/selectionSlice';
+  toggleSlideSelection
+} from "../store/slices/selectionSlice";
 
 export function usePresentationSelection() {
   const dispatch = useAppDispatch();
@@ -130,6 +130,6 @@ export function usePresentationSelection() {
     // Состояние
     selectedElementIds: selectionState.selectedElementIds,
     selectedSlideIds: selectionState.selectedSlideIds,
-    activeSlideId: selectionState.activeSlideId,
+    activeSlideId: selectionState.activeSlideId
   };
 }

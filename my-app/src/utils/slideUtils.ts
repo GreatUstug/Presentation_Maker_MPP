@@ -8,11 +8,11 @@ const createEmptySlide = (): Slide => ({
   background: null,
   elements: [],
   date_created: Date.now(),
-  date_updated: Date.now(),
+  date_updated: Date.now()
 });
 
 const addSlide = (
-  presentation: Presentation,
+  presentation: Presentation
 ): {
   updatedPresentation: Presentation;
   command: Command;
@@ -29,16 +29,16 @@ const addSlide = (
     ...presentation,
     slides: updatedSlides,
     currentIndex: insertIndex,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
     type: "AddSlide",
     payload: {
       slideId: newSlide.id,
-      index: insertIndex,
+      index: insertIndex
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedPresentation, command };
@@ -46,7 +46,7 @@ const addSlide = (
 
 const deleteSlide = (
   presentation: Presentation,
-  slideId: string,
+  slideId: string
 ): { updatedPresentation: Presentation; command: Command } | null => {
   const slideIndex = presentation.slides.findIndex((s) => s.id === slideId);
   if (presentation.slides.length == 1) return null;
@@ -69,16 +69,16 @@ const deleteSlide = (
     ...presentation,
     slides: updatedSlides,
     currentIndex: updatedSlides.length === 0 ? -1 : Math.max(0, newIndex),
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
     type: "DeleteSlide",
     payload: {
       slide: slideToDelete,
-      index: slideIndex,
+      index: slideIndex
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedPresentation, command };
@@ -87,7 +87,7 @@ const deleteSlide = (
 const moveSlide = (
   presentation: Presentation,
   fromIndex: number,
-  toIndex: number,
+  toIndex: number
 ): { updatedPresentation: Presentation; command: Command } | null => {
   const { slides, currentIndex } = presentation;
 
@@ -114,7 +114,7 @@ const moveSlide = (
     ...presentation,
     slides: updatedSlides,
     currentIndex: newCurrentIndex,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -124,9 +124,9 @@ const moveSlide = (
       fromIndex,
       toIndex,
       oldCurrentIndex: currentIndex,
-      newCurrentIndex,
+      newCurrentIndex
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedPresentation, command };

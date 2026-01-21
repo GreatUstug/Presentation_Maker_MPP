@@ -1,6 +1,6 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
-import type { Command, CommandHistory } from '../../types/commandHistory.ts';
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { Command, CommandHistory } from "../../types/commandHistory.ts";
 
 interface HistoryState {
   past: Command[];
@@ -11,11 +11,11 @@ interface HistoryState {
 const initialState: HistoryState = {
   past: [],
   future: [],
-  isRecording: true,
+  isRecording: true
 };
 
 const historySlice = createSlice({
-  name: 'history',
+  name: "history",
   initialState,
   reducers: {
     // Добавление команды в историю
@@ -81,8 +81,8 @@ const historySlice = createSlice({
       state.future = action.payload.future;
     },
 
-    resetHistory: () => initialState,
-  },
+    resetHistory: () => initialState
+  }
 });
 
 export const {
@@ -92,7 +92,7 @@ export const {
   clearHistory,
   setRecording,
   updateHistory,
-  resetHistory,
+  resetHistory
 } = historySlice.actions;
 
 export default historySlice.reducer;

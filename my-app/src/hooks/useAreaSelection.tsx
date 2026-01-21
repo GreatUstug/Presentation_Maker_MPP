@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from "react";
 
 interface UseAreaSelectionProps {
   containerRef: React.RefObject<HTMLElement>;
@@ -9,7 +9,7 @@ interface UseAreaSelectionProps {
 export function useAreaSelection({
                                    containerRef,
                                    onSelectionChange,
-                                   getAllElements,
+                                   getAllElements
                                  }: UseAreaSelectionProps) {
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectionRect, setSelectionRect] = useState<{
@@ -40,7 +40,7 @@ export function useAreaSelection({
       x: startX,
       y: startY,
       width: 0,
-      height: 0,
+      height: 0
     };
     setSelectionRect(initialRect);
 
@@ -83,8 +83,8 @@ export function useAreaSelection({
     const handleMouseUp = () => {
       setIsSelecting(false);
       setSelectionRect(null);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
 
       // После завершения выделения сбрасываем выбор, если не было выбрано элементов
       const elements = getAllElements();
@@ -109,14 +109,14 @@ export function useAreaSelection({
       }
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp, { once: true });
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp, { once: true });
   }, [containerRef, isSelecting, getAllElements, onSelectionChange]);
 
   return {
     isSelecting,
     selectionRect,
     selectionRef,
-    handleMouseDown,
+    handleMouseDown
   };
 }

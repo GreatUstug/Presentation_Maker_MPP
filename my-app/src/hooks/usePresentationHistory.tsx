@@ -1,41 +1,29 @@
 // src/hooks/usePresentationHistory.tsx
-import { useCallback } from 'react';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { PresentationService } from '../services/presentationService';
-import type { Command } from '../types/commandHistory';
+import { useCallback } from "react";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { PresentationService } from "../services/presentationService";
+import type { Command } from "../types/commandHistory";
 
 // Импорт действий
-import {
-  addToHistory,
-  undo as undoAction,
-  redo as redoAction,
-  setRecording,
-} from '../store/slices/historySlice';
+import { addToHistory, redo as redoAction, setRecording, undo as undoAction } from "../store/slices/historySlice";
 
-import {
-  updateTitle as updatePresentationTitle,
-  setCurrentSlideId,
-} from '../store/slices/presentationSlice';
+import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../store/slices/presentationSlice";
 
 import {
   deleteSlide as deleteSlideAction,
-  updateAllSlides,
   reorderSlides,
-  updateSlideBackground as updateSlideBackgroundAction,
-} from '../store/slices/slidesSlice';
+  updateAllSlides,
+  updateSlideBackground as updateSlideBackgroundAction
+} from "../store/slices/slidesSlice";
 
 import {
   deleteElement as deleteElementAction,
-  updateSlideElements,
   updateElementPosition as updateElementPositionAction,
   updateElementSize as updateElementSizeAction,
-} from '../store/slices/elementsSlice';
+  updateSlideElements
+} from "../store/slices/elementsSlice";
 
-import {
-  selectSlides,
-  selectElements,
-  setActiveSlide,
-} from '../store/slices/selectionSlice';
+import { selectElements, selectSlides, setActiveSlide } from "../store/slices/selectionSlice";
 
 export function usePresentationHistory() {
   const dispatch = useAppDispatch();
@@ -55,7 +43,7 @@ export function usePresentationHistory() {
       context: {
         selectedSlideIds: selectionState.selectedSlideIds,
         selectedElementIds: selectionState.selectedElementIds,
-        activeSlideId: selectionState.activeSlideId,
+        activeSlideId: selectionState.activeSlideId
       }
     };
 
@@ -73,15 +61,15 @@ export function usePresentationHistory() {
 
       // Применяем откат в зависимости от типа команды
       switch (lastCommand.type) {
-        case 'UPDATE_TITLE':
+        case "UPDATE_TITLE":
           dispatch(updatePresentationTitle(lastCommand.payload.oldTitle));
           break;
 
-        case 'ADD_SLIDE':
+        case "ADD_SLIDE":
           dispatch(deleteSlideAction(lastCommand.payload.slideId));
           break;
 
-        case 'DELETE_SLIDE': {
+        case "DELETE_SLIDE": {
           const { slide, index } = lastCommand.payload;
           const currentSlides = [...slidesState.slides];
           currentSlides.splice(index, 0, slide);
@@ -93,8 +81,8 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'ADD_TEXT_ELEMENT':
-        case 'ADD_IMAGE_ELEMENT':
+        case "ADD_TEXT_ELEMENT":
+        case "ADD_IMAGE_ELEMENT":
           if (lastCommand.context?.activeSlideId) {
             dispatch(deleteElementAction({
               slideId: lastCommand.context.activeSlideId,
@@ -103,7 +91,7 @@ export function usePresentationHistory() {
           }
           break;
 
-        case 'DELETE_ELEMENT': {
+        case "DELETE_ELEMENT": {
           if (lastCommand.context?.activeSlideId && lastCommand.payload.element) {
             const currentElements = [...(elementsState.elementsBySlide[lastCommand.context.activeSlideId] || [])];
             currentElements.push(lastCommand.payload.element);
@@ -115,7 +103,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'UPDATE_ELEMENT_POSITION': {
+        case "UPDATE_ELEMENT_POSITION": {
           const { slideId, elementId, previousX, previousY } = lastCommand.payload;
           dispatch(updateElementPositionAction({
             slideId,
@@ -126,7 +114,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'UPDATE_ELEMENT_SIZE': {
+        case "UPDATE_ELEMENT_SIZE": {
           const { slideId, elementId, previousX, previousY, previousWidth, previousHeight } = lastCommand.payload;
           dispatch(updateElementSizeAction({
             slideId,
@@ -139,7 +127,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'UPDATE_SLIDE_BACKGROUND': {
+        case "UPDATE_SLIDE_BACKGROUND": {
           const { slideId, oldBackground } = lastCommand.payload;
           dispatch(updateSlideBackgroundAction({
             slideId,
@@ -148,13 +136,13 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'REORDER_SLIDES': {
+        case "REORDER_SLIDES": {
           dispatch(reorderSlides(lastCommand.payload.previousOrder));
           break;
         }
 
         default:
-          console.warn('Unknown command type for undo:', lastCommand.type);
+          console.warn("Unknown command type for undo:", lastCommand.type);
       }
 
       // Восстанавливаем контекст выделения
@@ -178,7 +166,8 @@ export function usePresentationHistory() {
       // Выполняем undo action
       dispatch(undoAction({
         getCurrentState: () => ({}),
-        applyPreviousState: () => {}
+        applyPreviousState: () => {
+        }
       }));
 
     } finally {
@@ -197,18 +186,18 @@ export function usePresentationHistory() {
 
       // Применяем команду повторно
       switch (nextCommand.type) {
-        case 'UPDATE_TITLE':
+        case "UPDATE_TITLE":
           dispatch(updatePresentationTitle(nextCommand.payload.newTitle));
           break;
 
-        case 'ADD_SLIDE': {
+        case "ADD_SLIDE": {
           const { slideId, index } = nextCommand.payload;
           const newSlide = {
             id: slideId,
             background: null,
             elements: [],
             date_created: Date.now(),
-            date_updated: Date.now(),
+            date_updated: Date.now()
           };
 
           const currentSlides = [...slidesState.slides];
@@ -221,7 +210,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'DELETE_SLIDE': {
+        case "DELETE_SLIDE": {
           const slideIndex = slidesState.slides.findIndex(s => s.id === nextCommand.payload.slideId);
           if (slideIndex !== -1) {
             dispatch(deleteSlideAction(nextCommand.payload.slideId));
@@ -229,8 +218,8 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'ADD_TEXT_ELEMENT':
-        case 'ADD_IMAGE_ELEMENT':
+        case "ADD_TEXT_ELEMENT":
+        case "ADD_IMAGE_ELEMENT":
           if (nextCommand.context?.activeSlideId && nextCommand.payload.element) {
             const currentElements = [...(elementsState.elementsBySlide[nextCommand.context.activeSlideId] || [])];
             currentElements.push(nextCommand.payload.element);
@@ -241,7 +230,7 @@ export function usePresentationHistory() {
           }
           break;
 
-        case 'DELETE_ELEMENT':
+        case "DELETE_ELEMENT":
           if (nextCommand.context?.activeSlideId) {
             dispatch(deleteElementAction({
               slideId: nextCommand.context.activeSlideId,
@@ -250,7 +239,7 @@ export function usePresentationHistory() {
           }
           break;
 
-        case 'UPDATE_ELEMENT_POSITION': {
+        case "UPDATE_ELEMENT_POSITION": {
           const { slideId, elementId, newX, newY } = nextCommand.payload;
           dispatch(updateElementPositionAction({
             slideId,
@@ -261,7 +250,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'UPDATE_ELEMENT_SIZE': {
+        case "UPDATE_ELEMENT_SIZE": {
           const { slideId, elementId, newX, newY, newWidth, newHeight } = nextCommand.payload;
           dispatch(updateElementSizeAction({
             slideId,
@@ -274,7 +263,7 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'UPDATE_SLIDE_BACKGROUND': {
+        case "UPDATE_SLIDE_BACKGROUND": {
           const { slideId, newBackground } = nextCommand.payload;
           dispatch(updateSlideBackgroundAction({
             slideId,
@@ -283,13 +272,13 @@ export function usePresentationHistory() {
           break;
         }
 
-        case 'REORDER_SLIDES': {
+        case "REORDER_SLIDES": {
           dispatch(reorderSlides(nextCommand.payload.newOrder));
           break;
         }
 
         default:
-          console.warn('Unknown command type for redo:', nextCommand.type);
+          console.warn("Unknown command type for redo:", nextCommand.type);
       }
 
       // Восстанавливаем контекст выделения
@@ -313,7 +302,8 @@ export function usePresentationHistory() {
       // Выполняем redo action
       dispatch(redoAction({
         getPreviousState: () => ({}),
-        applyNextState: () => {}
+        applyNextState: () => {
+        }
       }));
 
     } finally {
@@ -347,7 +337,7 @@ export function usePresentationHistory() {
     // Статистика истории
     historyStats: {
       pastCount: historyState.past.length,
-      futureCount: historyState.future.length,
-    },
+      futureCount: historyState.future.length
+    }
   };
 }

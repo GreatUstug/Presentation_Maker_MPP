@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from "react";
 import type { SlideElement } from "../types/slideContent.ts";
 
 interface UseMultiDragAndDropProps {
@@ -134,24 +134,24 @@ export function useMultiDragAndDrop({
     };
 
     const cleanup = () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
       setIsDragging(false);
       setDraggingElements([]);
       dragStateRef.current = null;
       cleanupRef.current = null;
 
       // Восстанавливаем нормальный курсор и выделение
-      document.body.style.userSelect = 'auto';
-      document.body.style.cursor = 'default';
+      document.body.style.userSelect = "auto";
+      document.body.style.cursor = "default";
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp, { once: true });
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp, { once: true });
 
     // Предотвращаем выделение текста при перетаскивании
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'grabbing';
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
 
     // Сохраняем функцию cleanup
     cleanupRef.current = cleanup;

@@ -4,14 +4,14 @@ import type { Command } from "../types/commandHistory.ts";
 
 export const updateSlideBackgroundToColor = (
   slide: Slide,
-  color: string,
+  color: string
 ): { updatedSlide: Slide; command: Command } => {
   const newBackground: Background = { type: "color", value: color };
 
   const updatedSlide: Slide = {
     ...slide,
     background: newBackground,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -19,9 +19,9 @@ export const updateSlideBackgroundToColor = (
     payload: {
       slideId: slide.id,
       oldBackground: slide.background,
-      newBackground,
+      newBackground
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
@@ -30,14 +30,14 @@ export const updateSlideBackgroundToColor = (
 export const updateSlideBackgroundToImage = (
   slide: Slide,
   url: string,
-  source: "local" | "external" = "local",
+  source: "local" | "external" = "local"
 ): { updatedSlide: Slide; command: Command } => {
   const newBackground: Background = { type: "image", url, source };
 
   const updatedSlide: Slide = {
     ...slide,
     background: newBackground,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -45,9 +45,9 @@ export const updateSlideBackgroundToImage = (
     payload: {
       slideId: slide.id,
       oldBackground: slide.background,
-      newBackground,
+      newBackground
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
@@ -56,14 +56,14 @@ export const updateSlideBackgroundToImage = (
 export const updateSlideBackgroundToGradient = (
   slide: Slide,
   colors: string[],
-  direction: "horizontal" | "vertical" | "radial" = "vertical",
+  direction: "horizontal" | "vertical" | "radial" = "vertical"
 ): { updatedSlide: Slide; command: Command } => {
   const newBackground: Background = { type: "gradient", colors, direction };
 
   const updatedSlide: Slide = {
     ...slide,
     background: newBackground,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -71,21 +71,21 @@ export const updateSlideBackgroundToGradient = (
     payload: {
       slideId: slide.id,
       oldBackground: slide.background,
-      newBackground,
+      newBackground
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
 };
 
 export const clearSlideBackground = (
-  slide: Slide,
+  slide: Slide
 ): { updatedSlide: Slide; command: Command } => {
   const updatedSlide: Slide = {
     ...slide,
     background: null,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -93,9 +93,9 @@ export const clearSlideBackground = (
     payload: {
       slideId: slide.id,
       oldBackground: slide.background,
-      newBackground: null,
+      newBackground: null
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };

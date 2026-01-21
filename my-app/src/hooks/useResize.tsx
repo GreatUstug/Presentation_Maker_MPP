@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useCallback, useRef, useState } from "react";
 import type { SlideElement } from "../types/slideContent.ts";
 
 interface UseResizeProps {
@@ -8,9 +8,9 @@ interface UseResizeProps {
 }
 
 export type ResizeDirection =
-  | 'top-left' | 'top' | 'top-right'
-  | 'left' | 'right'
-  | 'bottom-left' | 'bottom' | 'bottom-right';
+  | "top-left" | "top" | "top-right"
+  | "left" | "right"
+  | "bottom-left" | "bottom" | "bottom-right";
 
 interface ResizeState {
   elementId: string;
@@ -45,9 +45,9 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
     let minWidth = 20;
     let minHeight = 20;
 
-    if (element?.type === 'text') {
+    if (element?.type === "text") {
       const textElement = element as any;
-      const text = textElement.content || '';
+      const text = textElement.content || "";
       // Минимальная ширина зависит от длины текста
       minWidth = Math.max(40, Math.min(text.length * 3, 200));
       // Минимальная высота зависит от размера шрифта
@@ -95,7 +95,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       elementStartY: element.y,
       elementStartWidth: element.width,
       elementStartHeight: element.height,
-      aspectRatio,
+      aspectRatio
     };
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
@@ -110,7 +110,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
         elementStartY,
         elementStartWidth,
         elementStartHeight,
-        aspectRatio,
+        aspectRatio
       } = resizeStateRef.current;
 
       const deltaX = moveEvent.clientX - startX;
@@ -120,9 +120,9 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       let minWidth = 20;
       let minHeight = 20;
 
-      if (element.type === 'text') {
+      if (element.type === "text") {
         const textElement = element as any;
-        const text = textElement.content || '';
+        const text = textElement.content || "";
         minWidth = Math.max(40, Math.min(text.length * 3, 200));
         minHeight = Math.max(30, Math.min((textElement.fontSize || 24) * 1.2, 100));
       }
@@ -133,37 +133,37 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       let newHeight = elementStartHeight;
 
       switch (direction) {
-        case 'top-left':
+        case "top-left":
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newX = elementStartX + (elementStartWidth - newWidth);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
-        case 'top':
+        case "top":
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
-        case 'top-right':
+        case "top-right":
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight - deltaY);
           newY = elementStartY + (elementStartHeight - newHeight);
           break;
-        case 'left':
+        case "left":
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newX = elementStartX + (elementStartWidth - newWidth);
           break;
-        case 'right':
+        case "right":
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           break;
-        case 'bottom-left':
+        case "bottom-left":
           newWidth = Math.max(minWidth, elementStartWidth - deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           newX = elementStartX + (elementStartWidth - newWidth);
           break;
-        case 'bottom':
+        case "bottom":
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           break;
-        case 'bottom-right':
+        case "bottom-right":
           newWidth = Math.max(minWidth, elementStartWidth + deltaX);
           newHeight = Math.max(minHeight, elementStartHeight + deltaY);
           break;
@@ -180,10 +180,10 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
           newHeight = Math.max(minHeight, calculatedHeight);
 
           // Корректируем позицию если изменяем сверху
-          if (direction.includes('top')) {
+          if (direction.includes("top")) {
             newY = elementStartY + (elementStartHeight - newHeight);
           }
-          if (direction.includes('left') && !direction.includes('right')) {
+          if (direction.includes("left") && !direction.includes("right")) {
             newX = elementStartX + (elementStartWidth - newWidth);
           }
         } else {
@@ -191,7 +191,7 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
           newWidth = Math.max(minWidth, calculatedWidth);
 
           // Корректируем позицию если изменяем слева
-          if (direction.includes('left')) {
+          if (direction.includes("left")) {
             newX = elementStartX + (elementStartWidth - newWidth);
           }
         }
@@ -202,8 +202,8 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
     };
 
     const handleMouseUp = () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
 
       setIsResizing(false);
       setResizingElementId(null);
@@ -211,8 +211,8 @@ export function useResize({ onElementResize, slideWidth, slideHeight }: UseResiz
       resizeStateRef.current = null;
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp, { once: true });
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp, { once: true });
   }, [onElementResize, checkBoundaries]);
 
   return {

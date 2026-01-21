@@ -1,22 +1,22 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type {PayloadAction} from '@reduxjs/toolkit';
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
 interface SelectionState {
   selectedSlideIds: string[];
   selectedElementIds: string[];
   activeSlideId: string | null;
-  selectionMode: 'single' | 'multiple' | 'area';
+  selectionMode: "single" | "multiple" | "area";
 }
 
 const initialState: SelectionState = {
   selectedSlideIds: [],
   selectedElementIds: [],
   activeSlideId: null,
-  selectionMode: 'single',
+  selectionMode: "single"
 };
 
 const selectionSlice = createSlice({
-  name: 'selection',
+  name: "selection",
   initialState,
   reducers: {
     // Выделение элементов (обновленная версия)
@@ -134,8 +134,8 @@ const selectionSlice = createSlice({
     },
 
     // Сброс выделения
-    resetSelection: () => initialState,
-  },
+    resetSelection: () => initialState
+  }
 });
 
 export const {
@@ -149,7 +149,7 @@ export const {
   removeElementFromSelection,
   removeSlideFromSelection,
   setActiveSlide,
-  resetSelection,
+  resetSelection
 } = selectionSlice.actions;
 
 export default selectionSlice.reducer;

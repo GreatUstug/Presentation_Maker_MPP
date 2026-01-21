@@ -1,23 +1,20 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
-import type { SlideElement, TextElement, ImageElement } from '../../types/slideContent.ts';
-import generateId from '../../utils/generateId';
-import {
-  createRichTextContent,
-  serializeRichText,
-} from '../../utils/htmlContentUtils';
-import type {TextStyles} from "../../utils/htmlContentUtils";
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { ImageElement, SlideElement, TextElement } from "../../types/slideContent.ts";
+import generateId from "../../utils/generateId";
+import type { TextStyles } from "../../utils/htmlContentUtils";
+import { createRichTextContent, serializeRichText } from "../../utils/htmlContentUtils";
 
 interface ElementsState {
   elementsBySlide: Record<string, SlideElement[]>;
 }
 
 const initialState: ElementsState = {
-  elementsBySlide: {},
+  elementsBySlide: {}
 };
 
 const elementsSlice = createSlice({
-  name: 'elements',
+  name: "elements",
   initialState,
   reducers: {
     initializeSlideElements: (state, action: PayloadAction<string>) => {
@@ -37,7 +34,7 @@ const elementsSlice = createSlice({
       fontSize?: number;
       color?: string;
       backgroundColor?: string;
-      textAlign?: 'left' | 'center' | 'right' | 'justify';
+      textAlign?: "left" | "center" | "right" | "justify";
       bold?: boolean;
       italic?: boolean;
       underline?: boolean;
@@ -48,12 +45,12 @@ const elementsSlice = createSlice({
         slideId,
         x = 100,
         y = 100,
-        content = 'Новый текст',
-        fontFamily = 'Arial',
+        content = "Новый текст",
+        fontFamily = "Arial",
         fontSize = 24,
-        color = '#000000',
-        backgroundColor = 'transparent',
-        textAlign = 'left',
+        color = "#000000",
+        backgroundColor = "transparent",
+        textAlign = "left",
         bold = false,
         italic = false,
         underline = false,
@@ -72,7 +69,7 @@ const elementsSlice = createSlice({
       } else {
         newElement = {
           id: generateId(),
-          type: 'text',
+          type: "text",
           content,
           fontFamily,
           fontSize,
@@ -83,7 +80,7 @@ const elementsSlice = createSlice({
           width: 200,
           height: 50,
           date_created: Date.now(),
-          date_updated: Date.now(),
+          date_updated: Date.now()
         };
 
         if (isRichText) {
@@ -95,7 +92,7 @@ const elementsSlice = createSlice({
             textAlign,
             bold,
             italic,
-            underline,
+            underline
           };
 
           const richContent = createRichTextContent(content, styles);
@@ -110,7 +107,7 @@ const elementsSlice = createSlice({
     addImageElement: (state, action: PayloadAction<{
       slideId: string;
       url: string;
-      source?: 'local' | 'external' | 'storage';
+      source?: "local" | "external" | "storage";
       x?: number;
       y?: number;
       width?: number;
@@ -120,7 +117,7 @@ const elementsSlice = createSlice({
       const {
         slideId,
         url,
-        source = 'local',
+        source = "local",
         x = 100,
         y = 100,
         width = 300,
@@ -141,7 +138,7 @@ const elementsSlice = createSlice({
         // Создаем новый элемент
         newElement = {
           id: generateId(),
-          type: 'image',
+          type: "image",
           url,
           source,
           x,
@@ -149,7 +146,7 @@ const elementsSlice = createSlice({
           width,
           height,
           date_created: Date.now(),
-          date_updated: Date.now(),
+          date_updated: Date.now()
         };
       }
 
@@ -226,7 +223,7 @@ const elementsSlice = createSlice({
 
       if (elements) {
         const element = elements.find(el => el.id === elementId);
-        if (element && element.type === 'text') {
+        if (element && element.type === "text") {
           const textElement = element as TextElement;
 
           Object.assign(textElement, updates);
@@ -237,7 +234,7 @@ const elementsSlice = createSlice({
               richContent.styles = { ...richContent.styles, ...updates.richTextStyles };
               textElement.richTextContent = JSON.stringify(richContent);
             } catch (error) {
-              console.error('Error updating rich text styles:', error);
+              console.error("Error updating rich text styles:", error);
             }
           }
 
@@ -250,7 +247,7 @@ const elementsSlice = createSlice({
               if (updates.fontSize) richContent.styles.fontSize = updates.fontSize;
               textElement.richTextContent = JSON.stringify(richContent);
             } catch (error) {
-              console.error('Error updating rich text colors/fonts:', error);
+              console.error("Error updating rich text colors/fonts:", error);
             }
           }
 
@@ -275,8 +272,8 @@ const elementsSlice = createSlice({
     },
 
     // Сброс всех элементов
-    resetElements: () => initialState,
-  },
+    resetElements: () => initialState
+  }
 });
 
 export const {
@@ -289,7 +286,7 @@ export const {
   updateTextElement,
   clearSlideElements,
   updateSlideElements,
-  resetElements,
+  resetElements
 } = elementsSlice.actions;
 
 export default elementsSlice.reducer;

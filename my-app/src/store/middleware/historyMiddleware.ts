@@ -1,9 +1,9 @@
-import type { Middleware } from '@reduxjs/toolkit';
-import type { RootState } from '../index';
+import type { Middleware } from "@reduxjs/toolkit";
+import type { RootState } from "../index";
 
 // Типы для группировки операций
 interface PendingOperation {
-  type: 'element-drag' | 'element-resize' | 'slide-drag';
+  type: "element-drag" | "element-resize" | "slide-drag";
   targetId: string;
   startState: any;
   startTime: number;
@@ -22,7 +22,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
     const state = store.getState();
 
     switch (pendingOp.type) {
-      case 'element-drag': {
+      case "element-drag": {
         const { targetId } = pendingOp;
         const activeSlideId = state.selection.activeSlideId;
         if (!activeSlideId) return;
@@ -37,22 +37,22 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
 
         if (hasChanged) {
           store.dispatch({
-            type: 'history/addToHistory',
+            type: "history/addToHistory",
             payload: {
-              type: 'UPDATE_ELEMENT_POSITION',
+              type: "UPDATE_ELEMENT_POSITION",
               payload: {
                 slideId: activeSlideId,
                 elementId: targetId,
                 previousX: pendingOp.startState.x,
                 previousY: pendingOp.startState.y,
                 newX: currentElement.x,
-                newY: currentElement.y,
+                newY: currentElement.y
               },
               timestamp: Date.now(),
               context: {
                 selectedSlideIds: state.selection.selectedSlideIds,
                 selectedElementIds: state.selection.selectedElementIds,
-                activeSlideId: state.selection.activeSlideId,
+                activeSlideId: state.selection.activeSlideId
               }
             }
           });
@@ -60,7 +60,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
         break;
       }
 
-      case 'element-resize': {
+      case "element-resize": {
         const { targetId } = pendingOp;
         const activeSlideId = state.selection.activeSlideId;
         if (!activeSlideId) return;
@@ -77,9 +77,9 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
 
         if (hasChanged) {
           store.dispatch({
-            type: 'history/addToHistory',
+            type: "history/addToHistory",
             payload: {
-              type: 'UPDATE_ELEMENT_SIZE',
+              type: "UPDATE_ELEMENT_SIZE",
               payload: {
                 slideId: activeSlideId,
                 elementId: targetId,
@@ -90,13 +90,13 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
                 newX: currentElement.x,
                 newY: currentElement.y,
                 newWidth: currentElement.width,
-                newHeight: currentElement.height,
+                newHeight: currentElement.height
               },
               timestamp: Date.now(),
               context: {
                 selectedSlideIds: state.selection.selectedSlideIds,
                 selectedElementIds: state.selection.selectedElementIds,
-                activeSlideId: state.selection.activeSlideId,
+                activeSlideId: state.selection.activeSlideId
               }
             }
           });
@@ -104,24 +104,24 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
         break;
       }
 
-      case 'slide-drag': {
+      case "slide-drag": {
         const slidesChanged = JSON.stringify(state.slides.slideOrder) !==
           JSON.stringify(pendingOp.startState.slideOrder);
 
         if (slidesChanged) {
           store.dispatch({
-            type: 'history/addToHistory',
+            type: "history/addToHistory",
             payload: {
-              type: 'REORDER_SLIDES',
+              type: "REORDER_SLIDES",
               payload: {
                 previousOrder: pendingOp.startState.slideOrder,
-                newOrder: state.slides.slideOrder,
+                newOrder: state.slides.slideOrder
               },
               timestamp: Date.now(),
               context: {
                 selectedSlideIds: state.selection.selectedSlideIds,
                 selectedElementIds: state.selection.selectedElementIds,
-                activeSlideId: state.selection.activeSlideId,
+                activeSlideId: state.selection.activeSlideId
               }
             }
           });
@@ -139,7 +139,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
     const result = next(action);
 
     switch (action.type) {
-      case 'elements/updateElementPosition': {
+      case "elements/updateElementPosition": {
         const { slideId, elementId } = action.payload;
         const key = `element-drag-${slideId}-${elementId}`;
 
@@ -149,13 +149,13 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
 
           if (element) {
             pendingOperations.set(key, {
-              type: 'element-drag',
+              type: "element-drag",
               targetId: elementId,
               startState: {
                 x: element.x,
                 y: element.y
               },
-              startTime: Date.now(),
+              startTime: Date.now()
             });
           }
         }
@@ -168,7 +168,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
         break;
       }
 
-      case 'elements/updateElementSize': {
+      case "elements/updateElementSize": {
         const { slideId, elementId } = action.payload;
         const key = `element-resize-${slideId}-${elementId}`;
 
@@ -178,7 +178,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
 
           if (element) {
             pendingOperations.set(key, {
-              type: 'element-resize',
+              type: "element-resize",
               targetId: elementId,
               startState: {
                 x: element.x,
@@ -186,7 +186,7 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
                 width: element.width,
                 height: element.height
               },
-              startTime: Date.now(),
+              startTime: Date.now()
             });
           }
         }
@@ -199,17 +199,17 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
         break;
       }
 
-      case 'slides/reorderSlides': {
-        const key = 'slide-drag';
+      case "slides/reorderSlides": {
+        const key = "slide-drag";
 
         if (!pendingOperations.has(key)) {
           pendingOperations.set(key, {
-            type: 'slide-drag',
-            targetId: 'slides',
+            type: "slide-drag",
+            targetId: "slides",
             startState: {
               slideOrder: [...state.slides.slideOrder]
             },
-            startTime: Date.now(),
+            startTime: Date.now()
           });
         }
 
@@ -222,15 +222,15 @@ export const historyMiddleware: Middleware<{}, RootState> = (store) => {
       }
 
       // Принудительно завершаем операции при других действиях
-      case 'presentation/updateTitle':
-      case 'slides/addSlide':
-      case 'slides/deleteSlide':
-      case 'elements/addTextElement':
-      case 'elements/addImageElement':
-      case 'elements/deleteElement':
-      case 'slides/updateSlideBackground':
-      case 'history/undo':
-      case 'history/redo': {
+      case "presentation/updateTitle":
+      case "slides/addSlide":
+      case "slides/deleteSlide":
+      case "elements/addTextElement":
+      case "elements/addImageElement":
+      case "elements/deleteElement":
+      case "slides/updateSlideBackground":
+      case "history/undo":
+      case "history/redo": {
         pendingOperations.forEach((_, key) => {
           const timer = timers.get(key);
           if (timer) {

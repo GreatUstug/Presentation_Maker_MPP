@@ -1,11 +1,10 @@
 // src/store/middleware/i18nMiddleware.ts
-import type { Middleware } from '@reduxjs/toolkit';
-import { setLanguage } from '../slices/i18nSlice';
+import type { Middleware } from "@reduxjs/toolkit";
 
 export const i18nMiddleware: Middleware = (store) => (next) => (action) => {
   const result = next(action);
 
-  if (action.type === 'i18n/setLanguage') {
+  if (action.type === "i18n/setLanguage") {
     // Обновляем direction на HTML элементе
     const state = store.getState();
     document.documentElement.dir = state.i18n.direction;

@@ -7,7 +7,7 @@ export interface TextStyles {
   fontFamily?: string;
   color?: string;
   backgroundColor?: string;
-  textAlign?: 'left' | 'center' | 'right' | 'justify';
+  textAlign?: "left" | "center" | "right" | "justify";
   pdfFontFamily?: string; // Новое поле: PDF-совместимый шрифт
 }
 
@@ -19,41 +19,41 @@ export interface RichTextContent {
 
 // Функция для получения PDF-совместимого шрифта
 export function getSafePDFFont(fontFamily?: string): string {
-  if (!fontFamily) return 'helvetica';
+  if (!fontFamily) return "helvetica";
 
   const font = fontFamily.toLowerCase();
 
   const fontMapping: { [key: string]: string } = {
-    'arial': 'helvetica',
-    'helvetica': 'helvetica',
-    'times': 'times',
-    'times new roman': 'times',
-    'courier': 'courier',
-    'courier new': 'courier',
-    'verdana': 'helvetica',
-    'tahoma': 'helvetica',
-    'georgia': 'times',
-    'palatino': 'times',
-    'garamond': 'times',
-    'comic sans ms': 'helvetica',
-    'impact': 'helvetica',
-    'lucida sans unicode': 'helvetica',
-    'lucida console': 'courier',
-    'trebuchet ms': 'helvetica',
-    'futura': 'helvetica',
-    'roboto': 'helvetica',
-    'open sans': 'helvetica',
-    'lato': 'helvetica',
-    'montserrat': 'helvetica',
-    'poppins': 'helvetica',
-    'raleway': 'helvetica',
-    'ubuntu': 'helvetica',
-    'playfair display': 'times',
-    'oswald': 'helvetica',
-    'source sans pro': 'helvetica',
-    'pt sans': 'helvetica',
-    'pt serif': 'times',
-    'merriweather': 'times',
+    "arial": "helvetica",
+    "helvetica": "helvetica",
+    "times": "times",
+    "times new roman": "times",
+    "courier": "courier",
+    "courier new": "courier",
+    "verdana": "helvetica",
+    "tahoma": "helvetica",
+    "georgia": "times",
+    "palatino": "times",
+    "garamond": "times",
+    "comic sans ms": "helvetica",
+    "impact": "helvetica",
+    "lucida sans unicode": "helvetica",
+    "lucida console": "courier",
+    "trebuchet ms": "helvetica",
+    "futura": "helvetica",
+    "roboto": "helvetica",
+    "open sans": "helvetica",
+    "lato": "helvetica",
+    "montserrat": "helvetica",
+    "poppins": "helvetica",
+    "raleway": "helvetica",
+    "ubuntu": "helvetica",
+    "playfair display": "times",
+    "oswald": "helvetica",
+    "source sans pro": "helvetica",
+    "pt sans": "helvetica",
+    "pt serif": "times",
+    "merriweather": "times"
   };
 
   if (fontMapping[font]) {
@@ -66,21 +66,21 @@ export function getSafePDFFont(fontFamily?: string): string {
     }
   }
 
-  const standardFonts = ['helvetica', 'times', 'courier'];
+  const standardFonts = ["helvetica", "times", "courier"];
   for (const standardFont of standardFonts) {
     if (font.includes(standardFont)) {
       return standardFont;
     }
   }
 
-  return 'helvetica';
+  return "helvetica";
 }
 
 // Безопасное преобразование HTML в текст
 export function htmlToPlainText(html: string): string {
-  const tempDiv = document.createElement('div');
+  const tempDiv = document.createElement("div");
   tempDiv.innerHTML = html;
-  return tempDiv.textContent || tempDiv.innerText || '';
+  return tempDiv.textContent || tempDiv.innerText || "";
 }
 
 // Безопасное создание HTML из текста и стилей
@@ -88,7 +88,7 @@ export function createHtmlContent(text: string, styles: TextStyles = {}): string
   let html = text;
 
   // Заменяем переносы строк на <br>
-  html = html.replace(/\n/g, '<br>');
+  html = html.replace(/\n/g, "<br>");
 
   // Применяем стили через теги
   if (styles.bold) html = `<strong>${html}</strong>`;
@@ -105,7 +105,7 @@ export function createHtmlContent(text: string, styles: TextStyles = {}): string
   if (styles.textAlign) styleAttributes.push(`text-align: ${styles.textAlign}`);
 
   if (styleAttributes.length > 0) {
-    html = `<span style="${styleAttributes.join('; ')}">${html}</span>`;
+    html = `<span style="${styleAttributes.join("; ")}">${html}</span>`;
   }
 
   return html;
@@ -113,7 +113,7 @@ export function createHtmlContent(text: string, styles: TextStyles = {}): string
 
 // Парсинг HTML для получения стилей
 export function parseHtmlStyles(html: string): TextStyles {
-  const tempDiv = document.createElement('div');
+  const tempDiv = document.createElement("div");
   tempDiv.innerHTML = html;
 
   const firstElement = tempDiv.firstElementChild || tempDiv;
@@ -122,37 +122,37 @@ export function parseHtmlStyles(html: string): TextStyles {
   const styles: TextStyles = {};
 
   // Проверяем наличие тегов
-  styles.bold = html.includes('<strong>') || html.includes('<b>') ||
-    computedStyle.fontWeight === 'bold' ||
-    computedStyle.fontWeight === '700';
+  styles.bold = html.includes("<strong>") || html.includes("<b>") ||
+    computedStyle.fontWeight === "bold" ||
+    computedStyle.fontWeight === "700";
 
-  styles.italic = html.includes('<em>') || html.includes('<i>') ||
-    computedStyle.fontStyle === 'italic';
+  styles.italic = html.includes("<em>") || html.includes("<i>") ||
+    computedStyle.fontStyle === "italic";
 
-  styles.underline = html.includes('<u>') ||
-    computedStyle.textDecoration.includes('underline');
+  styles.underline = html.includes("<u>") ||
+    computedStyle.textDecoration.includes("underline");
 
   // Получаем стили из computedStyle
-  if (computedStyle.fontFamily && computedStyle.fontFamily !== 'initial') {
-    styles.fontFamily = computedStyle.fontFamily.split(',')[0].replace(/['"]/g, '');
+  if (computedStyle.fontFamily && computedStyle.fontFamily !== "initial") {
+    styles.fontFamily = computedStyle.fontFamily.split(",")[0].replace(/['"]/g, "");
   }
 
-  if (computedStyle.fontSize && computedStyle.fontSize !== 'initial') {
+  if (computedStyle.fontSize && computedStyle.fontSize !== "initial") {
     const fontSize = parseFloat(computedStyle.fontSize);
     if (!isNaN(fontSize)) styles.fontSize = fontSize;
   }
 
-  if (computedStyle.color && computedStyle.color !== 'initial') {
+  if (computedStyle.color && computedStyle.color !== "initial") {
     styles.color = computedStyle.color;
   }
 
-  if (computedStyle.backgroundColor && computedStyle.backgroundColor !== 'initial' &&
-    computedStyle.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+  if (computedStyle.backgroundColor && computedStyle.backgroundColor !== "initial" &&
+    computedStyle.backgroundColor !== "rgba(0, 0, 0, 0)") {
     styles.backgroundColor = computedStyle.backgroundColor;
   }
 
-  if (computedStyle.textAlign && computedStyle.textAlign !== 'initial') {
-    styles.textAlign = computedStyle.textAlign as TextStyles['textAlign'];
+  if (computedStyle.textAlign && computedStyle.textAlign !== "initial") {
+    styles.textAlign = computedStyle.textAlign as TextStyles["textAlign"];
   }
 
   // Добавляем PDF-совместимый шрифт
@@ -179,7 +179,7 @@ export function createRichTextContent(
   return {
     html,
     styles,
-    plainText,
+    plainText
   };
 }
 
@@ -192,7 +192,7 @@ export function deserializeRichText(serialized: string): RichTextContent | null 
   try {
     return JSON.parse(serialized);
   } catch (error) {
-    console.error('Error deserializing rich text:', error);
+    console.error("Error deserializing rich text:", error);
     return null;
   }
 }
@@ -201,22 +201,22 @@ export function deserializeRichText(serialized: string): RichTextContent | null 
 export function safeRenderHtml(html: string): string {
   // Удаляем опасные теги и атрибуты
   const sanitized = html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/on\w+="[^"]*"/g, '')
-    .replace(/on\w+='[^']*'/g, '')
-    .replace(/javascript:/gi, '')
-    .replace(/data:/gi, '');
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/on\w+="[^"]*"/g, "")
+    .replace(/on\w+='[^']*'/g, "")
+    .replace(/javascript:/gi, "")
+    .replace(/data:/gi, "");
 
   return sanitized;
 }
 
 // Получение простого текста из RichTextContent
 export function getPlainTextFromRichText(richTextContent?: string): string {
-  if (!richTextContent) return '';
+  if (!richTextContent) return "";
 
   try {
     const parsed = JSON.parse(richTextContent);
-    return parsed.plainText || htmlToPlainText(parsed.html || '');
+    return parsed.plainText || htmlToPlainText(parsed.html || "");
   } catch (error) {
     return richTextContent;
   }

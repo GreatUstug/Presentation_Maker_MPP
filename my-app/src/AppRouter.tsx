@@ -1,15 +1,14 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Provider, useSelector } from 'react-redux';
-import { store } from './store/';
-import App from './App.tsx';
-import PlayerScreen from './components/PlayerScreen/PlayerScreen';
-import AuthScreen from './components/Auth/AuthScreen';
-import PresentationList from './components/PresentationList/PresentationList';
-import Header from './components/Header/Header';
-import { useNavigate } from 'react-router-dom';
-import { useTranslation } from './hooks/useTranslation';
-import './components/styles/global.css';
+import React from "react";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Provider, useSelector } from "react-redux";
+import { store } from "./store/";
+import App from "./App.tsx";
+import PlayerScreen from "./components/PlayerScreen/PlayerScreen";
+import AuthScreen from "./components/Auth/AuthScreen";
+import PresentationList from "./components/PresentationList/PresentationList";
+import Header from "./components/Header/Header";
+import { useTranslation } from "./hooks/useTranslation";
+import "./components/styles/global.css";
 
 // Защищенные маршруты
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -28,16 +27,17 @@ const PresentationListPage = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const handleTitleChange = () => {}; // Не используется на этой странице
+  const handleTitleChange = () => {
+  }; // Не используется на этой странице
 
   const handleLogout = async () => {
-    navigate('/auth');
+    navigate("/auth");
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh" }}>
       <Header
-        title={t('presentations.myPresentations')}
+        title={t("presentations.myPresentations")}
         onTitleChange={handleTitleChange}
         user={authState.user}
         onLogout={handleLogout}

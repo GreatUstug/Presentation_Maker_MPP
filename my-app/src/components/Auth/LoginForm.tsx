@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { loginUser, clearError } from '../../store/slices/authSlice';
-import styles from './AuthScreen.module.css';
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "../../hooks/useTranslation"; // Добавить
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { clearError, loginUser } from "../../store/slices/authSlice";
+import styles from "./AuthScreen.module.css";
 
 interface LoginFormProps {
   onSwitchToRegister: () => void;
@@ -14,8 +14,8 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
   const { loading, error } = useAppSelector((state) => state.auth);
 
   const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+    email: "",
+    password: ""
   });
 
   useEffect(() => {
@@ -34,26 +34,26 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
     try {
       await dispatch(loginUser({
         email: formData.email,
-        password: formData.password,
+        password: formData.password
       })).unwrap();
     } catch (error) {
-      console.error('Login error:', error);
+      console.error("Login error:", error);
     }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value,
+      [e.target.name]: e.target.value
     });
   };
 
   return (
     <div className={styles.authForm}>
-      <h2>{t('auth.title')}</h2>
+      <h2>{t("auth.title")}</h2>
       <form onSubmit={handleSubmit}>
         <div className={styles.formGroup}>
-          <label htmlFor="email">{t('auth.email')}</label>
+          <label htmlFor="email">{t("auth.email")}</label>
           <input
             type="email"
             id="email"
@@ -61,13 +61,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
             value={formData.email}
             onChange={handleChange}
             required
-            placeholder={t('auth.emailPlaceholder')} /* Добавить перевод */
+            placeholder={t("auth.emailPlaceholder")} /* Добавить перевод */
             disabled={loading}
           />
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="password">{t('auth.password')}</label>
+          <label htmlFor="password">{t("auth.password")}</label>
           <input
             type="password"
             id="password"
@@ -75,32 +75,33 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSwitchToRegister }) => {
             value={formData.password}
             onChange={handleChange}
             required
-            placeholder={t('auth.passwordPlaceholder')} /* Добавить перевод */
+            placeholder={t("auth.passwordPlaceholder")} /* Добавить перевод */
             disabled={loading}
             minLength={8}
           />
         </div>
 
-        {error && <div className={styles.error}>{error === 'Invalid credentials' ? t('auth.errors.invalidCredentials') : t('auth.errors.generic')}</div>}
+        {error && <div
+          className={styles.error}>{error === "Invalid credentials" ? t("auth.errors.invalidCredentials") : t("auth.errors.generic")}</div>}
 
         <button
           type="submit"
           className={styles.submitButton}
           disabled={loading || !formData.email || !formData.password}
         >
-          {loading ? t('app.loading') : t('auth.login')}
+          {loading ? t("app.loading") : t("auth.login")}
         </button>
       </form>
 
       <div className={styles.switchForm}>
-        <p>{t('auth.noAccountQuestion')} </p> /* Добавить перевод */
+        <p>{t("auth.noAccountQuestion")} </p> /* Добавить перевод */
         <button
           type="button"
           className={styles.switchButton}
           onClick={onSwitchToRegister}
           disabled={loading}
         >
-          {t('auth.registerButton')}
+          {t("auth.registerButton")}
         </button>
       </div>
     </div>

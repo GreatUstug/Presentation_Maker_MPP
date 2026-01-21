@@ -1,7 +1,7 @@
 // presentationSlice.ts
-import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from "@reduxjs/toolkit";
-import { ID } from '../../appwrite/config.ts';
+import { createSlice } from "@reduxjs/toolkit";
+import { ID } from "../../appwrite/config.ts";
 
 interface PresentationState {
   id: string;
@@ -13,14 +13,14 @@ interface PresentationState {
 
 const initialState: PresentationState = {
   id: ID.unique(),
-  title: 'Новая презентация',
+  title: "Новая презентация",
   currentSlideId: null,
   date_created: Date.now(),
-  date_updated: Date.now(),
+  date_updated: Date.now()
 };
 
 const presentationSlice = createSlice({
-  name: 'presentation',
+  name: "presentation",
   initialState,
   reducers: {
     updatePresentationId: (state, action: PayloadAction<string>) => {
@@ -45,8 +45,8 @@ const presentationSlice = createSlice({
       state.date_updated = Date.now();
     },
 
-    resetPresentationState: () => initialState,
-  },
+    resetPresentationState: () => initialState
+  }
 });
 
 export const {
@@ -55,7 +55,7 @@ export const {
   setCurrentSlideId,
   setActiveSlide,
   updatePresentationDate,
-  resetPresentationState,
+  resetPresentationState
 } = presentationSlice.actions;
 
 export default presentationSlice.reducer;

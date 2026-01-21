@@ -1,6 +1,6 @@
 // src/hooks/usePresentationKeyboard.tsx
-import { useCallback, useEffect } from 'react';
-import { useAppSelector } from '../store/hooks';
+import { useCallback, useEffect } from "react";
+import { useAppSelector } from "../store/hooks";
 
 interface KeyboardHandlers {
   onUndo?: () => void;
@@ -35,7 +35,7 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
     // Ctrl/Meta комбинации
     if (ctrlKey || metaKey) {
       switch (key.toLowerCase()) {
-        case 'z':
+        case "z":
           if (shiftKey && handlers.onRedo && historyState.future.length > 0) {
             event.preventDefault();
             handlers.onRedo();
@@ -45,49 +45,49 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
           }
           break;
 
-        case 'y':
+        case "y":
           if (handlers.onRedo && historyState.future.length > 0) {
             event.preventDefault();
             handlers.onRedo();
           }
           break;
 
-        case 's':
+        case "s":
           if (handlers.onSave) {
             event.preventDefault();
             handlers.onSave();
           }
           break;
 
-        case 'a':
+        case "a":
           if (handlers.onSelectAll) {
             event.preventDefault();
             handlers.onSelectAll();
           }
           break;
 
-        case 'd':
+        case "d":
           if (handlers.onDeselectAll) {
             event.preventDefault();
             handlers.onDeselectAll();
           }
           break;
 
-        case 'n':
+        case "n":
           if (handlers.onAddSlide) {
             event.preventDefault();
             handlers.onAddSlide();
           }
           break;
 
-        case 't':
+        case "t":
           if (handlers.onAddText) {
             event.preventDefault();
             handlers.onAddText();
           }
           break;
 
-        case 'i':
+        case "i":
           if (handlers.onAddImage) {
             event.preventDefault();
             handlers.onAddImage();
@@ -98,26 +98,26 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
 
     // Клавиши без модификаторов
     switch (key) {
-      case 'Delete':
-      case 'Backspace':
+      case "Delete":
+      case "Backspace":
         if (handlers.onDelete && (selectionState.selectedElementIds.length > 0 || selectionState.selectedSlideIds.length > 0)) {
           event.preventDefault();
           handlers.onDelete();
         }
         break;
 
-      case 'Escape':
+      case "Escape":
         if (handlers.onEscape) {
           event.preventDefault();
           handlers.onEscape();
         }
         break;
 
-      case 'ArrowLeft':
+      case "ArrowLeft":
         // Навигация по слайдам (можно добавить)
         break;
 
-      case 'ArrowRight':
+      case "ArrowRight":
         // Навигация по слайдам (можно добавить)
         break;
     }
@@ -125,10 +125,10 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
 
   // Регистрация обработчика клавиатуры
   useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [handleKeyDown]);
 
@@ -142,6 +142,6 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
     canRedo,
     canDelete,
     // Возвращаем функцию handleKeyDown для ручной обработки, если нужно
-    handleKeyDown,
+    handleKeyDown
   };
 }

@@ -7,7 +7,7 @@ export const moveElement = (
   slide: Slide,
   elementId: string,
   newX: number,
-  newY: number,
+  newY: number
 ): { updatedSlide: Slide; command: Command } | null => {
   const elementIndex = slide.elements.findIndex((e) => e.id === elementId);
   if (elementIndex === -1) return null;
@@ -18,7 +18,7 @@ export const moveElement = (
     ...oldElement,
     x: newX,
     y: newY,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const updatedElements = [...slide.elements];
@@ -27,7 +27,7 @@ export const moveElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -38,9 +38,9 @@ export const moveElement = (
       oldX: oldElement.x,
       oldY: oldElement.y,
       newX,
-      newY,
+      newY
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };
@@ -51,7 +51,7 @@ export const resizeElement = (
   elementId: string,
   newWidth: number,
   newHeight: number,
-  direction: ResizeDirection,
+  direction: ResizeDirection
 ): { updatedSlide: Slide; command: Command } | null => {
   const elementIndex = slide.elements.findIndex((e) => e.id === elementId);
   if (elementIndex === -1) return null;
@@ -78,7 +78,7 @@ export const resizeElement = (
     y: newY,
     width: newWidth,
     height: newHeight,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const updatedElements = [...slide.elements];
@@ -87,7 +87,7 @@ export const resizeElement = (
   const updatedSlide: Slide = {
     ...slide,
     elements: updatedElements,
-    date_updated: Date.now(),
+    date_updated: Date.now()
   };
 
   const command: Command = {
@@ -103,9 +103,9 @@ export const resizeElement = (
       newY,
       newWidth,
       newHeight,
-      direction,
+      direction
     },
-    timestamp: Date.now(),
+    timestamp: Date.now()
   };
 
   return { updatedSlide, command };

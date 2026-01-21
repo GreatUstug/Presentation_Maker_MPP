@@ -1,7 +1,7 @@
-import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
-import type { Slide, Background } from '../../types/slides.ts';
-import generateId from '../../utils/generateId';
+import type { PayloadAction } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
+import type { Background, Slide } from "../../types/slides.ts";
+import generateId from "../../utils/generateId";
 
 interface SlidesState {
   slides: Slide[];
@@ -13,16 +13,16 @@ const createEmptySlide = (): Slide => ({
   background: null,
   elements: [],
   date_created: Date.now(),
-  date_updated: Date.now(),
+  date_updated: Date.now()
 });
 
 const initialState: SlidesState = {
   slides: [createEmptySlide()],
-  slideOrder: [], // Будет заполнено после создания первого слайда
+  slideOrder: [] // Будет заполнено после создания первого слайда
 };
 
 const slidesSlice = createSlice({
-  name: 'slides',
+  name: "slides",
   initialState,
   reducers: {
     // Инициализация порядка слайдов
@@ -85,7 +85,7 @@ const slidesSlice = createSlice({
     // Обновление слайда
     updateSlide: (state, action: PayloadAction<{
       slideId: string;
-      updates: Partial<Omit<Slide, 'id'>>;
+      updates: Partial<Omit<Slide, "id">>;
     }>) => {
       const { slideId, updates } = action.payload;
       const slide = state.slides.find(s => s.id === slideId);
@@ -115,8 +115,8 @@ const slidesSlice = createSlice({
       const newSlide = createEmptySlide();
       state.slides = [newSlide];
       state.slideOrder = [newSlide.id];
-    },
-  },
+    }
+  }
 });
 
 export const {
@@ -127,7 +127,7 @@ export const {
   reorderSlides,
   updateSlide,
   updateAllSlides,
-  resetSlides,
+  resetSlides
 } = slidesSlice.actions;
 
 export default slidesSlice.reducer;

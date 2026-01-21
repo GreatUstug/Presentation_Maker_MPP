@@ -1,22 +1,22 @@
 // src/hooks/useBackgroundEditor.ts
 
-import { useState, useCallback } from 'react';
-import type { Presentation } from '../types/presentation';
-import type { Slide } from '../types/slides';
+import { useCallback, useState } from "react";
+import type { Presentation } from "../types/presentation";
+import type { Slide } from "../types/slides";
 import {
-  updateSlideBackgroundToColor,
   clearSlideBackground,
+  updateSlideBackgroundToColor,
   updateSlideBackgroundToGradient,
-  updateSlideBackgroundToImage,
+  updateSlideBackgroundToImage
 } from "../utils/slideBackground.ts";
-import { appwriteService } from '../services/appwriteService';
+import { appwriteService } from "../services/appwriteService";
 
 export interface BackgroundData {
-  type: 'color' | 'image' | 'gradient' | 'clear';
+  type: "color" | "image" | "gradient" | "clear";
   value?: string;
   url?: string;
   colors?: string[];
-  direction?: 'horizontal' | 'vertical' | 'radial';
+  direction?: "horizontal" | "vertical" | "radial";
   file?: File; // Для загрузки изображений
 }
 
@@ -54,30 +54,30 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
 
     try {
       switch (newBackgroundData.type) {
-        case 'color':
+        case "color":
           if (newBackgroundData.value) {
             const result = updateSlideBackgroundToColor(currentSlide, newBackgroundData.value);
             updatedSlide = result.updatedSlide;
           }
           break;
-        case 'image':
+        case "image":
           if (newBackgroundData.file) {
             // Загружаем изображение в Storage
             const url = await appwriteService.uploadImage(newBackgroundData.file);
-            const result = updateSlideBackgroundToImage(currentSlide, url, 'storage');
+            const result = updateSlideBackgroundToImage(currentSlide, url, "storage");
             updatedSlide = result.updatedSlide;
           } else if (newBackgroundData.url) {
-            const result = updateSlideBackgroundToImage(currentSlide, newBackgroundData.url, 'external');
+            const result = updateSlideBackgroundToImage(currentSlide, newBackgroundData.url, "external");
             updatedSlide = result.updatedSlide;
           }
           break;
-        case 'gradient':
+        case "gradient":
           if (newBackgroundData.colors) {
             const result = updateSlideBackgroundToGradient(currentSlide, newBackgroundData.colors, newBackgroundData.direction);
             updatedSlide = result.updatedSlide;
           }
           break;
-        case 'clear':
+        case "clear":
           const result = clearSlideBackground(currentSlide);
           updatedSlide = result.updatedSlide;
           break;
@@ -96,7 +96,7 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
       return {
         ...currentPresentation,
         slides: updatedSlides,
-        date_updated: Date.now(),
+        date_updated: Date.now()
       };
     } catch (error) {
       console.error("applyBackground: Error applying background:", error);
@@ -108,7 +108,7 @@ const useBackgroundEditor = (): UseBackgroundEditorReturn => {
     isModalOpen,
     openModal,
     closeModal,
-    applyBackground,
+    applyBackground
   };
 };
 

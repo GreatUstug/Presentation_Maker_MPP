@@ -1,41 +1,26 @@
-import React, { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useParams } from 'react-router-dom';
-import Header from './components/Header/Header';
-import ToolBar from './components/ToolBar/ToolBar';
-import BodyPresentationMaker from './components/BodyPresentationMaker/BodyPresentationMaker';
-import BackgroundEditorModal from './components/BackgroundEditorModal/BackgroundEditorModal';
-import { usePresentation } from './hooks/';
-import { useModal } from './hooks/';
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate, useParams } from "react-router-dom";
+import Header from "./components/Header/Header";
+import ToolBar from "./components/ToolBar/ToolBar";
+import BodyPresentationMaker from "./components/BodyPresentationMaker/BodyPresentationMaker";
+import BackgroundEditorModal from "./components/BackgroundEditorModal/BackgroundEditorModal";
+import { useModal, usePresentation } from "./hooks/";
 import { useTranslation } from "./hooks/useTranslation";
-import { logoutUser } from './store/slices/authSlice';
-import { appwriteService } from './services/appwriteService';
+import { logoutUser } from "./store/slices/authSlice";
+import { appwriteService } from "./services/appwriteService";
 import {
-  updatePresentationId,
-  updateTitle,
   setCurrentSlideId,
-  updatePresentationDate
-} from './store/slices/presentationSlice';
-import {
-  updateAllSlides,
-  reorderSlides,
-  addSlide,
-  resetSlides
-} from './store/slices/slidesSlice';
-import {
-  updateSlideElements,
-  resetElements
-} from './store/slices/elementsSlice';
-import {
-  updateHistory,
-  resetHistory
-} from './store/slices/historySlice';
-import {
-  setActiveSlide,
-  resetSelection
-} from './store/slices/selectionSlice';
-import type { RootState } from './store/';
-import './components/styles/global.css';
+  updatePresentationDate,
+  updatePresentationId,
+  updateTitle
+} from "./store/slices/presentationSlice";
+import { addSlide, reorderSlides, resetSlides, updateAllSlides } from "./store/slices/slidesSlice";
+import { resetElements, updateSlideElements } from "./store/slices/elementsSlice";
+import { resetHistory, updateHistory } from "./store/slices/historySlice";
+import { resetSelection, setActiveSlide } from "./store/slices/selectionSlice";
+import type { RootState } from "./store/";
+import "./components/styles/global.css";
 
 function App() {
   const dispatch = useDispatch();
@@ -66,7 +51,7 @@ function App() {
     handleApplyBackground,
     handleAddImage,
     handleAddTextElement,
-    getCurrentSlide,
+    getCurrentSlide
   } = usePresentation();
 
   const backgroundModal = useModal();
@@ -75,7 +60,7 @@ function App() {
   // Проверка авторизации
   useEffect(() => {
     if (!isAuthenticated) {
-      navigate('/auth');
+      navigate("/auth");
     }
   }, [isAuthenticated, navigate]);
 
@@ -93,15 +78,15 @@ function App() {
       setIsLoading(true);
       setPresentationNotFound(false);
 
-      console.log('Попытка загрузить презентацию:', id);
+      console.log("Попытка загрузить презентацию:", id);
 
       // Пытаемся загрузить презентацию из БД
       const loadedPresentation = await appwriteService.getPresentation(id);
 
       // Проверяем доступ
       if (loadedPresentation.user_id !== user?.id) {
-        alert('У вас нет доступа к этой презентации');
-        navigate('/presentations');
+        alert("У вас нет доступа к этой презентации");
+        navigate("/presentations");
         return;
       }
 
@@ -109,21 +94,21 @@ function App() {
       restorePresentationState(loadedPresentation);
 
       setHasLoadedPresentation(true);
-      console.log('Презентация загружена успешно');
+      console.log("Презентация загружена успешно");
 
     } catch (error: any) {
-      console.error('Ошибка загрузки:', error);
+      console.error("Ошибка загрузки:", error);
 
       // Проверяем, это ошибка "не найдено" или другая
-      if (error.message && error.message.includes('could not be found')) {
-        console.log('Презентация не найдена в БД, создаем новую');
+      if (error.message && error.message.includes("could not be found")) {
+        console.log("Презентация не найдена в БД, создаем новую");
         setPresentationNotFound(true);
 
         // Создаем новую презентацию с этим ID
         await createNewPresentation(id);
       } else {
-        alert('Не удалось загрузить презентацию');
-        navigate('/presentations');
+        alert("Не удалось загрузить презентацию");
+        navigate("/presentations");
       }
     } finally {
       setIsLoading(false);
@@ -140,7 +125,7 @@ function App() {
 
       // Устанавливаем ID и заголовок
       dispatch(updatePresentationId(id));
-      dispatch(updateTitle('Новая презентация'));
+      dispatch(updateTitle("Новая презентация"));
       dispatch(updatePresentationDate());
 
       // Добавляем первый слайд
@@ -149,14 +134,14 @@ function App() {
       // Создаем структуру презентации для сохранения
       const newPresentation = {
         id,
-        title: 'Новая презентация',
+        title: "Новая презентация",
         slides: [
           {
             id: `slide_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             background: null,
             elements: [],
             date_created: Date.now(),
-            date_updated: Date.now(),
+            date_updated: Date.now()
           }
         ],
         history: {
@@ -172,20 +157,20 @@ function App() {
         },
         user_id: user?.id,
         date_created: Date.now(),
-        date_updated: Date.now(),
+        date_updated: Date.now()
       };
 
       // Сохраняем в БД
-      console.log('Создание новой презентации в БД с ID:', id);
+      console.log("Создание новой презентации в БД с ID:", id);
       await appwriteService.savePresentation(newPresentation);
 
       setHasLoadedPresentation(true);
-      console.log('Новая презентация создана и сохранена');
+      console.log("Новая презентация создана и сохранена");
 
     } catch (error) {
-      console.error('Ошибка создания новой презентации:', error);
-      alert('Не удалось создать презентацию. Попробуйте еще раз.');
-      navigate('/presentations');
+      console.error("Ошибка создания новой презентации:", error);
+      alert("Не удалось создать презентацию. Попробуйте еще раз.");
+      navigate("/presentations");
     }
   };
 
@@ -243,9 +228,9 @@ function App() {
       await dispatch(logoutUser() as any);
       // При выходе сбрасываем состояние
       resetPresentationState();
-      navigate('/auth');
+      navigate("/auth");
     } catch (error) {
-      console.error('Ошибка выхода:', error);
+      console.error("Ошибка выхода:", error);
     } finally {
       setIsSaving(false);
     }
@@ -274,7 +259,7 @@ function App() {
         break;
       case "playPresentation":
         if (presentation.slides.length === 0) {
-          alert(t('tips.addSlides'));
+          alert(t("tips.addSlides"));
           return;
         }
         navigate(`/player/${presentation.id}`);
@@ -288,7 +273,7 @@ function App() {
     return (
       <div className="loading-screen">
         <div className="spinner"></div>
-        <p>{presentationNotFound ? 'Создание новой презентации...' : t('app.loading')}</p>
+        <p>{presentationNotFound ? "Создание новой презентации..." : t("app.loading")}</p>
       </div>
     );
   }

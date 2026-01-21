@@ -1,17 +1,17 @@
-import type { Middleware } from '@reduxjs/toolkit';
-import { updateSystemTheme } from '../slices/themeSlice';
+import type { Middleware } from "@reduxjs/toolkit";
+import { updateSystemTheme } from "../slices/themeSlice";
 
 export const themeMiddleware: Middleware = (store) => (next) => (action) => {
   const result = next(action);
 
-  if (action.type === 'theme/setTheme' && action.payload === 'system') {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  if (action.type === "theme/setTheme" && action.payload === "system") {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
     const handleChange = (e: MediaQueryListEvent) => {
       store.dispatch(updateSystemTheme());
     };
 
-    mediaQuery.addEventListener('change', handleChange);
+    mediaQuery.addEventListener("change", handleChange);
 
   }
 
