@@ -1,16 +1,13 @@
-// services/appwriteService.ts
-import { ID, storage, databases, account } from '../appwrite/config';
+import { ID, storage, databases, account, Query } from '../appwrite/config';
 import type { Presentation } from '../types/presentation';
 
 const DATABASE_ID = '692817b60037d4f46133';
 const COLLECTION_ID = 'presentations';
 const BUCKET_ID = 'images';
 
-// Флаги для отслеживания состояния сессии
 let isSessionInitialized = false;
 let isLoggingOut = false;
 
-// Функция валидации презентации
 function validatePresentation(presentation: Presentation): { isValid: boolean; errors: string[] } {
   const errors: string[] = [];
 
@@ -33,7 +30,6 @@ function validatePresentation(presentation: Presentation): { isValid: boolean; e
         errors.push(`Slide ${index + 1} has invalid elements`);
       }
 
-      // Валидация элементов слайда
       slide.elements.forEach((element, elementIndex) => {
         if (!element.id) {
           errors.push(`Element ${elementIndex + 1} in slide ${index + 1} has no ID`);
@@ -59,7 +55,6 @@ function validatePresentation(presentation: Presentation): { isValid: boolean; e
   };
 }
 
-// Функция санитаризации данных
 function sanitizePresentation(presentation: Presentation): Presentation {
   return {
     ...presentation,
@@ -67,13 +62,10 @@ function sanitizePresentation(presentation: Presentation): Presentation {
       ...slide,
       elements: slide.elements.map(element => ({
         ...element,
-        // Очистка потенциально опасных данных
         id: element.id?.toString().replace(/[^a-zA-Z0-9_-]/g, '') || generateId(),
-        // Для текстовых элементов - базовый XSS protection
         ...(element.type === 'text' && {
           content: element.content?.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') || ''
         }),
-        // Гарантируем числовые значения
         x: Number(element.x) || 0,
         y: Number(element.y) || 0,
         width: Number(element.width) || 100,
@@ -85,12 +77,10 @@ function sanitizePresentation(presentation: Presentation): Presentation {
   };
 }
 
-// Вспомогательная функция для генерации ID
 function generateId(): string {
   return Math.random().toString(36).substring(2, 9);
 }
 
-// Метод для загрузки как Data URL
 async function uploadImageAsDataURL(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -107,7 +97,6 @@ async function uploadImageAsDataURL(file: File): Promise<string> {
 }
 
 export const appwriteService = {
-  // Метод для установки флага логаута
   setLoggingOut: (loggingOut: boolean) => {
     isLoggingOut = loggingOut;
     if (loggingOut) {
@@ -115,25 +104,20 @@ export const appwriteService = {
     }
   },
 
-  // ОБНОВЛЕНО: Упрощенная проверка сессии - только для аутентифицированных пользователей
   async ensureAuthenticatedSession(): Promise<void> {
-    // Проверка на процесс логаута
     if (isLoggingOut) {
       console.log('Логаут в процессе, пропускаем создание сессии');
       return;
     }
 
-    // Проверка на уже инициализированную сессию
     if (isSessionInitialized) {
       console.log('✓ Сессия уже инициализирована');
       return;
     }
 
     try {
-      // Пробуем получить текущую сессию
       const user = await account.get();
 
-      // Проверяем, что это реальный пользователь, а не анонимная сессия
       if (user.email && user.name) {
         console.log('✓ Аутентифицированная сессия активна');
         isSessionInitialized = true;
@@ -147,7 +131,6 @@ export const appwriteService = {
     }
   },
 
-  // ОБНОВЛЕНО: Метод загрузки изображения без использования трансформаций
   async uploadImage(file: File): Promise<string> {
     try {
       console.log('🚀 Начало загрузки изображения...', {
@@ -156,7 +139,6 @@ export const appwriteService = {
         size: `${(file.size / 1024).toFixed(2)} KB`
       });
 
-      // Проверяем аутентификацию
       try {
         await this.ensureAuthenticatedSession();
       } catch (authError) {
@@ -164,13 +146,11 @@ export const appwriteService = {
         throw new Error('Для загрузки изображений требуется войти в систему');
       }
 
-      // Валидация файла
-      const MAX_SIZE = 10 * 1024 * 1024; // 10MB максимум
+      const MAX_SIZE = 10 * 1024 * 1024;
       if (file.size > MAX_SIZE) {
         throw new Error(`Файл слишком большой. Максимальный размер: ${(MAX_SIZE / 1024 / 1024).toFixed(1)} MB`);
       }
 
-      // Разрешенные типы файлов
       const ALLOWED_TYPES = [
         'image/jpeg',
         'image/jpg',
@@ -184,7 +164,6 @@ export const appwriteService = {
         throw new Error('Поддерживаются только файлы изображений (JPEG, PNG, GIF, WebP, SVG)');
       }
 
-      // Загружаем файл в Storage
       const fileId = ID.unique();
       console.log('📤 Загрузка файла в Storage...');
 
@@ -260,12 +239,17 @@ export const appwriteService = {
 
       const safePresentation = sanitizePresentation(presentation);
 
+      // Получаем текущего пользователя
+      const user = await account.get();
+
       const presentationData = {
         title: safePresentation.title || 'Новая презентация',
         slides: JSON.stringify(safePresentation.slides || []),
         history: JSON.stringify(safePresentation.history || { past: [], future: [] }),
         currentIndex: safePresentation.currentIndex || 0,
         selectedContent: JSON.stringify(safePresentation.selectedContent || { slideIds: [], elementIds: [] }),
+        user_id: user.$id, // Добавляем user_id
+        date_updated: Date.now(),
       };
 
       try {
@@ -280,15 +264,47 @@ export const appwriteService = {
 
       let documentId: string;
 
-      const response = await databases.createDocument(
-        DATABASE_ID,
-        COLLECTION_ID,
-        ID.unique(),
-        presentationData
-      );
+      // Проверяем, существует ли уже документ
+      try {
+        // Пытаемся получить существующий документ
+        const existingDoc = await databases.getDocument(
+          DATABASE_ID,
+          COLLECTION_ID,
+          presentation.id
+        );
 
-      documentId = response.$id;
-      console.log('✓ Презентация сохранена с ID:', documentId);
+        // Если документ существует, обновляем его
+        console.log('✓ Презентация существует, обновляем...');
+        const response = await databases.updateDocument(
+          DATABASE_ID,
+          COLLECTION_ID,
+          presentation.id,
+          presentationData
+        );
+
+        documentId = response.$id;
+        console.log('✓ Презентация обновлена с ID:', documentId);
+
+      } catch (error: any) {
+        // Если документ не существует (ошибка 404), создаем новый
+        if (error.code === 404) {
+          console.log('🆕 Презентация не существует, создаем новую...');
+          const response = await databases.createDocument(
+            DATABASE_ID,
+            COLLECTION_ID,
+            presentation.id,
+            {
+              ...presentationData,
+              date_created: Date.now(),
+            }
+          );
+
+          documentId = response.$id;
+          console.log('✓ Новая презентация создана с ID:', documentId);
+        } else {
+          throw error;
+        }
+      }
 
       return { documentId };
 
@@ -325,6 +341,7 @@ export const appwriteService = {
         history: document.history ? JSON.parse(document.history) : { past: [], future: [] },
         currentIndex: document.currentIndex || 0,
         selectedContent: document.selectedContent ? JSON.parse(document.selectedContent) : { slideIds: [], elementIds: [] },
+        user_id: document.user_id,
         date_created: new Date(document.$createdAt).getTime(),
         date_updated: new Date(document.$updatedAt).getTime(),
       };
@@ -346,12 +363,49 @@ export const appwriteService = {
         history: doc.history ? JSON.parse(doc.history) : { past: [], future: [] },
         currentIndex: doc.currentIndex || 0,
         selectedContent: doc.selectedContent ? JSON.parse(doc.selectedContent) : { slideIds: [], elementIds: [] },
+        user_id: doc.user_id,
         date_created: new Date(doc.$createdAt).getTime(),
         date_updated: new Date(doc.$updatedAt).getTime(),
       }));
     } catch (error: any) {
       console.error('Error listing presentations:', error);
       throw new Error('Не удалось загрузить список презентаций');
+    }
+  },
+
+  // Новый метод для получения презентаций конкретного пользователя
+  async listUserPresentations(userId: string): Promise<Presentation[]> {
+    try {
+      await this.ensureAuthenticatedSession();
+
+      const response = await databases.listDocuments(
+        DATABASE_ID,
+        COLLECTION_ID,
+        [
+          Query.equal('user_id', userId)
+        ],
+        100,
+        0,
+        undefined,
+        undefined,
+        ['date_updated'],
+        ['DESC']
+      );
+
+      return response.documents.map(doc => ({
+        id: doc.$id,
+        title: doc.title,
+        slides: doc.slides ? JSON.parse(doc.slides) : [],
+        history: doc.history ? JSON.parse(doc.history) : { past: [], future: [] },
+        currentIndex: doc.currentIndex || 0,
+        selectedContent: doc.selectedContent ? JSON.parse(doc.selectedContent) : { slideIds: [], elementIds: [] },
+        user_id: doc.user_id,
+        date_created: new Date(doc.$createdAt).getTime(),
+        date_updated: new Date(doc.$updatedAt).getTime(),
+      }));
+    } catch (error: any) {
+      console.error('Error listing user presentations:', error);
+      throw new Error('Не удалось загрузить список презентаций пользователя');
     }
   },
 
@@ -410,11 +464,9 @@ export const appwriteService = {
       console.log('=== Debug Storage Info ===');
       console.log('Bucket ID:', BUCKET_ID);
 
-      // Попробуйте получить список файлов
       const files = await storage.listFiles(BUCKET_ID);
       console.log('Files in bucket:', files.files.length);
 
-      // Проверьте права
       try {
         const user = await account.get();
         console.log('Current user:', user.$id, user.email);
@@ -425,6 +477,18 @@ export const appwriteService = {
       console.log('=== End Debug ===');
     } catch (error) {
       console.error('Debug error:', error);
+    }
+  },
+
+  async deletePresentation(presentationId: string): Promise<void> {
+    try {
+      await this.ensureAuthenticatedSession();
+
+      await databases.deleteDocument(DATABASE_ID, COLLECTION_ID, presentationId);
+      console.log('✓ Презентация удалена с ID:', presentationId);
+    } catch (error: any) {
+      console.error('❌ Ошибка удаления презентации:', error);
+      throw new Error('Не удалось удалить презентацию');
     }
   }
 };

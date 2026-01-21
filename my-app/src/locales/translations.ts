@@ -156,6 +156,33 @@ export const resources: LocaleResources = {
 
     // Подтверждения
     'confirmations.settings': 'Настройки будут доступны в будущих версиях',
+
+    'presentations.selectPresentation': 'Выберите презентацию',
+    'presentations.searchPlaceholder': 'Поиск по названию...',
+    'presentations.noPresentationsFound': 'Презентации не найдены',
+    'common.select': 'Выбрать',
+
+    'common.loading': 'Загрузка...',
+    'common.retry': 'Повторить',
+    'common.refresh': 'Обновить',
+    'common.open': 'Открыть',
+    'common.duplicate': 'Копировать',
+    'common.delete': 'Удалить',
+    'common.copy': 'копия',
+    'common.yes': 'Да',
+    'common.cancel': 'Отмена',
+    'common.slides': 'слайдов',
+    'presentations.myPresentations': 'Мои презентации',
+    'presentations.createNew': 'Создать новую',
+    'presentations.noPresentations': 'У вас пока нет презентаций',
+    'presentations.noPresentationsDesc': 'Создайте свою первую презентацию и начните творить!',
+    'presentations.createFirst': 'Создать первую презентацию',
+    'presentations.emptyPresentation': 'Пустая презентация',
+    'presentations.confirmDelete': 'Вы уверены, что хотите удалить эту презентацию?',
+    'errors.loadPresentations': 'Ошибка загрузки презентаций',
+    'errors.deletePresentation': 'Ошибка удаления презентации',
+    'errors.duplicatePresentation': 'Ошибка копирования презентации',
+    'errors.generic': 'Произошла ошибка',
   },
 
   en: {
@@ -312,6 +339,11 @@ export const resources: LocaleResources = {
 
     // Confirmations
     'confirmations.settings': 'Settings will be available in future versions',
+
+    'presentations.selectPresentation': 'Select Presentation',
+    'presentations.searchPlaceholder': 'Search by title...',
+    'presentations.noPresentationsFound': 'No presentations found',
+    'common.select': 'Select',
   },
 
   kk: {

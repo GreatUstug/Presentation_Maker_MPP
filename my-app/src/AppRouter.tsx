@@ -1,159 +1,67 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Provider, useSelector, useDispatch } from 'react-redux';
+import { Provider, useSelector } from 'react-redux';
 import { store } from './store/';
-import { getCurrentUser } from './store/slices/authSlice';
-import { initializeLanguage } from './store/slices/i18nSlice'; // Добавлен импорт
 import App from './App.tsx';
 import PlayerScreen from './components/PlayerScreen/PlayerScreen';
 import AuthScreen from './components/Auth/AuthScreen';
+import PresentationList from './components/PresentationList/PresentationList';
+import Header from './components/Header/Header';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from './hooks/useTranslation';
+import './components/styles/global.css';
 
-const AuthInitializer = ({ children }: { children: React.ReactNode }) => {
-  const dispatch = useDispatch();
-  const authState = useSelector((state: any) => state.auth);
-  const themeState = useSelector((state: any) => state.theme);
-  const [isReady, setIsReady] = useState(false);
-
-  useEffect(() => {
-    const applyThemeToBody = (isDark: boolean) => {
-      if (isDark) {
-        document.body.setAttribute('data-theme', 'dark');
-        document.body.classList.add('dark-theme');
-        document.body.classList.remove('light-theme');
-      } else {
-        document.body.setAttribute('data-theme', 'light');
-        document.body.classList.add('light-theme');
-        document.body.classList.remove('dark-theme');
-      }
-    };
-
-    if (themeState) {
-      applyThemeToBody(themeState.isDark);
-    }
-  }, [themeState]);
-
-  // Инициализация языка
-  useEffect(() => {
-    dispatch(initializeLanguage());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const initializeAuth = async () => {
-      console.log('Инициализация аутентификации...');
-      try {
-        await dispatch(getCurrentUser() as any);
-      } catch (error) {
-        console.log('Пользователь не авторизован, требуется вход');
-      } finally {
-        setIsReady(true);
-      }
-    };
-
-    if (!authState.isInitialized) {
-      initializeAuth();
-    } else {
-      setIsReady(true);
-    }
-  }, [dispatch, authState.isInitialized]);
-
-  if (!isReady) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        background: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)',
-      }}>
-        <div style={{
-          width: '50px',
-          height: '50px',
-          border: '3px solid #e9ecef',
-          borderTop: '3px solid #a8d8ea',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite',
-          marginBottom: '20px'
-        }}></div>
-        <p>Инициализация приложения...</p>
-        <style>{`
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-        `}</style>
-      </div>
-    );
-  }
-
-  return <>{children}</>;
-};
-
+// Защищенные маршруты
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const authState = useSelector((state: any) => state.auth);
-
-  if (!authState.isAuthenticated) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  return <>{children}</>;
+  return authState.isAuthenticated ? <>{children}</> : <Navigate to="/auth" replace />;
 };
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const authState = useSelector((state: any) => state.auth);
+  return authState.isAuthenticated ? <Navigate to="/presentations" replace /> : <>{children}</>;
+};
 
-  if (authState.isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
+// Компонент-обертка для списка презентаций с Header
+const PresentationListPage = () => {
+  const authState = useSelector((state: any) => state.auth);
+  const navigate = useNavigate();
+  const { t } = useTranslation();
 
-  return <>{children}</>;
+  const handleTitleChange = () => {}; // Не используется на этой странице
+
+  const handleLogout = async () => {
+    navigate('/auth');
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+      <Header
+        title={t('presentations.myPresentations')}
+        onTitleChange={handleTitleChange}
+        user={authState.user}
+        onLogout={handleLogout}
+        loading={authState.loading}
+        isSaving={false}
+        isPresentationSelector={true}
+      />
+      <PresentationList />
+    </div>
+  );
 };
 
 function AppRouter() {
   return (
     <BrowserRouter>
       <Provider store={store}>
-        <AuthInitializer>
-          <Routes>
-            <Route
-              path="/auth"
-              element={
-                <PublicRoute>
-                  <AuthScreen />
-                </PublicRoute>
-              }
-            />
-
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <App />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/editor"
-              element={
-                <ProtectedRoute>
-                  <App />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route
-              path="/player/:presentationId?"
-              element={
-                <ProtectedRoute>
-                  <PlayerScreen />
-                </ProtectedRoute>
-              }
-            />
-
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AuthInitializer>
+        <Routes>
+          <Route path="/auth" element={<PublicRoute><AuthScreen /></PublicRoute>} />
+          <Route path="/" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
+          <Route path="/presentations" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
+          <Route path="/editor/:presentationId?" element={<ProtectedRoute><App /></ProtectedRoute>} />
+          <Route path="/player/:presentationId?" element={<ProtectedRoute><PlayerScreen /></ProtectedRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </Provider>
     </BrowserRouter>
   );

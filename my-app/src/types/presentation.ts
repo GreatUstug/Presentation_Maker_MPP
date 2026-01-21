@@ -1,15 +1,15 @@
-import type { CommandHistory } from "./commandHistory.ts";
-import type { Slide } from "./slides.ts";
-import type { SelectedContent } from "./selectedContent.ts";
+import type { Slide } from './slides';
+import type { HistoryState } from './commandHistory';
+import type { SelectedContent } from './selection';
 
-
-export type Presentation = {
+export interface Presentation {
   id: string;
   title: string;
   slides: Slide[];
-  history: CommandHistory;
+  history: HistoryState;
   currentIndex: number;
   selectedContent: SelectedContent;
+  user_id?: string; // Добавлено поле
   date_created: number;
   date_updated: number;
-};
+}

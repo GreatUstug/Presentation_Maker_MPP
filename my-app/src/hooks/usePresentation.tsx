@@ -7,11 +7,12 @@ import { usePresentationHistory } from './usePresentationHistory';
 import { usePresentationSave } from './usePresentationSave';
 import { usePresentationSelection } from './usePresentationSelection';
 import { usePresentationKeyboard } from './usePresentationKeyboard';
+import { restorePresentationState } from '../store/middleware/persistenceMiddleware';
 
 import {
   setCurrentSlideId,
   setActiveSlide,
-  resetPresentation,
+  resetPresentationState as resetPresentationStateAction,
 } from '../store/slices/presentationSlice';
 
 import { initializeSlideElements, resetElements } from '../store/slices/elementsSlice';
@@ -49,6 +50,23 @@ export function usePresentation() {
     onEscape: selection.clearAllSelections,
   });
 
+  // Восстановление состояния из localStorage при загрузке
+  useEffect(() => {
+    if (presentationState.id) {
+      const savedState = restorePresentationState(presentationState.id);
+      if (savedState && savedState.timestamp) {
+        console.log('Восстановление состояния из localStorage');
+
+        // Проверяем актуальность сохраненного состояния (не старше 1 часа)
+        const oneHour = 60 * 60 * 1000;
+        if (Date.now() - savedState.timestamp < oneHour) {
+          // Здесь можно добавить логику восстановления из localStorage
+          // если нужно сохранять состояние между сессиями
+        }
+      }
+    }
+  }, [presentationState.id]);
+
   // Инициализация при первом рендере
   useEffect(() => {
     // Инициализируем порядок слайдов, если он пустой
@@ -75,7 +93,7 @@ export function usePresentation() {
 
   // Функция сброса состояния презентации
   const resetPresentationState = () => {
-    dispatch(resetPresentation());
+    dispatch(resetPresentationStateAction());
     dispatch(resetSlides());
     dispatch(resetElements());
     dispatch(resetHistory());
@@ -110,7 +128,7 @@ export function usePresentation() {
     handleApplyBackground: actions.handleApplyBackground,
     handleAddImage: actions.handleAddImage,
     handleAddTextElement: actions.handleAddTextElement,
-    handleAddRichTextElement: actions.handleAddRichTextElement, // Добавляем
+    handleAddRichTextElement: actions.handleAddRichTextElement,
     handleUndo: history.handleUndo,
     handleRedo: history.handleRedo,
     savePresentation: save.savePresentation,

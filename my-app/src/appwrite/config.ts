@@ -1,5 +1,4 @@
-// config.ts
-import { Client, Account, ID, Storage, Databases } from 'appwrite';
+import { Client, Account, ID, Storage, Databases, Query } from 'appwrite';
 
 const client = new Client();
 
@@ -10,6 +9,6 @@ client
 export const account = new Account(client);
 export const storage = new Storage(client);
 export const databases = new Databases(client);
-export { ID };
+export { ID, Query }; // Добавьте Query в экспорт
 
 export default client;

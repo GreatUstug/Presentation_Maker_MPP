@@ -10,7 +10,8 @@ import themeReducer from './slices/themeSlice';
 import i18nReducer from './slices/i18nSlice';
 import { historyMiddleware } from './middleware/historyMiddleware';
 import { themeMiddleware } from './middleware/themeMiddleware';
-import { i18nMiddleware } from './middleware/i18nMiddleware'
+import { i18nMiddleware } from './middleware/i18nMiddleware';
+import { persistenceMiddleware } from './middleware/persistenceMiddleware';
 
 export const store = configureStore({
   reducer: {
@@ -24,7 +25,12 @@ export const store = configureStore({
     i18n: i18nReducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(historyMiddleware, themeMiddleware, i18nMiddleware),
+    getDefaultMiddleware().concat(
+      historyMiddleware,
+      themeMiddleware,
+      i18nMiddleware,
+      persistenceMiddleware
+    ),
 });
 
 export type RootState = ReturnType<typeof store.getState>;
