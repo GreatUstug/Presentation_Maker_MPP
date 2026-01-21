@@ -71,6 +71,11 @@ export function usePresentationActions() {
   const handleTitleChange = useCallback((newTitle: string) => {
     const oldTitle = presentationState.title;
 
+    // Если заголовок пустой, устанавливаем значение по умолчанию
+    if (!newTitle.trim()) {
+      newTitle = 'Новая презентация';
+    }
+
     const command = PresentationService.createHistoryCommand(
       'UPDATE_TITLE',
       { oldTitle, newTitle },
@@ -405,9 +410,7 @@ export function usePresentationActions() {
     }
   }, [dispatch, slidesState, presentationState.currentSlideId]);
 
-  // Добавьте в usePresentationActions.tsx:
-
-// Добавление rich text элемента
+  // Добавление rich text элемента
   const handleAddRichTextElement = useCallback(() => {
     const currentSlide = slidesState.slides.find(s => s.id === presentationState.currentSlideId);
     if (!currentSlide) return;
@@ -423,7 +426,7 @@ export function usePresentationActions() {
     addCommandToHistory(command);
 
     // Создаем базовые стили для rich text
-    const styles: TextStyles = {
+    const styles = {
       fontFamily: 'Arial',
       fontSize: 24,
       color: '#000000',
@@ -433,7 +436,7 @@ export function usePresentationActions() {
     const richContent = createRichTextContent('Новый текст', styles);
     const richTextContent = serializeRichText(richContent);
 
-    const textElement: TextElement = {
+    const textElement = {
       id: newElementId,
       type: 'text',
       content: 'Новый текст',
@@ -498,6 +501,7 @@ export function usePresentationActions() {
     handleAddSlide,
     handleDeleteSlide,
     handleAddTextElement,
+    handleAddRichTextElement,
     handleAddImage,
     handleDeleteElement,
     slidesState.slides,

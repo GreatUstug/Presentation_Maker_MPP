@@ -1,10 +1,10 @@
-// src/hooks/usePresentationSave.tsx
 import { useCallback, useRef, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { appwriteService } from '../services/appwriteService';
 import { PresentationService } from '../services/presentationService';
 import type { Presentation } from '../types';
-import { updatePresentationId } from '../store/slices/presentationSlice';
+import { updatePresentationId, updatePresentationDate } from '../store/slices/presentationSlice';
+import { clearPresentationState } from '../store/middleware/persistenceMiddleware';
 
 export function usePresentationSave() {
   const dispatch = useAppDispatch();
@@ -15,11 +15,45 @@ export function usePresentationSave() {
   const elementsState = useAppSelector((state) => state.elements);
   const historyState = useAppSelector((state) => state.history);
   const selectionState = useAppSelector((state) => state.selection);
+  const user = useAppSelector((state) => state.auth.user);
 
   // Рефы для управления таймерами и состояниями
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const lastSavedRef = useRef<string>('');
   const isSavingRef = useRef<boolean>(false);
+
+  // Функция для создания объекта презентации из состояния
+  const createPresentationFromState = useCallback((): Presentation => {
+    const slides = slidesState.slides.map(slide => ({
+      ...slide,
+      elements: elementsState.elementsBySlide[slide.id] || []
+    }));
+
+    const currentIndex = slidesState.slideOrder.indexOf(presentationState.currentSlideId || '');
+
+    return {
+      id: presentationState.id,
+      title: presentationState.title,
+      slides,
+      history: historyState,
+      currentIndex: currentIndex >= 0 ? currentIndex : 0,
+      selectedContent: {
+        slideIds: selectionState.selectedSlideIds,
+        elementIds: selectionState.selectedElementIds,
+        activeSlideId: selectionState.activeSlideId
+      },
+      user_id: user?.id,
+      date_created: presentationState.date_created || Date.now(),
+      date_updated: Date.now(),
+    };
+  }, [
+    presentationState,
+    slidesState,
+    elementsState,
+    historyState,
+    selectionState,
+    user
+  ]);
 
   // Сохранение презентации
   const savePresentation = useCallback(async (forceSave: boolean = false) => {
@@ -33,29 +67,13 @@ export function usePresentationSave() {
       isSavingRef.current = true;
 
       // Проверяем аутентификацию
-      const authCheck = await appwriteService.checkAuthentication();
-      if (!authCheck.isAuthenticated) {
+      if (!user) {
         console.log('Пользователь не аутентифицирован, пропускаем сохранение');
         return;
       }
 
-      const presentation: Presentation = {
-        id: presentationState.id,
-        title: presentationState.title,
-        slides: slidesState.slides.map(slide => ({
-          ...slide,
-          elements: elementsState.elementsBySlide[slide.id] || []
-        })),
-        history: historyState,
-        currentIndex: slidesState.slideOrder.indexOf(presentationState.currentSlideId || ''),
-        selectedContent: {
-          slideIds: selectionState.selectedSlideIds,
-          elementIds: selectionState.selectedElementIds,
-          activeSlideId: selectionState.activeSlideId
-        },
-        date_created: presentationState.date_created,
-        date_updated: Date.now(),
-      };
+      // Создаем объект презентации из состояния
+      const presentation = createPresentationFromState();
 
       // Валидация перед сохранением
       const validation = PresentationService.validatePresentation(presentation);
@@ -74,7 +92,7 @@ export function usePresentationSave() {
         return;
       }
 
-      console.log('Сохранение презентации...');
+      console.log('Сохранение презентации в БД...');
 
       // Сохраняем в Appwrite
       const { documentId } = await appwriteService.savePresentation(presentation);
@@ -83,13 +101,22 @@ export function usePresentationSave() {
         dispatch(updatePresentationId(documentId));
       }
 
+      // Обновляем дату в состоянии
+      dispatch(updatePresentationDate());
+
       // Сохраняем текущее состояние для сравнения
       lastSavedRef.current = JSON.stringify({
         ...presentation,
         id: documentId || presentationState.id
       });
 
-      console.log('Презентация успешно сохранена');
+      // Очищаем сохраненное состояние из localStorage после успешного сохранения
+      clearPresentationState(presentationState.id);
+      if (documentId && documentId !== presentationState.id) {
+        clearPresentationState(documentId);
+      }
+
+      console.log('Презентация успешно сохранена в БД');
 
       if (forceSave) {
         alert('Презентация успешно сохранена!');
@@ -106,14 +133,12 @@ export function usePresentationSave() {
     }
   }, [
     dispatch,
+    createPresentationFromState,
     presentationState,
-    slidesState,
-    elementsState,
-    historyState,
-    selectionState,
+    user
   ]);
 
-  // Планирование сохранения (с задержкой)
+  // Планирование автосохранения
   const scheduleSave = useCallback((delay: number = 3000) => {
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
