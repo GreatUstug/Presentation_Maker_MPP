@@ -1,18 +1,18 @@
 // hooks/index.ts
-export { usePresentation } from "./usePresentation";
-export { usePresentationActions } from "./usePresentationActions";
-export { usePresentationState } from "./usePresentationState";
-export { usePresentationHistory } from "./usePresentationHistory";
-export { usePresentationSave } from "./usePresentationSave";
-export { usePresentationSelection } from "./usePresentationSelection";
-export { usePresentationKeyboard } from "./usePresentationKeyboard";
-export { useTheme } from "./useTheme";
+export { usePresentation } from "./presentation/usePresentation.tsx";
+export { usePresentationActions } from "./presentation/usePresentationActions.tsx";
+export { usePresentationState } from "./presentation/usePresentationState.tsx";
+export { usePresentationHistory } from "./presentation/usePresentationHistory.tsx";
+export { usePresentationSave } from "./presentation/usePresentationSave.tsx";
+export { usePresentationSelection } from "./presentation/usePresentationSelection.tsx";
+export { usePresentationKeyboard } from "./presentation/usePresentationKeyboard.tsx";
+export { useTheme } from "./theme/useTheme.tsx";
 
 // Утилиты
-export { useModal } from "./useModal";
-export { useAreaSelection } from "./useAreaSelection";
-export { useDragAndDrop } from "./useDragAndDrop";
-export { useMultiDragAndDrop } from "./useMultiDragAndDrop";
-export { useResize } from "./useResize";
-export { useSelection } from "./useSelection";
-export { useSlideDragAndDrop } from "./useSlideDragAndDrop";
+export { useModal } from "./ui/useModal.tsx";
+export { useAreaSelection } from "./interaction/useAreaSelection.tsx";
+export { useDragAndDrop } from "./interaction/useDragAndDrop.tsx";
+export { useMultiDragAndDrop } from "./interaction/useMultiDragAndDrop.tsx";
+export { useResize } from "./interaction/useResize.tsx";
+export { useSelection } from "./interaction/useSelection.tsx";
+export { useSlideDragAndDrop } from "./interaction/useSlideDragAndDrop.tsx";

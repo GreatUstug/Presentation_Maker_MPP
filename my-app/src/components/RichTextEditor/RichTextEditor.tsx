@@ -1,6 +1,6 @@
 // components/RichTextEditor/RichTextEditor.tsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import styles from './RichTextEditor.module.css';
 import type { TextElement } from '../../types/slideContent.ts';
 import {

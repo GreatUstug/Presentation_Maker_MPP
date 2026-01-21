@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useTranslation } from "../../hooks/useTranslation"; // Добавить
+import { useTranslation } from "../../hooks/theme/useTranslation.tsx"; // Добавить
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { clearError, loginUser } from "../../store/slices/authSlice";
 import styles from "./AuthScreen.module.css";

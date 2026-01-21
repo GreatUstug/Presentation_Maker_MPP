@@ -7,7 +7,7 @@ import PlayerScreen from "./components/PlayerScreen/PlayerScreen";
 import AuthScreen from "./components/Auth/AuthScreen";
 import PresentationList from "./components/PresentationList/PresentationList";
 import Header from "./components/Header/Header";
-import { useTranslation } from "./hooks/useTranslation";
+import { useTranslation } from "./hooks/theme/useTranslation.tsx";
 import "./components/styles/global.css";
 
 // Защищенные маршруты

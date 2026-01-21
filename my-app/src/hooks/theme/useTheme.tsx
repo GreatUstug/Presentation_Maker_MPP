@@ -1,7 +1,7 @@
 // hooks/useTheme.ts
 import { useCallback } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { setTheme, toggleTheme } from "../store/slices/themeSlice";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
+import { setTheme, toggleTheme } from "../../store/slices/themeSlice.ts";
 
 export function useTheme() {
   const dispatch = useAppDispatch();

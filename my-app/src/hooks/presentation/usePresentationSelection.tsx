@@ -1,6 +1,6 @@
 // src/hooks/usePresentationSelection.tsx
 import { useCallback } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
 import {
   clearElementSelection,
   clearSelection,
@@ -10,7 +10,7 @@ import {
   setActiveSlide,
   toggleElementSelection,
   toggleSlideSelection
-} from "../store/slices/selectionSlice";
+} from "../../store/slices/selectionSlice.ts";
 
 export function usePresentationSelection() {
   const dispatch = useAppDispatch();

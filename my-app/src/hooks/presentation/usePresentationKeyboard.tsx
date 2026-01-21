@@ -1,6 +1,6 @@
 // src/hooks/usePresentationKeyboard.tsx
 import { useCallback, useEffect } from "react";
-import { useAppSelector } from "../store/hooks";
+import { useAppSelector } from "../../store/hooks.ts";
 
 interface KeyboardHandlers {
   onUndo?: () => void;

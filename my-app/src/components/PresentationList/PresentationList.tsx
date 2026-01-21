@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import { appwriteService } from '../../services/appwriteService';
 import type { Presentation } from '../../types/presentation';
 import { resetPresentationState } from '../../store/slices/presentationSlice';
@@ -103,14 +103,13 @@ const PresentationList: React.FC = () => {
 
     } catch (error) {
       console.error('Ошибка создания новой презентации:', error);
-      alert('Не удалось создать новую презентацию. Попробуйте еще раз.');
+      alert(t('errors.generic'));
     } finally {
       setIsCreating(false);
     }
   };
 
   const handleOpenPresentation = (presentation: Presentation) => {
-    // ВАЖНО: НЕ сбрасываем состояние при открытии существующей презентации
     navigate(`/editor/${presentation.id}`);
   };
 

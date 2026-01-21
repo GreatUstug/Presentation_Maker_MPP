@@ -1,24 +1,24 @@
 // hooks/usePresentation.tsx
 import { useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { usePresentationActions } from "./usePresentationActions";
-import { usePresentationState } from "./usePresentationState";
-import { usePresentationHistory } from "./usePresentationHistory";
-import { usePresentationSave } from "./usePresentationSave";
-import { usePresentationSelection } from "./usePresentationSelection";
-import { usePresentationKeyboard } from "./usePresentationKeyboard";
-import { restorePresentationState } from "../store/middleware/persistenceMiddleware";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
+import { usePresentationActions } from "./usePresentationActions.tsx";
+import { usePresentationState } from "./usePresentationState.tsx";
+import { usePresentationHistory } from "./usePresentationHistory.tsx";
+import { usePresentationSave } from "./usePresentationSave.tsx";
+import { usePresentationSelection } from "./usePresentationSelection.tsx";
+import { usePresentationKeyboard } from "./usePresentationKeyboard.tsx";
+import { restorePresentationState } from "../../store/middleware/persistenceMiddleware.ts";
 
 import {
   resetPresentationState as resetPresentationStateAction,
   setActiveSlide,
   setCurrentSlideId
-} from "../store/slices/presentationSlice";
+} from "../../store/slices/presentationSlice.ts";
 
-import { initializeSlideElements, resetElements } from "../store/slices/elementsSlice";
-import { initializeSlideOrder, resetSlides } from "../store/slices/slidesSlice";
-import { resetHistory } from "../store/slices/historySlice";
-import { resetSelection } from "../store/slices/selectionSlice";
+import { initializeSlideElements, resetElements } from "../../store/slices/elementsSlice.ts";
+import { initializeSlideOrder, resetSlides } from "../../store/slices/slidesSlice.ts";
+import { resetHistory } from "../../store/slices/historySlice.ts";
+import { resetSelection } from "../../store/slices/selectionSlice.ts";
 
 export function usePresentation() {
   const dispatch = useAppDispatch();

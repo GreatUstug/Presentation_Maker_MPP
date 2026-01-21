@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import type { RootState } from '../../store/';
 import './PlayerScreen.css';
 

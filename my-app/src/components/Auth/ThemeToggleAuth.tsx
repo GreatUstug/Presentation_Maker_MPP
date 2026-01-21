@@ -2,7 +2,7 @@
 import React from "react";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { toggleTheme } from "../../store/slices/themeSlice";
-import { useTranslation } from "../../hooks/useTranslation"; // Добавьте
+import { useTranslation } from "../../hooks/theme/useTranslation.tsx"; // Добавьте
 import styles from "./AuthScreen.module.css";
 
 const ThemeToggleAuth: React.FC = () => {

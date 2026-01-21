@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import { appwriteService } from '../../services/appwriteService';
 import type { Presentation } from '../../types/presentation';
 import './PresentationSelector.css';

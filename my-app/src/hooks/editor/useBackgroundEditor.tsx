@@ -1,15 +1,15 @@
 // src/hooks/useBackgroundEditor.ts
 
 import { useCallback, useState } from "react";
-import type { Presentation } from "../types/presentation";
-import type { Slide } from "../types/slides";
+import type { Presentation } from "../../types/presentation.ts";
+import type { Slide } from "../../types/slides.ts";
 import {
   clearSlideBackground,
   updateSlideBackgroundToColor,
   updateSlideBackgroundToGradient,
   updateSlideBackgroundToImage
-} from "../utils/slideBackground.ts";
-import { appwriteService } from "../services/appwriteService";
+} from "../../utils/slideBackground.ts";
+import { appwriteService } from "../../services/appwriteService.ts";
 
 export interface BackgroundData {
   type: "color" | "image" | "gradient" | "clear";

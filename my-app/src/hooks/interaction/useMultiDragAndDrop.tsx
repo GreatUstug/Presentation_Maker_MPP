@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { SlideElement } from "../types/slideContent.ts";
+import type { SlideElement } from "../../types/slideContent.ts";
 
 interface UseMultiDragAndDropProps {
   selectedElementIds: string[];

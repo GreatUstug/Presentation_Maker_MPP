@@ -1,7 +1,7 @@
 // hooks/usePDFExport.ts
 import { useCallback, useState } from "react";
-import { type PDFExportOptions, pdfExportService } from "../services/pdfExportService";
-import type { Presentation } from "../types/presentation";
+import { type PDFExportOptions, pdfExportService } from "../../services/pdfExportService.ts";
+import type { Presentation } from "../../types/presentation.ts";
 
 export const usePDFExport = () => {
   const [isExporting, setIsExporting] = useState(false);

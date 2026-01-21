@@ -1,6 +1,6 @@
 // BackgroundEditorModal.tsx
 import { useState, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import type { Slide } from '../../types/slides.ts';
 import styles from './BackgroundEditormodal.module.css';
 

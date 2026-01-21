@@ -1,7 +1,7 @@
 // components/ThemeToggle/ThemeToggle.tsx
 import React from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import { toggleTheme } from '../../store/slices/themeSlice';
 import styles from './ThemeToggle.module.css';
 

@@ -2,7 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import ViewerSlideShow from '../ViewerSlideShow/ViewerSlideShow.tsx';
 import styles from './SlidesViewer.module.css';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
-import { usePresentation } from '../../hooks/usePresentation';
+import { usePresentation } from '../../hooks/presentation/usePresentation.tsx';
 import { selectSlides } from '../../store/slices/selectionSlice';
 import { updateAllSlides, reorderSlides } from '../../store/slices/slidesSlice';
 import { setCurrentSlideId } from '../../store/slices/presentationSlice';
@@ -201,7 +201,6 @@ function SlidesViewer() {
       onDragOver={handleContainerDragOver}
       onDrop={handleContainerDrop}
     >
-      <h3 className={styles.viewerTitle}>Слайды</h3>
 
       {slidesState.slides.map((slide, index) => (
         <React.Fragment key={slide.id}>
@@ -226,7 +225,6 @@ function SlidesViewer() {
       {/* Место для перетаскивания в конец */}
       {dragOverIndex === slidesState.slides.length && (
         <div className={styles.placeholder}>
-          Перетащите сюда для перемещения в конец
         </div>
       )}
     </div>

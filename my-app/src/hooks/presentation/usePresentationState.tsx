@@ -1,7 +1,7 @@
 import { useCallback } from "react";
-import { useAppSelector } from "../store/hooks";
-import type { Presentation } from "../types/presentation";
-import type { Slide } from "../types/slides.ts";
+import { useAppSelector } from "../../store/hooks.ts";
+import type { Presentation } from "../../types/presentation.ts";
+import type { Slide } from "../../types/slides.ts";
 
 export function usePresentationState() {
   // Селекторы состояния

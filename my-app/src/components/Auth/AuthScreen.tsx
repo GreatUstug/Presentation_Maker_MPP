@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { clearError, loginUser, registerUser } from "../../store/slices/authSlice";
-import { useTranslation } from "../../hooks/useTranslation";
+import { useTranslation } from "../../hooks/theme/useTranslation.tsx";
 import styles from "./AuthScreen.module.css";
 import type { RootState } from "../../store/";
 import ThemeToggleAuth from "./ThemeToggleAuth";

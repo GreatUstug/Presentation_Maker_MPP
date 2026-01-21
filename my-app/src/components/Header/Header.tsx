@@ -1,6 +1,6 @@
 // Header.tsx (упрощенная версия)
 import React, { useState, useRef, useEffect } from 'react';
-import { useTranslation } from '../../hooks/useTranslation';
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import styles from './Header.module.css';
 import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import LanguageSelector from '../LanguageSelector/LanguageSelector';

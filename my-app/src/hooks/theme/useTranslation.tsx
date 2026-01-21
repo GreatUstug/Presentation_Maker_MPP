@@ -1,9 +1,9 @@
 import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch, RootState } from "../store/";
-import { setLanguage } from "../store/slices/i18nSlice";
-import { resources } from "../locales/translations";
-import type { Language } from "../locales/types";
-import { getFlagForLanguage, getLanguageName } from "../locales/i18n";
+import type { AppDispatch, RootState } from "../../store";
+import { setLanguage } from "../../store/slices/i18nSlice.ts";
+import { resources } from "../../locales/translations.ts";
+import type { Language } from "../../locales/types.ts";
+import { getFlagForLanguage, getLanguageName } from "../../locales/i18n.ts";
 
 // Вспомогательная функция для интерполяции
 const interpolate = (text: string, params?: Record<string, string>): string => {

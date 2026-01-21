@@ -6,7 +6,7 @@ import ToolBar from "./components/ToolBar/ToolBar";
 import BodyPresentationMaker from "./components/BodyPresentationMaker/BodyPresentationMaker";
 import BackgroundEditorModal from "./components/BackgroundEditorModal/BackgroundEditorModal";
 import { useModal, usePresentation } from "./hooks/";
-import { useTranslation } from "./hooks/useTranslation";
+import { useTranslation } from "./hooks/theme/useTranslation.tsx";
 import { logoutUser } from "./store/slices/authSlice";
 import { appwriteService } from "./services/appwriteService";
 import {
@@ -273,7 +273,7 @@ function App() {
     return (
       <div className="loading-screen">
         <div className="spinner"></div>
-        <p>{presentationNotFound ? "Создание новой презентации..." : t("app.loading")}</p>
+        <p>{presentationNotFound ? t('presentations.creatingNew') : t('app.loading')}</p>
       </div>
     );
   }

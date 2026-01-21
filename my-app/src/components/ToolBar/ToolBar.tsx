@@ -1,6 +1,6 @@
 // components/ToolBar/ToolBar.tsx
 import React from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import styles from './ToolBar.module.css';
 import settingsIcon from '../../assets/icons/settings.png';
 import safeIcon from '../../assets/icons/safe.png';

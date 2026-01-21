@@ -1,22 +1,29 @@
+/* PresentationList.css */
 .presentation-list-container {
     padding: 20px;
     max-width: 1400px;
     margin: 0 auto;
     min-height: calc(100vh - 60px);
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* Существующие стили остаются такими же, но добавляем переменные для темной темы */
+
+/* Для светлой темы (значения по умолчанию) */
 .presentation-list-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 30px;
     padding-bottom: 15px;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .presentation-list-header h1 {
     margin: 0;
-    color: #333;
+    color: var(--text-primary);
     font-size: 24px;
 }
 
@@ -27,7 +34,7 @@
 }
 
 .create-new-button {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
     color: white;
     border: none;
     padding: 10px 20px;
@@ -43,26 +50,22 @@
 
 .create-new-button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-}
-
-.plus-icon {
-    font-size: 20px;
-    font-weight: bold;
+    box-shadow: 0 6px 20px var(--shadow-color);
 }
 
 .refresh-button {
-    background: #f5f5f5;
-    border: 1px solid #ddd;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
     border-radius: 6px;
     padding: 8px 12px;
     cursor: pointer;
     font-size: 18px;
+    color: var(--text-primary);
     transition: all 0.2s ease;
 }
 
 .refresh-button:hover {
-    background: #e9e9e9;
+    background: var(--hover-bg);
     transform: rotate(180deg);
 }
 
@@ -79,55 +82,57 @@
 .spinner {
     width: 50px;
     height: 50px;
-    border: 3px solid #f3f3f3;
-    border-top: 3px solid #667eea;
+    border: 3px solid var(--border-color);
+    border-top: 3px solid var(--primary-color);
     border-radius: 50%;
     animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
 }
 
 /* Error state */
 .presentation-list-error {
     text-align: center;
     padding: 40px;
-    color: #666;
+    color: var(--text-secondary);
 }
 
 .retry-button {
-    background: #667eea;
+    background: var(--primary-color);
     color: white;
     border: none;
     padding: 10px 20px;
     border-radius: 6px;
     cursor: pointer;
     margin-top: 20px;
+    transition: all 0.2s ease;
+}
+
+.retry-button:hover {
+    background: var(--primary-hover);
 }
 
 /* Empty state */
 .empty-presentations {
     text-align: center;
     padding: 60px 20px;
-    background: white;
+    background: var(--card-bg);
     border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 10px var(--shadow-color);
+    border: 1px solid var(--border-color);
 }
 
 .empty-icon {
     font-size: 64px;
     margin-bottom: 20px;
+    color: var(--text-tertiary);
 }
 
 .empty-presentations h2 {
-    color: #333;
+    color: var(--text-primary);
     margin-bottom: 10px;
 }
 
 .empty-presentations p {
-    color: #666;
+    color: var(--text-secondary);
     margin-bottom: 30px;
     max-width: 500px;
     margin-left: auto;
@@ -135,7 +140,7 @@
 }
 
 .create-first-button {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
     color: white;
     border: none;
     padding: 12px 30px;
@@ -148,7 +153,7 @@
 
 .create-first-button:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 6px 20px var(--shadow-color);
 }
 
 /* Presentation grid */
@@ -160,17 +165,17 @@
 }
 
 .presentation-card {
-    background: white;
+    background: var(--card-bg);
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 10px var(--shadow-color);
     transition: all 0.3s ease;
-    border: 1px solid #e0e0e0;
+    border: 1px solid var(--border-color);
 }
 
 .presentation-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    box-shadow: 0 8px 25px var(--shadow-color);
 }
 
 .presentation-card-content {
@@ -179,7 +184,7 @@
 
 .presentation-thumbnail {
     height: 180px;
-    background: #f8f9fa;
+    background: var(--bg-tertiary);
     position: relative;
     overflow: hidden;
 }
@@ -187,18 +192,18 @@
 .slide-preview {
     width: 100%;
     height: 100%;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-tertiary) 100%);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
 .slide-number {
-    background: rgba(255,255,255,0.9);
+    background: rgba(255, 255, 255, 0.9);
     padding: 8px 16px;
     border-radius: 20px;
     font-weight: 600;
-    color: #333;
+    color: var(--text-primary);
 }
 
 .empty-preview {
@@ -208,7 +213,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: #999;
+    color: var(--text-tertiary);
 }
 
 .empty-preview span {
@@ -222,7 +227,7 @@
 
 .presentation-title {
     margin: 0 0 10px 0;
-    color: #333;
+    color: var(--text-primary);
     font-size: 18px;
     font-weight: 600;
     white-space: nowrap;
@@ -233,7 +238,7 @@
 .presentation-meta {
     display: flex;
     gap: 15px;
-    color: #666;
+    color: var(--text-secondary);
     font-size: 14px;
 }
 
@@ -256,48 +261,51 @@
 .action-button {
     flex: 1;
     padding: 8px 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-color);
     border-radius: 6px;
-    background: #f8f9fa;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
     cursor: pointer;
     font-size: 14px;
     transition: all 0.2s ease;
 }
 
 .action-button:hover {
-    background: #e9ecef;
+    background: var(--hover-bg);
 }
 
 .open-button {
-    background: #667eea;
+    background: var(--primary-color);
     color: white;
-    border-color: #667eea;
+    border-color: var(--primary-color);
 }
 
 .open-button:hover {
-    background: #5a67d8;
-    border-color: #5a67d8;
+    background: var(--primary-hover);
+    border-color: var(--primary-hover);
 }
 
 .delete-button {
-    background: #fef2f2;
-    color: #dc2626;
-    border-color: #fca5a5;
+    background: var(--danger-color);
+    color: white;
+    border-color: var(--danger-color);
+    opacity: 0.9;
 }
 
 .delete-button:hover {
-    background: #fee2e2;
+    background: var(--danger-color);
+    opacity: 1;
 }
 
 .delete-confirmation {
     padding: 15px;
-    border-top: 1px solid #e5e7eb;
-    background: #f9fafb;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
 }
 
 .delete-confirmation p {
     margin: 0 0 10px 0;
-    color: #374151;
+    color: var(--text-primary);
     font-size: 14px;
 }
 
@@ -308,7 +316,7 @@
 
 .confirm-button {
     flex: 1;
-    background: #dc2626;
+    background: var(--danger-color);
     color: white;
     border: none;
     padding: 8px 12px;
@@ -318,7 +326,7 @@
 
 .cancel-button {
     flex: 1;
-    background: #6b7280;
+    background: var(--text-tertiary);
     color: white;
     border: none;
     padding: 8px 12px;
@@ -327,76 +335,41 @@
 }
 
 .confirm-button:hover {
-    background: #b91c1c;
+    background: var(--danger-color);
+    opacity: 0.9;
 }
 
 .cancel-button:hover {
-    background: #4b5563;
+    background: var(--text-secondary);
 }
 
-/* Dark theme support */
-[data-theme="dark"] .presentation-list-container {
-    background: #1a1a1a;
-    color: #e0e0e0;
+/* Small spinner for create button */
+.spinner-small {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
 }
 
-[data-theme="dark"] .presentation-list-header {
-    border-bottom-color: #333;
+.create-new-button:disabled,
+.create-first-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
 }
 
-[data-theme="dark"] .presentation-list-header h1 {
-    color: #e0e0e0;
+.create-new-button:disabled:hover,
+.create-first-button:disabled:hover {
+    transform: none;
+    box-shadow: none;
 }
 
-[data-theme="dark"] .refresh-button {
-    background: #333;
-    border-color: #444;
-    color: #e0e0e0;
-}
-
-[data-theme="dark"] .refresh-button:hover {
-    background: #444;
-}
-
-[data-theme="dark"] .empty-presentations {
-    background: #222;
-    color: #e0e0e0;
-}
-
-[data-theme="dark"] .presentation-card {
-    background: #222;
-    border-color: #333;
-}
-
-[data-theme="dark"] .presentation-thumbnail {
-    background: #2a2a2a;
-}
-
-[data-theme="dark"] .presentation-title {
-    color: #e0e0e0;
-}
-
-[data-theme="dark"] .presentation-meta {
-    color: #aaa;
-}
-
-[data-theme="dark"] .action-button {
-    background: #333;
-    border-color: #444;
-    color: #e0e0e0;
-}
-
-[data-theme="dark"] .action-button:hover {
-    background: #444;
-}
-
-[data-theme="dark"] .delete-confirmation {
-    background: #2a2a2a;
-    border-top-color: #333;
-}
-
-[data-theme="dark"] .delete-confirmation p {
-    color: #e0e0e0;
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
 /* Responsive */
@@ -414,26 +387,4 @@
     .presentation-list-actions {
         width: 100%;
     }
-}
-
-/* Small spinner for create button */
-.spinner-small {
-    display: inline-block;
-    width: 16px;
-    height: 16px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    border-top-color: #fff;
-    animation: spin 1s linear infinite;
-    margin-right: 8px;
-}
-
-.create-new-button:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
-}
-
-.create-new-button:disabled:hover {
-    transform: none;
-    box-shadow: none;
 }

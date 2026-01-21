@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { appwriteService } from "../services/appwriteService";
-import { PresentationService } from "../services/presentationService";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
+import { appwriteService } from "../../services/appwriteService.ts";
+import { PresentationService } from "../../services/presentationService.ts";
 import type { Presentation } from "../types";
-import { updatePresentationDate, updatePresentationId } from "../store/slices/presentationSlice";
-import { clearPresentationState } from "../store/middleware/persistenceMiddleware";
+import { updatePresentationDate, updatePresentationId } from "../../store/slices/presentationSlice.ts";
+import { clearPresentationState } from "../../store/middleware/persistenceMiddleware.ts";
 
 export function usePresentationSave() {
   const dispatch = useAppDispatch();

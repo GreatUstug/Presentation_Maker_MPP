@@ -1,15 +1,15 @@
 // components/SlideRenderer/SlideRenderer.tsx
 import { useRef, useCallback, useState } from 'react';
-import { useTranslation } from '../../hooks/useTranslation'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
 import styles from "./SlideRenderer.module.css";
 import type { Slide } from "../../types/slides.ts";
 import type { SlideElement, TextElement } from "../../types/slideContent.ts";
-import { useMultiDragAndDrop } from '../../hooks/useMultiDragAndDrop';
-import { useResize } from '../../hooks/useResize';
-import type { ResizeDirection } from '../../hooks/useResize';
-import { useAreaSelection } from '../../hooks/useAreaSelection';
+import { useMultiDragAndDrop } from '../../hooks/interaction/useMultiDragAndDrop.tsx';
+import { useResize } from '../../hooks/interaction/useResize.tsx';
+import type { ResizeDirection } from '../../hooks/interaction/useResize.tsx';
+import { useAreaSelection } from '../../hooks/interaction/useAreaSelection.tsx';
 import { useAppSelector, useAppDispatch } from '../../store/hooks';
-import { usePresentation } from '../../hooks/usePresentation';
+import { usePresentation } from '../../hooks/presentation/usePresentation.tsx';
 import RichTextEditor from '../RichTextEditor/RichTextEditor';
 import { updateTextElement } from '../../store/slices/elementsSlice';
 import {

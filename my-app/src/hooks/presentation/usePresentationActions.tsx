@@ -1,19 +1,19 @@
 // hooks/usePresentationActions.tsx
 import { useCallback } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { appwriteService } from "../services/appwriteService";
-import { PresentationService } from "../services/presentationService";
-import type { Background } from "../types/slideContent.ts";
-import type { ToolAction } from "../components/ToolBar/ToolBar";
-import { createRichTextContent, serializeRichText } from "../utils/htmlContentUtils";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
+import { appwriteService } from "../../services/appwriteService.ts";
+import { PresentationService } from "../../services/presentationService.ts";
+import type { Background } from "../../types/slideContent.ts";
+import type { ToolAction } from "../../components/ToolBar/ToolBar.tsx";
+import { createRichTextContent, serializeRichText } from "../../utils/htmlContentUtils.ts";
 
-import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../store/slices/presentationSlice";
+import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../../store/slices/presentationSlice.ts";
 
 import {
   addSlide as addSlideAction,
   deleteSlide as deleteSlideAction,
   updateSlideBackground as updateSlideBackgroundAction
-} from "../store/slices/slidesSlice";
+} from "../../store/slices/slidesSlice.ts";
 
 import {
   addImageElement as addImageElementAction,
@@ -22,11 +22,11 @@ import {
   updateElementPosition as updateElementPositionAction,
   updateElementSize as updateElementSizeAction,
   updateTextElement as updateTextElementAction
-} from "../store/slices/elementsSlice";
+} from "../../store/slices/elementsSlice.ts";
 
-import { clearElementSelection, selectElements, setActiveSlide } from "../store/slices/selectionSlice";
+import { clearElementSelection, selectElements, setActiveSlide } from "../../store/slices/selectionSlice.ts";
 
-import { addToHistory } from "../store/slices/historySlice";
+import { addToHistory } from "../../store/slices/historySlice.ts";
 
 export function usePresentationActions() {
   const dispatch = useAppDispatch();

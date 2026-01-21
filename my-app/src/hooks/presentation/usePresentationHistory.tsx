@@ -1,29 +1,29 @@
 // src/hooks/usePresentationHistory.tsx
 import { useCallback } from "react";
-import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { PresentationService } from "../services/presentationService";
-import type { Command } from "../types/commandHistory";
+import { useAppDispatch, useAppSelector } from "../../store/hooks.ts";
+import { PresentationService } from "../../services/presentationService.ts";
+import type { Command } from "../../types/commandHistory.ts";
 
 // Импорт действий
-import { addToHistory, redo as redoAction, setRecording, undo as undoAction } from "../store/slices/historySlice";
+import { addToHistory, redo as redoAction, setRecording, undo as undoAction } from "../../store/slices/historySlice.ts";
 
-import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../store/slices/presentationSlice";
+import { setCurrentSlideId, updateTitle as updatePresentationTitle } from "../../store/slices/presentationSlice.ts";
 
 import {
   deleteSlide as deleteSlideAction,
   reorderSlides,
   updateAllSlides,
   updateSlideBackground as updateSlideBackgroundAction
-} from "../store/slices/slidesSlice";
+} from "../../store/slices/slidesSlice.ts";
 
 import {
   deleteElement as deleteElementAction,
   updateElementPosition as updateElementPositionAction,
   updateElementSize as updateElementSizeAction,
   updateSlideElements
-} from "../store/slices/elementsSlice";
+} from "../../store/slices/elementsSlice.ts";
 
-import { selectElements, selectSlides, setActiveSlide } from "../store/slices/selectionSlice";
+import { selectElements, selectSlides, setActiveSlide } from "../../store/slices/selectionSlice.ts";
 
 export function usePresentationHistory() {
   const dispatch = useAppDispatch();
