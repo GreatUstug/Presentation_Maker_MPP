@@ -15,8 +15,12 @@ export const usePDFExport = () => {
     setExportProgress(0);
 
     try {
+      // Генерируем имя файла с названием презентации
+      const fileName = options.fileName ||
+        `${presentation.title.replace(/[^a-z0-9а-яё\s-]/gi, "_").replace(/\s+/g, "_")}_${Date.now()}.pdf`;
+
       await pdfExportService.exportPresentationToPDF(presentation, {
-        fileName: `${presentation.title.replace(/[^a-z0-9]/gi, "_")}_${Date.now()}.pdf`,
+        fileName,
         orientation: "landscape",
         format: "a4",
         margin: 10,

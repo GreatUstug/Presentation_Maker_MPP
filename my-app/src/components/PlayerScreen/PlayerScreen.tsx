@@ -4,6 +4,10 @@ import { useSelector } from 'react-redux';
 import { useTranslation } from '../../hooks/theme/useTranslation.tsx';
 import type { RootState } from '../../store/';
 import './PlayerScreen.css';
+import {
+  deserializeRichText,
+  safeRenderHtml
+} from '../../utils/htmlContentUtils';
 
 const PlayerScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -221,11 +225,8 @@ const PlayerScreen: React.FC = () => {
     return Math.round(value * (scaleX + scaleY) / 2);
   };
 
-  const renderElement = (element: any, index: number) => {
-    if (!element) return null;
-    const key = element.id || `element-${index}`;
-
-    // Рассчитываем масштабированные значения
+  // Функция для рендеринга текста с поддержкой форматирования
+  const renderTextElement = (element: any) => {
     const scaledX = scaleElement(element.x || 0);
     const scaledY = scaleElement(element.y || 0, true);
     const scaledWidth = scaleElement(element.width || 200);
@@ -239,37 +240,88 @@ const PlayerScreen: React.FC = () => {
     const finalX = Math.min(scaledX, maxX);
     const finalY = Math.min(scaledY, maxY);
 
-    if (element.type === 'text') {
+    // Проверяем наличие форматированного текста
+    const hasRichText = element.richTextContent && element.richTextContent.trim() !== '';
+
+    let textContent = element.content || t('player.textPlaceholder');
+    let richHtml = null;
+
+    if (hasRichText) {
+      try {
+        const richContent = deserializeRichText(element.richTextContent);
+        if (richContent?.html) {
+          richHtml = safeRenderHtml(richContent.html);
+        }
+      } catch (error) {
+        console.error('Error rendering rich text in player:', error);
+      }
+    }
+
+    const baseStyle = {
+      position: 'absolute' as const,
+      left: `${finalX}px`,
+      top: `${finalY}px`,
+      width: `${scaledWidth}px`,
+      height: `${scaledHeight}px`,
+      fontFamily: element.fontFamily || 'Arial, sans-serif',
+      fontSize: `${scaledFontSize}px`,
+      color: element.color || '#000000',
+      overflow: 'visible',
+      wordWrap: 'break-word',
+      whiteSpace: 'pre-wrap',
+      padding: `${scaledPadding}px`,
+      boxSizing: 'border-box' as const,
+      backgroundColor: element.backgroundColor || 'transparent',
+      lineHeight: '1.2',
+      display: 'flex',
+      alignItems: 'flex-start',
+      justifyContent: 'flex-start',
+      textAlign: element.textAlign || 'left'
+    };
+
+    // Если есть форматированный текст, рендерим его с HTML
+    if (richHtml) {
       return (
         <div
-          key={key}
           className="player-text-element"
-          style={{
-            position: 'absolute',
-            left: `${finalX}px`,
-            top: `${finalY}px`,
-            width: `${scaledWidth}px`,
-            height: `${scaledHeight}px`,
-            fontFamily: element.fontFamily || 'Arial, sans-serif',
-            fontSize: `${scaledFontSize}px`,
-            color: element.color || '#000000',
-            overflow: 'visible',
-            wordWrap: 'break-word',
-            whiteSpace: 'pre-wrap',
-            padding: `${scaledPadding}px`,
-            boxSizing: 'border-box',
-            backgroundColor: element.backgroundColor || 'transparent',
-            lineHeight: '1.2',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'flex-start',
-            textAlign: element.textAlign || 'left'
-          }}
-        >
-          {element.content || t('player.textPlaceholder')}
-        </div>
+          style={baseStyle}
+          dangerouslySetInnerHTML={{ __html: richHtml }}
+        />
+      );
+    }
+
+    // Иначе рендерим обычный текст
+    return (
+      <div
+        className="player-text-element"
+        style={baseStyle}
+      >
+        {textContent}
+      </div>
+    );
+  };
+
+  const renderElement = (element: any, index: number) => {
+    if (!element) return null;
+    const key = element.id || `element-${index}`;
+
+    if (element.type === 'text') {
+      return (
+        <React.Fragment key={key}>
+          {renderTextElement(element)}
+        </React.Fragment>
       );
     } else if (element.type === 'image') {
+      const scaledX = scaleElement(element.x || 0);
+      const scaledY = scaleElement(element.y || 0, true);
+      const scaledWidth = scaleElement(element.width || 200);
+      const scaledHeight = scaleElement(element.height || 200);
+
+      const maxX = 1280 - scaledWidth;
+      const maxY = 720 - scaledHeight;
+      const finalX = Math.min(scaledX, maxX);
+      const finalY = Math.min(scaledY, maxY);
+
       return (
         <img
           key={key}
@@ -338,7 +390,7 @@ const PlayerScreen: React.FC = () => {
                 position: 'relative',
                 borderRadius: '8px',
                 boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)',
-                overflow: 'visible', // Изменено с hidden на visible
+                overflow: 'visible',
                 transform: `scale(${scale})`,
                 transformOrigin: 'center center'
               }}
@@ -349,7 +401,7 @@ const PlayerScreen: React.FC = () => {
                   position: 'absolute',
                   width: '100%',
                   height: '100%',
-                  overflow: 'hidden', // Здесь можно оставить hidden
+                  overflow: 'hidden',
                   borderRadius: '8px'
                 }}
               >

@@ -451,6 +451,11 @@ export function usePresentationActions() {
 
   }, [dispatch, slidesState, presentationState.currentSlideId, selectionState, addCommandToHistory]);
 
+  const handleExportPDF = useCallback(() => {
+    console.log("Экспорт в PDF");
+    // Реализация будет в App.tsx через хуки
+  }, []);
+
   // Обработка действий из ToolBar
   const handleAction = useCallback((action: ToolAction) => {
     console.log("Toolbar action:", action);
@@ -480,6 +485,9 @@ export function usePresentationActions() {
       case "editBackground":
         // Обрабатывается в App.tsx через backgroundModal
         break;
+      case "exportPDF":
+        handleExportPDF();
+        break;
       default:
         console.warn("Неизвестное действие:", action);
     }
@@ -490,6 +498,7 @@ export function usePresentationActions() {
     handleAddRichTextElement,
     handleAddImage,
     handleDeleteElement,
+    handleExportPDF,
     slidesState.slides,
     presentationState.currentSlideId
   ]);
@@ -508,8 +517,7 @@ export function usePresentationActions() {
     handleApplyBackground,
     handleElementSelect,
     handleAction,
-
-    // Вспомогательные методы
+    handleExportPDF,
     addCommandToHistory
   };
 }

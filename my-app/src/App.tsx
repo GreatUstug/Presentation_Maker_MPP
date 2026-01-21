@@ -7,6 +7,7 @@ import BodyPresentationMaker from "./components/BodyPresentationMaker/BodyPresen
 import BackgroundEditorModal from "./components/BackgroundEditorModal/BackgroundEditorModal";
 import { useModal, usePresentation } from "./hooks/";
 import { useTranslation } from "./hooks/theme/useTranslation.tsx";
+import { usePDFExport } from "./hooks/editor/usePdfExport.tsx";
 import { logoutUser } from "./store/slices/authSlice";
 import { appwriteService } from "./services/appwriteService";
 import {
@@ -53,6 +54,9 @@ function App() {
     handleAddTextElement,
     getCurrentSlide
   } = usePresentation();
+
+  // Добавляем хук для экспорта PDF
+  const { exportPresentation, isExporting, exportProgress } = usePDFExport();
 
   const backgroundModal = useModal();
   const currentSlide = getCurrentSlide();
@@ -236,6 +240,45 @@ function App() {
     }
   };
 
+  // Функция для экспорта в PDF
+  const handleExportPDF = async () => {
+    try {
+      console.log("Начинаем экспорт в PDF...");
+
+      // Получаем все данные для экспорта
+      const presentationForExport = {
+        id: presentationState.id,
+        title: presentationState.title,
+        slides: slidesState.slides.map(slide => ({
+          ...slide,
+          elements: elementsState.elementsBySlide[slide.id] || []
+        })),
+        date_created: Date.now(),
+        date_updated: Date.now(),
+        user_id: user?.id
+      };
+
+      // Настраиваем имя файла с названием презентации
+      const fileName = `${presentationState.title.replace(/[^a-z0-9а-яё]/gi, "_")}_${Date.now()}.pdf`;
+
+      // Вызываем экспорт
+      await exportPresentation(presentationForExport, {
+        fileName,
+        orientation: "landscape",
+        format: "a4",
+        onProgress: (progress) => {
+          console.log(`Прогресс экспорта: ${progress}%`);
+        }
+      });
+
+      console.log("Экспорт в PDF завершен успешно!");
+
+    } catch (error) {
+      console.error("Ошибка экспорта в PDF:", error);
+      alert("Не удалось экспортировать презентацию в PDF. Попробуйте еще раз.");
+    }
+  };
+
   const handleToolbar = (action: string) => {
     switch (action) {
       case "editBackground":
@@ -263,6 +306,9 @@ function App() {
           return;
         }
         navigate(`/player/${presentation.id}`);
+        break;
+      case "exportPDF":
+        handleExportPDF();
         break;
       default:
         handleToolbarAction(action);
@@ -295,7 +341,8 @@ function App() {
           onAction={handleToolbar}
           canUndo={presentation.history.past.length > 0}
           canRedo={presentation.history.future.length > 0}
-          isExportingPDF={false}
+          isExportingPDF={isExporting}
+          exportProgress={exportProgress}
         />
 
         <BodyPresentationMaker />
@@ -307,6 +354,23 @@ function App() {
           onApply={handleApplyBackground}
           onClose={backgroundModal.close}
         />
+      )}
+
+      {/* Модальное окно прогресса экспорта (опционально) */}
+      {isExporting && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>Экспорт в PDF</h3>
+            <p>Пожалуйста, подождите...</p>
+            <div className="progress-bar">
+              <div
+                className="progress-fill"
+                style={{ width: `${exportProgress}%` }}
+              ></div>
+            </div>
+            <p>{exportProgress}%</p>
+          </div>
+        </div>
       )}
     </div>
   );

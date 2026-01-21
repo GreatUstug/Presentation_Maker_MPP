@@ -60,8 +60,6 @@ export function usePresentation() {
         // Проверяем актуальность сохраненного состояния (не старше 1 часа)
         const oneHour = 60 * 60 * 1000;
         if (Date.now() - savedState.timestamp < oneHour) {
-          // Здесь можно добавить логику восстановления из localStorage
-          // если нужно сохранять состояние между сессиями
         }
       }
     }
@@ -102,22 +100,16 @@ export function usePresentation() {
 
   // Комбинированный интерфейс
   return {
-    // Из usePresentationActions
     ...actions,
 
-    // Из usePresentationState
     ...state,
 
-    // Из usePresentationHistory
     ...history,
 
-    // Из usePresentationSave
     ...save,
 
-    // Из usePresentationSelection
     ...selection,
 
-    // Из usePresentationKeyboard
     ...keyboard,
 
     // Дополнительные комбинированные функции
@@ -136,10 +128,8 @@ export function usePresentation() {
     resetPresentationState,
     clearAllSelections: selection.clearAllSelections,
 
-    // Геттер для совместимости со старым кодом
     getCurrentSlide: state.getCurrentSlide,
 
-    // Статистика
     stats: {
       totalSlides: state.getTotalSlidesCount(),
       selectedElements: selection.getSelectedElementCount(),
@@ -147,7 +137,6 @@ export function usePresentation() {
       history: state.getHistoryStats()
     },
 
-    // Свойства для App.tsx
     presentation: {
       id: presentationState.id,
       title: presentationState.title,

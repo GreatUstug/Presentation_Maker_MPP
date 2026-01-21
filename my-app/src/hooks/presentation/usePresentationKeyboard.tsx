@@ -141,7 +141,6 @@ export function usePresentationKeyboard(handlers: KeyboardHandlers) {
     canUndo,
     canRedo,
     canDelete,
-    // Возвращаем функцию handleKeyDown для ручной обработки, если нужно
     handleKeyDown
   };
 }

@@ -9,7 +9,6 @@ import { clearPresentationState } from "../../store/middleware/persistenceMiddle
 export function usePresentationSave() {
   const dispatch = useAppDispatch();
 
-  // Селекторы состояния
   const presentationState = useAppSelector((state) => state.presentation);
   const slidesState = useAppSelector((state) => state.slides);
   const elementsState = useAppSelector((state) => state.elements);
@@ -17,12 +16,10 @@ export function usePresentationSave() {
   const selectionState = useAppSelector((state) => state.selection);
   const user = useAppSelector((state) => state.auth.user);
 
-  // Рефы для управления таймерами и состояниями
   const saveTimeoutRef = useRef<NodeJS.Timeout>();
   const lastSavedRef = useRef<string>("");
   const isSavingRef = useRef<boolean>(false);
 
-  // Функция для создания объекта презентации из состояния
   const createPresentationFromState = useCallback((): Presentation => {
     const slides = slidesState.slides.map(slide => ({
       ...slide,
@@ -55,7 +52,6 @@ export function usePresentationSave() {
     user
   ]);
 
-  // Сохранение презентации
   const savePresentation = useCallback(async (forceSave: boolean = false) => {
     // Если уже сохраняется, ждем завершения
     if (isSavingRef.current && !forceSave) {
@@ -66,16 +62,13 @@ export function usePresentationSave() {
     try {
       isSavingRef.current = true;
 
-      // Проверяем аутентификацию
       if (!user) {
         console.log("Пользователь не аутентифицирован, пропускаем сохранение");
         return;
       }
 
-      // Создаем объект презентации из состояния
       const presentation = createPresentationFromState();
 
-      // Валидация перед сохранением
       const validation = PresentationService.validatePresentation(presentation);
       if (!validation.isValid) {
         console.error("Ошибка валидации презентации:", validation.errors);

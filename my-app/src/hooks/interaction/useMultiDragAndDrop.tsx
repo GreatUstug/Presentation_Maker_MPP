@@ -28,35 +28,50 @@ export function useMultiDragAndDrop({
   const dragStateRef = useRef<DragState | null>(null);
   const cleanupRef = useRef<(() => void) | null>(null);
 
-  // Мемоизированная функция проверки границ
-  const checkBoundaries = useCallback((element: SlideElement, newX: number, newY: number) => {
-    let boundedX = Math.max(0, newX);
-    let boundedY = Math.max(0, newY);
+  const checkGroupBoundaries = useCallback((
+    elements: SlideElement[],
+    deltaX: number,
+    deltaY: number
+  ) => {
+    let adjustedDeltaX = deltaX;
+    let adjustedDeltaY = deltaY;
 
-    // Проверка правой границы
-    if (boundedX + element.width > slideWidth) {
-      boundedX = slideWidth - element.width;
-    }
+    // Проверяем все элементы в группе
+    elements.forEach(element => {
+      const newX = element.x + deltaX;
+      const newY = element.y + deltaY;
 
-    // Проверка нижней границы
-    if (boundedY + element.height > slideHeight) {
-      boundedY = slideHeight - element.height;
-    }
+      // Левая граница
+      if (newX < 0) {
+        adjustedDeltaX = Math.max(adjustedDeltaX, -element.x);
+      }
 
-    return { x: boundedX, y: boundedY };
+      // Верхняя граница
+      if (newY < 0) {
+        adjustedDeltaY = Math.max(adjustedDeltaY, -element.y);
+      }
+
+      // Правая граница
+      if (newX + element.width > slideWidth) {
+        adjustedDeltaX = Math.min(adjustedDeltaX, slideWidth - element.width - element.x);
+      }
+
+      // Нижняя граница
+      if (newY + element.height > slideHeight) {
+        adjustedDeltaY = Math.min(adjustedDeltaY, slideHeight - element.height - element.y);
+      }
+    });
+
+    return { deltaX: adjustedDeltaX, deltaY: adjustedDeltaY };
   }, [slideWidth, slideHeight]);
 
-  // Получение элементов для перетаскивания
   const getElementsToDrag = useCallback((element: SlideElement): string[] => {
-    // Если элемент уже выделен - перетаскиваем все выделенные
     if (selectedElementIds.includes(element.id)) {
       return selectedElementIds;
     }
-    // Иначе перетаскиваем только этот элемент
     return [element.id];
   }, [selectedElementIds]);
 
-  // Получение начальных позиций элементов
   const getElementPositions = useCallback((elementIds: string[]) => {
     const positions = new Map<string, { startX: number; startY: number }>();
 
@@ -92,6 +107,11 @@ export function useMultiDragAndDrop({
 
     if (elementsToDrag.length === 0) return;
 
+    // Получаем данные о всех перемещаемых элементах
+    const draggedElementsData = slideElements.filter(el =>
+      elementsToDrag.includes(el.id)
+    );
+
     setIsDragging(true);
     setDraggingElements(elementsToDrag);
 
@@ -110,21 +130,24 @@ export function useMultiDragAndDrop({
       if (!dragStateRef.current) return;
 
       const { startX, startY, elementPositions, draggedElements } = dragStateRef.current;
-      const deltaX = moveEvent.clientX - startX;
-      const deltaY = moveEvent.clientY - startY;
 
-      // Перемещаем все выбранные элементы
+      // Вычисляем дельту перемещения
+      let deltaX = moveEvent.clientX - startX;
+      let deltaY = moveEvent.clientY - startY;
+
+      // Проверяем границы для всей группы
+      const boundedDeltas = checkGroupBoundaries(draggedElementsData, deltaX, deltaY);
+      deltaX = boundedDeltas.deltaX;
+      deltaY = boundedDeltas.deltaY;
+
+      // Перемещаем все выбранные элементы с учетом ограничений
       draggedElements.forEach(elementId => {
         const initialPos = elementPositions.get(elementId);
         if (initialPos) {
-          const element = slideElements.find(el => el.id === elementId);
-          if (element) {
-            const newX = initialPos.startX + deltaX;
-            const newY = initialPos.startY + deltaY;
+          const newX = initialPos.startX + deltaX;
+          const newY = initialPos.startY + deltaY;
 
-            const bounded = checkBoundaries(element, newX, newY);
-            onElementMove(elementId, bounded.x, bounded.y);
-          }
+          onElementMove(elementId, newX, newY);
         }
       });
     };
@@ -156,7 +179,7 @@ export function useMultiDragAndDrop({
     // Сохраняем функцию cleanup
     cleanupRef.current = cleanup;
 
-  }, [getElementsToDrag, getElementPositions, slideElements, checkBoundaries, onElementMove]);
+  }, [getElementsToDrag, getElementPositions, slideElements, checkGroupBoundaries, onElementMove]);
 
   // Очистка при размонтировании компонента
   const cleanup = useCallback(() => {
