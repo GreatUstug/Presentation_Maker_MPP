@@ -1,7 +1,7 @@
 // components/ThemeToggle/ThemeToggle.tsx
 import React from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { useTranslation } from '../../hooks/theme/useTranslation.tsx'; // Добавить
+import { useTranslation } from '../../hooks/theme/useTranslation';
 import { toggleTheme } from '../../store/slices/themeSlice';
 import styles from './ThemeToggle.module.css';
 
@@ -14,7 +14,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
                                                    variant = 'default',
                                                    position = 'relative'
                                                  }) => {
-  const { t } = useTranslation(); // Добавить
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { mode, isDark } = useAppSelector((state) => state.theme);
 
@@ -42,6 +42,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
       onClick={handleToggle}
       aria-label={getAriaLabel()}
       title={getTitle()}
+      type="button"
     >
       <div className={styles.toggleTrack}>
         <div className={`${styles.toggleThumb} ${isDark ? styles.dark : styles.light}`}>

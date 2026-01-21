@@ -1,3 +1,4 @@
+// AppRouter.tsx
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { Provider, useSelector } from "react-redux";
@@ -9,6 +10,14 @@ import PresentationList from "./components/PresentationList/PresentationList";
 import Header from "./components/Header/Header";
 import { useTranslation } from "./hooks/theme/useTranslation.tsx";
 import "./components/styles/global.css";
+
+// Компонент для применения темы
+import { useTheme } from "./hooks/theme/useTheme";
+
+const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
+  useTheme(); // Этот хук теперь включает применение темы к DOM
+  return <>{children}</>;
+};
 
 // Защищенные маршруты
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -28,7 +37,8 @@ const PresentationListPage = () => {
   const { t } = useTranslation();
 
   const handleTitleChange = () => {
-  }; // Не используется на этой странице
+    // Не используется на этой странице
+  };
 
   const handleLogout = async () => {
     navigate("/auth");
@@ -54,14 +64,16 @@ function AppRouter() {
   return (
     <BrowserRouter>
       <Provider store={store}>
-        <Routes>
-          <Route path="/auth" element={<PublicRoute><AuthScreen /></PublicRoute>} />
-          <Route path="/" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
-          <Route path="/presentations" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
-          <Route path="/editor/:presentationId?" element={<ProtectedRoute><App /></ProtectedRoute>} />
-          <Route path="/player/:presentationId?" element={<ProtectedRoute><PlayerScreen /></ProtectedRoute>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <ThemeProvider>
+          <Routes>
+            <Route path="/auth" element={<PublicRoute><AuthScreen /></PublicRoute>} />
+            <Route path="/" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
+            <Route path="/presentations" element={<ProtectedRoute><PresentationListPage /></ProtectedRoute>} />
+            <Route path="/editor/:presentationId?" element={<ProtectedRoute><App /></ProtectedRoute>} />
+            <Route path="/player/:presentationId?" element={<ProtectedRoute><PlayerScreen /></ProtectedRoute>} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ThemeProvider>
       </Provider>
     </BrowserRouter>
   );
