@@ -1,4 +1,3 @@
-/* SlideRenderer.module.css - ОБНОВЛЕННАЯ ВЕРСИЯ ДЛЯ ПЕРЕПОЛНЕНИЯ ТЕКСТА */
 .slideContainer {
     position: relative;
     background-color: #f9f5ff;
@@ -14,11 +13,9 @@
     box-sizing: border-box;
     user-select: none;
     border-radius: 4px;
-    /* Убираем границу по умолчанию для всех элементов */
     border: none;
 }
 
-/* Текстовые элементы - ключевое изменение: overflow: visible! */
 .slideElement.textElement {
     background-color: transparent;
     border-color: rgba(138, 43, 226, 0.3);
@@ -27,12 +24,10 @@
     white-space: normal;
 }
 
-/* Изображения - без границы по умолчанию */
 .slideElement:not(.textElement) {
     border: none;
 }
 
-/* Убираем класс smallText - он больше не нужен */
 .slideElement.textElement .smallText {
     display: none;
 }
@@ -47,7 +42,6 @@
     box-shadow: 0 0 0 2px rgba(138, 43, 226, 0.3);
 }
 
-/* Для текстовых элементов - только тень при выделении */
 .slideElement.textElement.selectedElement {
     background-color: transparent;
     border: 2px solid #8a2be2 !important;
@@ -76,7 +70,6 @@
     transform: scale(1.2);
 }
 
-/* Угловые ручки */
 .resizeHandle.top-left {
     top: -4px;
     left: -4px;
@@ -101,7 +94,6 @@
     cursor: se-resize;
 }
 
-/* Боковые ручки */
 .resizeHandle.top {
     top: -4px;
     left: 50%;
@@ -174,12 +166,10 @@
     font-style: italic;
 }
 
-/* Добавьте этот стиль для hover эффекта на изображениях */
 .slideElement:not(.textElement):hover {
     border: 1px solid rgba(138, 43, 226, 0.5) !important;
 }
 
-/* Новый стиль для переполненного текста - он просто будет виден */
 .text-overflow-visible {
     overflow: visible !important;
     text-overflow: clip !important;

@@ -9,9 +9,6 @@
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Существующие стили остаются такими же, но добавляем переменные для темной темы */
-
-/* Для светлой темы (значения по умолчанию) */
 .presentation-list-header {
     display: flex;
     justify-content: space-between;

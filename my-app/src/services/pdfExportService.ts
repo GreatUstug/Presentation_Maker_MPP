@@ -21,7 +21,6 @@ export interface PDFExportOptions {
 }
 
 class PDFExportService {
-  // Размеры слайда в редакторе (должны совпадать с реальными размерами в приложении)
   private readonly EDITOR_SLIDE_WIDTH = 800; // Ширина слайда в редакторе в пикселях
   private readonly EDITOR_SLIDE_HEIGHT = 600; // Высота слайда в редакторе (16:9)
 
@@ -53,7 +52,6 @@ class PDFExportService {
         useHtml2Canvas
       });
 
-      // Создаем PDF документ
       const pdf = new jsPDF({
         orientation,
         unit: "mm",
@@ -148,11 +146,9 @@ class PDFExportService {
     } = options;
 
     try {
-      // 1. Рассчитываем размеры для контейнера
-      const pageWidthPx = pageWidth * 3.7795275591; // mm to px
+      const pageWidthPx = pageWidth * 3.7795275591;
       const pageHeightPx = pageHeight * 3.7795275591;
 
-      // 2. Создаем временный контейнер для слайда
       const tempContainer = document.createElement("div");
       tempContainer.style.position = "absolute";
       tempContainer.style.left = "-9999px";
@@ -164,10 +160,8 @@ class PDFExportService {
 
       document.body.appendChild(tempContainer);
 
-      // 3. Рендерим слайд в контейнере
       await this.renderSlideToDOM(tempContainer, slide, pageWidthPx, pageHeightPx);
 
-      // 4. Конвертируем в canvas
       const canvas = await html2canvas(tempContainer, {
         scale: scale,
         backgroundColor: backgroundColor,
@@ -180,10 +174,9 @@ class PDFExportService {
         windowHeight: pageHeightPx * scale
       });
 
-      // 5. Очищаем временный контейнер
       document.body.removeChild(tempContainer);
 
-      // 6. Добавляем изображение в PDF на ВСЮ страницу
+      // Добавляем изображение в PDF на ВСЮ страницу
       const imageQuality = quality === "high" ? 1.0 : quality === "medium" ? 0.9 : 0.8;
       const imageData = canvas.toDataURL("image/jpeg", imageQuality);
 
@@ -213,9 +206,7 @@ class PDFExportService {
     }
   }
 
-  // Рендер слайда в DOM для html2canvas
   private async renderSlideToDOM(container: HTMLElement, slide: Slide, widthPx: number, heightPx: number): Promise<void> {
-    // Создаем контейнер слайда
     const slideDiv = document.createElement("div");
     slideDiv.style.width = `${widthPx}px`;
     slideDiv.style.height = `${heightPx}px`;
@@ -223,7 +214,6 @@ class PDFExportService {
     slideDiv.style.overflow = "hidden";
     slideDiv.style.backgroundColor = "#ffffff";
 
-    // Устанавливаем фон
     if (slide.background) {
       switch (slide.background.type) {
         case "color":
